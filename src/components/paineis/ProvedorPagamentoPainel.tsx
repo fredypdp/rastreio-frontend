@@ -336,7 +336,7 @@ export default function ProvedorPagamentoPainel() {
       setAlert({
         variant: "success",
         message: pendentes > 0 && anterior
-          ? `${provedor.nome} é agora o provedor de pagamento. ${pendentes} cobrança(s) pendente(s) continuam a ser acompanhadas no ${anterior} até serem resolvidas.`
+          ? `${provedor.nome} é agora o provedor de pagamento. ${pendentes} cobrança(s) pendente(s) no ${anterior} continuam a ser acompanhadas; cada uma é substituída quando o pagador gerar uma nova referência (ele é avisado para não pagar pela antiga), e um pagamento que ainda chegue por ela é reconhecido.`
           : `${provedor.nome} é agora o provedor de pagamento.`,
       });
       await carregarTudo();
@@ -394,7 +394,7 @@ export default function ProvedorPagamentoPainel() {
           <li>Cada contexto (cada academia, e o Spuri) usa <b>um único provedor de pagamento</b> de cada vez — não há provedor padrão nem reserva. As <b>cobranças novas</b> são sempre geradas pelo provedor definido.</li>
           <li>Configure as <b>credenciais</b> do provedor e depois use <b>Definir como provedor</b>. Se o contexto ainda não tem nenhum provedor, o primeiro que você configurar passa a ser o ativo.</li>
           <li>Os estudantes só veem, ao pagar, os <b>métodos de pagamento</b> que a sua instituição habilitou <b>e</b> que o provedor ativo suporta.</li>
-          <li>Ao <b>trocar de provedor</b>, as cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu até serem resolvidas; as credenciais do provedor anterior são mantidas.</li>
+          <li>Ao <b>trocar de provedor</b>, as cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu; as credenciais do provedor anterior são mantidas. Uma cobrança <b>pendente</b> (sem pagamento) é <b>substituída</b> quando o pagador gerar uma nova referência, qualquer que seja o provedor, e ele é avisado para não pagar pela referência antiga. Se já houver um <b>pagamento em andamento</b>, nada é substituído: a nova referência só pode ser gerada depois da confirmação.</li>
           <li>Ao <b>editar credenciais</b> (inclusive para <b>trocar de conta</b> no mesmo provedor) com cobranças pendentes, não é preciso remover antes: as credenciais anteriores ficam <b>arquivadas</b> só para concluir essas cobranças, e as novas valem para as cobranças novas. Se nada mudou, ou não há pendentes, nada é arquivado.</li>
           <li>Ao <b>remover credenciais</b> de um provedor com cobranças pendentes, a remoção é feita e as credenciais ficam <b>arquivadas</b>, só para concluir essas cobranças — são descartadas quando a última for resolvida.</li>
         </ul>
@@ -448,7 +448,7 @@ export default function ProvedorPagamentoPainel() {
             {!estado
               ? "Escolha um provedor para ver e configurar as suas credenciais. Selecione um contexto único (o Spuri ou uma academia) para ver qual provedor está ativo."
               : estado.provedor_ativo
-                ? "Apenas o provedor ativo gera cobranças novas. Cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu, mesmo depois de trocar de provedor."
+                ? "Apenas o provedor ativo gera cobranças novas. Cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu, mesmo depois de trocar de provedor; uma cobrança pendente é substituída quando o pagador gerar uma nova referência."
                 : "Ainda não há provedor definido. Configure as credenciais de um provedor e defina-o como o provedor de pagamento."}
           </p>
           <div role="tablist" aria-label="Provedor de pagamento" className="mt-4 flex flex-wrap gap-2">

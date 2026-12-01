@@ -36,20 +36,8 @@ export const botaoOpcaoClasse = (ativo: boolean) =>
       : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-brand-400"
   }`;
 
-/**
- * Lê um valor em Kz digitado ("15", "15,50", "15.5") e devolve o número ou a
- * mensagem de erro. Recusa — nunca arredonda — mais de 2 casas decimais, zero,
- * negativo e valor acima do teto do banco (mesma regra do servidor).
- */
-export function lerValor(texto: string, campo: string): { valor: number; erro?: undefined } | { valor?: undefined; erro: string } {
-  const t = texto.trim().replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(t)) return { erro: `${campo}: informe um valor válido.` };
-  if ((t.split(".")[1] ?? "").length > 2) return { erro: `${campo}: use no máximo 2 casas decimais.` };
-  const v = Number(t);
-  if (!(v > 0)) return { erro: `${campo}: o valor deve ser maior que zero (para não cobrar, marque Gratuito).` };
-  if (v > 999999999999.99) return { erro: `${campo}: valor acima do máximo permitido.` };
-  return { valor: v };
-}
+/** Regra única de valor em Kz (também usada nas telas de mensalidade): ver `@/lib/dinheiro`. */
+export { lerValor } from "@/lib/dinheiro";
 
 /** Os 12 meses do ano civil, para marcar os meses cobrados. */
 export function MesesSelector({ value, onChange, disabled }: { value: number[]; onChange: (m: number[]) => void; disabled?: boolean }) {

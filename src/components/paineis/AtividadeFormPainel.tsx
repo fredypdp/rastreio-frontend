@@ -12,6 +12,7 @@ import Input from "@/components/form/input/InputField";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { Modal } from "@/components/ui/modal";
 import { PageHeading, Section, SectionDescription, SectionTitle } from "@/components/ui/typography/Typography";
+import { ValorKzInput } from "@/components/paineis/financeiroShared";
 import { LoadingState } from "@/components/paineis/financeiroShared";
 import { MetodosPagamentoCheckboxes, useMetodosDoProvedor } from "@/components/paineis/financeiroNivelShared";
 import { DIAS_SEMANA, DisponibilidadeServico, MesesSelector, ProblemasConfiguracao, horaCompleta, lerValor } from "@/components/paineis/ServicosShared";
@@ -163,7 +164,7 @@ export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: str
           <Checkbox label="Atividade gratuita (nenhum mês é cobrado)" checked={form.gratuito} onChange={(gratuito) => set({ gratuito })} />
           {!form.gratuito && (
             <>
-              <Input value={form.preco} onChange={(e) => set({ preco: e.target.value })} placeholder="Preço por mês (Kz)" inputMode="decimal" />
+              <ValorKzInput value={form.preco} onChange={(v) => set({ preco: v })} placeholder="Preço por mês (Kz)" />
               <SectionDescription>Meses do ano em que a atividade é cobrada. Esses são os meses que o estudante paga, um por vez.</SectionDescription>
               <MesesSelector value={form.meses} onChange={(meses) => set({ meses })} />
               <SectionDescription>Métodos de pagamento aceites para a mensalidade</SectionDescription>
@@ -176,7 +177,7 @@ export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: str
           <Checkbox label="Tem taxa de inscrição" checked={form.taxa} onChange={(taxa) => set({ taxa })} />
           {form.taxa && (
             <>
-              <Input value={form.valorTaxa} onChange={(e) => set({ valorTaxa: e.target.value })} placeholder="Valor da taxa (Kz)" inputMode="decimal" />
+              <ValorKzInput value={form.valorTaxa} onChange={(v) => set({ valorTaxa: v })} placeholder="Valor da taxa (Kz)" />
               <SectionDescription>Métodos de pagamento aceites para a taxa de inscrição</SectionDescription>
               <MetodosPagamentoCheckboxes kind="taxa_inscricao" selected={form.metodosTaxa} onToggle={(m) => set({ metodosTaxa: alternar(form.metodosTaxa, m) })} suportados={metodosSuportados} provedorNome={provedorAtivoNome} />
             </>

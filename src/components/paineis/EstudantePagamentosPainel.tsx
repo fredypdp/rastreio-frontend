@@ -12,6 +12,7 @@ import Checkbox from "@/components/form/input/Checkbox";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import {
   AvisoMetodosIndisponiveis,
+  AvisoReferenciaSubstituida,
   CobrancasTable,
   EmptyState,
   ESTADOS_COBRANCA_REAL,
@@ -426,6 +427,7 @@ export default function EstudantePagamentosPainel() {
 
         {resultado ? (
           <div className="mt-4 space-y-3 rounded-lg border border-gray-100 p-4 dark:border-white/[0.05]">
+            <AvisoReferenciaSubstituida cobranca={resultado} />
             <p className="text-sm text-gray-700 dark:text-gray-300">Status: {resultado.status}</p>
             {metodoCheckout === "GPO" && (
               <p className="text-sm text-gray-700 dark:text-gray-300">Você receberá uma notificação no telefone informado para confirmar o pagamento.</p>

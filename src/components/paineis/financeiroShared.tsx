@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { consultasService, financeiroService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
+import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import Icon from "@/components/ui/Icon";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
-import type { AcademiaNivel, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
+import { MAX_DIGITOS_VALOR_KZ } from "@/lib/dinheiro";
+import type { AcademiaNivel, ChargeResult, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
 
 /**
  * Utilitários e componentes partilhados pelas telas de pagamentos e de
@@ -62,11 +64,15 @@ interface ValorKzInputProps {
   name?: string;
   error?: boolean;
   hint?: string;
+  placeholder?: string;
+  disabled?: boolean;
 }
 
-export function ValorKzInput({ value, onChange, id, name, error, hint }: ValorKzInputProps) {
+export function ValorKzInput({ value, onChange, id, name, error, hint, placeholder = "0,00", disabled }: ValorKzInputProps) {
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const digitos = e.target.value.replace(/\D/g, "");
+    // No máximo 14 dígitos (999.999.999.999,99): é o teto do banco, e a
+    // máscara nunca deixa digitar além dele (Parte 8).
+    const digitos = e.target.value.replace(/\D/g, "").slice(0, MAX_DIGITOS_VALOR_KZ);
     if (!digitos) {
       onChange("");
       return;
@@ -81,7 +87,8 @@ export function ValorKzInput({ value, onChange, id, name, error, hint }: ValorKz
       name={name}
       type="text"
       inputMode="numeric"
-      placeholder="0,00"
+      placeholder={placeholder}
+      disabled={disabled}
       value={formatarValorKzExibicao(value)}
       onChange={handleChange}
       error={error}
@@ -405,6 +412,30 @@ export function AvisoMetodosIndisponiveis({ aviso, className = "" }: { aviso?: F
         <p className="font-medium">Pagamento online indisponível</p>
         <p className="mt-0.5">{aviso?.mensagem ?? "Não há métodos de pagamento disponíveis neste momento. Contacte a secretaria da instituição."}</p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Aviso mostrado junto da referência nova quando ela substituiu uma anterior
+ * (troca de provedor, Parte 8): o estudante não deve pagar pela antiga. Vem do
+ * backend (`aviso_substituicao`); não aparece quando nada foi substituído.
+ */
+export function AvisoReferenciaSubstituida({ cobranca }: { cobranca?: Pick<ChargeResult, "aviso_substituicao" | "cobrancas_substituidas"> | null }) {
+  if (!cobranca?.aviso_substituicao) return null;
+  const antigas = (cobranca.cobrancas_substituidas ?? []).filter((c) => c.referencia_pode_ser_paga);
+  return (
+    <div className="space-y-2" role="alert">
+      <Alert variant={antigas.length > 0 ? "warning" : "info"} title="Referência anterior substituída" message={cobranca.aviso_substituicao} />
+      {antigas.length > 0 && (
+        <ul className="list-disc pl-6 text-sm text-gray-700 dark:text-gray-300">
+          {antigas.map((c) => (
+            <li key={c.id}>
+              Não pague por: <span className="font-medium">{[c.metodo, c.merchant_transaction_id].filter(Boolean).join(" · ") || c.id}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

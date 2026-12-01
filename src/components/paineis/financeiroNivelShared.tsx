@@ -24,6 +24,7 @@ import Checkbox from "@/components/form/input/Checkbox";
 import Radio from "@/components/form/input/Radio";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadingState, METODO_PAGAMENTO_LABEL, NIVEL_LABEL, niveisDaAcademia, ConfirmDialog, ValorKzInput, money } from "@/components/paineis/financeiroShared";
+import { lerValor } from "@/lib/dinheiro";
 import type { Curso, FinanceiroMetodoPagamento, FinanceiroModoVigencia, FinanceiroNivel, MensalidadeConfiguracaoView } from "@/types/api";
 
 export const METODOS: FinanceiroMetodoPagamento[] = ["GPO", "REF", "GPO_QR"];
@@ -275,8 +276,9 @@ function numeroDoAno(anoAcademico?: string): number {
 
 export function validarValorEAno(form: NivelFormState, existeConfiguracaoParaEscopo: boolean): FormFieldErrors {
   const errors: FormFieldErrors = {};
-  const valorNumero = Number(form.valor);
-  if (!form.valor.trim() || !(valorNumero > 0)) errors.valor = "Informe um valor maior que zero.";
+  // Regra única de valor (lib/dinheiro): > 0, no máximo 2 casas e dentro do teto.
+  const lido = lerValor(form.valor, "Valor", { gratuito: false });
+  if (lido.erro !== undefined) errors.valor = form.valor.trim() ? lido.erro : "Informe um valor maior que zero.";
   // modo_vigencia só é perguntado (e exigido) quando já existe uma
   // configuração vigente para este escopo — isto é, isto é uma edição. Na
   // primeira configuração de um escopo o campo não muda nada (ver

@@ -1647,7 +1647,7 @@ export interface FinanceiroProvedorDoContexto extends FinanceiroProvedor {
   credenciais_configuradas: boolean;
   credencial_id?: string;
   /**
-   * Cobranças deste provedor ainda em andamento neste contexto. Enquanto
+   * Cobranças deste provedor ainda pendentes (sem pagamento concluído) neste contexto. Enquanto
    * houver, o provedor continua sendo consultado mesmo que deixe de ser o
    * ativo (mecanismo retroativo).
    */
@@ -1683,7 +1683,7 @@ export interface DefinirFinanceiroProvedorRequest {
 
 export interface DefinirFinanceiroProvedorResponse extends FinanceiroProvedorContexto {
   provedor_anterior?: string;
-  /** Cobranças ainda em andamento no provedor anterior — continuam sendo acompanhadas junto a ele. */
+  /** Cobranças ainda pendentes no provedor anterior — continuam sendo acompanhadas junto a ele e são substituídas quando o pagador gerar uma nova referência. */
   cobrancas_pendentes_no_anterior: number;
 }
 
@@ -1817,6 +1817,24 @@ export interface ChargeResult {
   merchant_transaction_id: string;
   status: string;
   response?: Record<string, unknown>;
+  /**
+   * Parte 8: referências de OUTRO provedor que esta cobrança substituiu (troca
+   * de provedor). Só vêm na resposta da geração. O pagador deve ver
+   * `aviso_substituicao` para não pagar pela referência antiga.
+   */
+  cobrancas_substituidas?: CobrancaSubstituida[];
+  aviso_substituicao?: string;
+}
+
+export interface CobrancaSubstituida {
+  id: string;
+  provedor: string;
+  metodo?: string;
+  merchant_transaction_id?: string;
+  /** true quando o provedor anterior fechou o pedido (PayPay): a antiga já não pode ser paga. */
+  fechada_no_provedor: boolean;
+  /** true quando a referência antiga continua válida no banco (AppyPay não fecha pedidos). */
+  referencia_pode_ser_paga: boolean;
 }
 
 export interface PagamentoExternoInput {

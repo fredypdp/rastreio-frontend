@@ -11,7 +11,7 @@ import Checkbox from "@/components/form/input/Checkbox";
 import Input from "@/components/form/input/InputField";
 import { Modal } from "@/components/ui/modal";
 import { PageDescription, PageHeading, Section, SectionDescription, SectionTitle } from "@/components/ui/typography/Typography";
-import { LoadingState } from "@/components/paineis/financeiroShared";
+import { LoadingState, ValorKzInput } from "@/components/paineis/financeiroShared";
 import { MetodosPagamentoCheckboxes, useMetodosDoProvedor } from "@/components/paineis/financeiroNivelShared";
 import {
   DisponibilidadeServico, EscolhaUnica, MesesSelector, ProblemasConfiguracao, formatarKz, horaCompleta, lerValor, mesesTexto,
@@ -146,7 +146,7 @@ export default function TransportePainel() {
         <div className="space-y-2">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Preço mensal geral</p>
           <EscolhaUnica value={form.precoModo} options={OPCOES_PRECO} onChange={(v) => set({ precoModo: v })} />
-          {form.precoModo === "valor" && <Input value={form.preco} onChange={(e) => set({ preco: e.target.value })} placeholder="Valor por mês (Kz)" inputMode="decimal" />}
+          {form.precoModo === "valor" && <ValorKzInput value={form.preco} onChange={(v) => set({ preco: v })} placeholder="Valor por mês (Kz)" />}
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Prazo geral (meses do ano em que é cobrado)</p>
@@ -162,7 +162,7 @@ export default function TransportePainel() {
         <Checkbox label="Tem taxa de inscrição" checked={form.taxa} onChange={(taxa) => set({ taxa })} />
         {form.taxa && (
           <>
-            <Input value={form.valorTaxa} onChange={(e) => set({ valorTaxa: e.target.value })} placeholder="Valor da taxa (Kz)" inputMode="decimal" />
+            <ValorKzInput value={form.valorTaxa} onChange={(v) => set({ valorTaxa: v })} placeholder="Valor da taxa (Kz)" />
             <MetodosPagamentoCheckboxes kind="taxa_inscricao" selected={form.metodosTaxa} onToggle={(m) => set({ metodosTaxa: alternar(form.metodosTaxa, m) })} suportados={metodosSuportados} provedorNome={provedorAtivoNome} />
           </>
         )}
@@ -245,7 +245,7 @@ export default function TransportePainel() {
               ) : (
                 <>
                   <EscolhaUnica value={rota.precoModo} options={OPCOES_PRECO.map((o) => (o.value === "nenhum" ? { ...o, label: "Não definido" } : o))} onChange={(precoModo) => setRota({ ...rota, precoModo })} />
-                  {rota.precoModo === "valor" && <Input value={rota.preco} onChange={(e) => setRota({ ...rota, preco: e.target.value })} placeholder="Valor por mês (Kz)" inputMode="decimal" />}
+                  {rota.precoModo === "valor" && <ValorKzInput value={rota.preco} onChange={(v) => setRota({ ...rota, preco: v })} placeholder="Valor por mês (Kz)" />}
                 </>
               )}
             </div>
