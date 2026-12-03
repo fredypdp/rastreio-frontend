@@ -10,6 +10,8 @@ interface ButtonProps {
   type?: "button" | "submit" | "reset"; // Native button type
   disabled?: boolean; // Disabled state
   className?: string; // Disabled state
+  /** Ação de módulo: fica desativada quando o módulo da página está inativo (Parte 9). */
+  acao?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -22,6 +24,7 @@ const Button: React.FC<ButtonProps> = ({
   type = "submit",
   className = "",
   disabled = false,
+  acao = false,
 }) => {
   // Size Classes
   const sizeClasses = {
@@ -48,6 +51,7 @@ const Button: React.FC<ButtonProps> = ({
       onClick={onClick}
       type={type}
       disabled={disabled}
+      data-acao={acao ? "true" : undefined}
     >
       {startIcon && <span className="flex items-center">{startIcon}</span>}
       {children}

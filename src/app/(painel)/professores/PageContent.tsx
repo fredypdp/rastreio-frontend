@@ -12,6 +12,7 @@ import Label from '@/components/form/Label';
 import AvisoCredenciaisConta from '@/components/contas/AvisoCredenciaisConta';
 import { academiaService, professorService } from '@/lib/api';
 import { formatApiError } from '@/lib/api/client';
+import { useModulos } from '@/context/ModulosContext';
 import { useUserCookie } from '@/hooks/useUserCookie';
 import { temPermissao } from '@/lib/perfil-efetivo';
 import type { CredenciaisEnvio, Materia, Turma } from '@/types/api';
@@ -61,6 +62,7 @@ function SeletorVinculo({
 }
 
 export default function ProfessoresPageContent() {
+  const { emDemonstracao } = useModulos();
   const { user } = useUserCookie();
   const podeGerir = temPermissao(user, 'professores.gerir');
 
@@ -122,6 +124,10 @@ export default function ProfessoresPageContent() {
     setErroForm(null);
     if (!form.nome.trim() || !form.data_nascimento || !form.telefone.trim()) {
       setErroForm('Preencha o nome, a data de nascimento e o telefone.');
+      return;
+    }
+    if (emDemonstracao && !form.email.trim()) {
+      setErroForm('Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.');
       return;
     }
     const vinculos = vinculosNovos.filter((v) => v.codigo_turma && v.materia_id);
@@ -286,7 +292,7 @@ export default function ProfessoresPageContent() {
             </div>
             <div>
               <Label>E-mail (opcional)</Label>
-              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={emDemonstracao ? "Obrigatório na demonstração gratuita: as credenciais são enviadas por e-mail, não por SMS." : undefined} />
             </div>
           </div>
 

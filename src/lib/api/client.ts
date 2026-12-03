@@ -81,7 +81,26 @@ export interface ApiErrorEnvelope {
   retry_after_segundos?: number;
   /** 403 SECRETARIO_SEM_PERMISSAO: a permissão que faltou (chave do catálogo). */
   permissao_necessaria?: string;
+  /**
+   * Parte 9 — 403 modulo_inativo / recurso_indisponivel e 409 limite_estudantes:
+   * o módulo (e o recurso/plano), se quem recebeu o erro pode contratar e, no
+   * limite, os números para mostrar o aviso do excedente.
+   */
+  modulo?: string;
+  recurso?: string;
+  plano?: string;
+  pode_contratar?: boolean;
+  limite?: number;
+  estudantes_ativos?: number;
+  vagas_restantes?: number;
+  pode_comprar_excedente?: boolean;
+  pedidos?: number;
 }
+
+/** Parte 9 — códigos de negócio do bloqueio por módulo e do limite de estudantes. */
+export const CODIGO_MODULO_INATIVO = 'modulo_inativo';
+export const CODIGO_RECURSO_INDISPONIVEL = 'recurso_indisponivel';
+export const CODIGO_LIMITE_ESTUDANTES = 'limite_estudantes';
 
 /** Código devolvido pelo backend enquanto a senha temporária não foi trocada. */
 export const CODIGO_SENHA_TEMPORARIA = 'SENHA_TEMPORARIA';
@@ -179,6 +198,15 @@ export const asApiErrorEnvelope = (value: unknown): ApiErrorEnvelope | undefined
       typeof value.retry_after_segundos === 'number' ? value.retry_after_segundos : undefined,
     permissao_necessaria:
       typeof value.permissao_necessaria === 'string' ? value.permissao_necessaria : undefined,
+    modulo: typeof value.modulo === 'string' ? value.modulo : undefined,
+    recurso: typeof value.recurso === 'string' ? value.recurso : undefined,
+    plano: typeof value.plano === 'string' ? value.plano : undefined,
+    pode_contratar: typeof value.pode_contratar === 'boolean' ? value.pode_contratar : undefined,
+    limite: typeof value.limite === 'number' ? value.limite : undefined,
+    estudantes_ativos: typeof value.estudantes_ativos === 'number' ? value.estudantes_ativos : undefined,
+    vagas_restantes: typeof value.vagas_restantes === 'number' ? value.vagas_restantes : undefined,
+    pode_comprar_excedente: typeof value.pode_comprar_excedente === 'boolean' ? value.pode_comprar_excedente : undefined,
+    pedidos: typeof value.pedidos === 'number' ? value.pedidos : undefined,
   };
 };
 

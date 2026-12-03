@@ -738,3 +738,12 @@ span.flatpickr-weekday,
   opacity: 0.8;
   cursor: grabbing; /* Changes the cursor to indicate dragging */
 }
+
+/* Parte 9 — módulo inativo (ou recurso excluído do plano): as ações ficam
+   desativadas, a consulta continua. O servidor é quem garante. */
+[data-modulo-inativo="true"] form button[type="submit"],
+[data-modulo-inativo="true"] [data-acao] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}

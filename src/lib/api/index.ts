@@ -21,6 +21,7 @@ export {
 } from './services';
 
 export { secretarioService, professorService, professorAreaService, encarregadoService } from './contas-service';
+export { modulosService, assinaturaService, modulosAdminService } from './modulos-service';
 
 // Hooks
 export { useApi, useApiQuery } from '@/hooks/useApi';

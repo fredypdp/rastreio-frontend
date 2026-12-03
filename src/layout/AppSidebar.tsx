@@ -37,6 +37,11 @@ const navItems: NavItem[] = [
     path: "/perfil",
   },
   {
+    icon: <Icon width="24px" icon="mdi:cube-outline" />,
+    name: "Assinatura",
+    path: "/assinatura",
+  },
+  {
     icon: <Icon width="24px" icon="mdi:credit-card-outline" />,
     name: "Finanças",
     subItems: [
@@ -160,6 +165,7 @@ const navItems: NavItem[] = [
       { name: "Regras de avaliação", path: "/configuracoes/regras-avaliacao-final" },
       { name: "Segurança", path: "/configuracoes/seguranca" },
       { name: "Sistema", path: "/configuracoes/sistema" },
+      { name: "Preços dos módulos", path: "/configuracoes/modulos-precos" },
     ],
   },
   {
@@ -277,6 +283,8 @@ export default function AppSidebar() {
         if (item.path === "/secretarios") return user?.tipo === "academia" && user?.tipo_real !== "secretario";
         if (item.path === "/professores") return user?.tipo === "academia";
         if (item.path === "/professor") return false;
+        // Parte 9: Assinatura só para a conta da academia (o secretário não contrata).
+        if (item.path === "/assinatura") return user?.tipo === "academia" && user?.tipo_real !== "secretario";
         // "Meus educandos": o encarregado com educando escolhido continua a vê-lo, para trocar.
         if (item.path === "/encarregado") return user?.tipo_real === "encarregado";
         if (user?.tipo) {
@@ -367,7 +375,7 @@ export default function AppSidebar() {
               ? academiaSettingsPaths
               : user?.tipo === "admin"
                 ? isFpp
-                  ? ["/configuracoes/personalizar", "/configuracoes/ano-letivo", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca", "/configuracoes/sistema"]
+                  ? ["/configuracoes/personalizar", "/configuracoes/ano-letivo", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca", "/configuracoes/sistema", "/configuracoes/modulos-precos"]
                   : canSeeSystemSettings
                     ? ["/configuracoes/personalizar", "/configuracoes/sistema"]
                     : ["/configuracoes/personalizar"]

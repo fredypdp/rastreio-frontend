@@ -123,6 +123,24 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     redirectIfUnauthorized: '/',
   },
   {
+    // Parte 9: preços dos módulos. A rota é de admin; a página só abre para o FPP (o servidor exige FPP).
+    path: '/configuracoes/modulos-precos',
+    allowedTypes: ['admin'],
+    redirectIfUnauthorized: '/',
+  },
+  {
+    // Parte 9: Minha assinatura / Módulos e a página de cada módulo — só a conta da academia
+    // (o secretário não contrata: ver ROTAS_RESERVADAS_A_ACADEMIA).
+    path: '/assinatura',
+    allowedTypes: ['academia'],
+    redirectIfUnauthorized: '/painel',
+  },
+  {
+    path: '/assinatura/[modulo]',
+    allowedTypes: ['academia'],
+    redirectIfUnauthorized: '/painel',
+  },
+  {
     // Configurações do sistema (Parte 3): a rota é de admin; a página só abre para os
     // papéis adm e fpp (e só o fpp altera, como exige o backend).
     path: '/configuracoes/sistema',

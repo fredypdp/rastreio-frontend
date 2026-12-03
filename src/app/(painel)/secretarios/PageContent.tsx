@@ -13,6 +13,7 @@ import AvisoCredenciaisConta from '@/components/contas/AvisoCredenciaisConta';
 import PermissoesPicker, { expandirImplicadas } from '@/components/contas/PermissoesPicker';
 import { secretarioService } from '@/lib/api';
 import { formatApiError } from '@/lib/api/client';
+import { useModulos } from '@/context/ModulosContext';
 import type { CredenciaisEnvio } from '@/types/api';
 import type { ContaPessoaResumo, CriarSecretarioRequest, PermissaoCatalogo } from '@/types/contas';
 
@@ -31,6 +32,7 @@ const CLASSE_SELECT =
   'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 export default function SecretariosPageContent() {
+  const { emDemonstracao } = useModulos();
   const [secretarios, setSecretarios] = useState<ContaPessoaResumo[]>([]);
   const [catalogo, setCatalogo] = useState<PermissaoCatalogo[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -91,6 +93,10 @@ export default function SecretariosPageContent() {
     setErroForm(null);
     if (!form.nome.trim() || !form.data_nascimento || !form.telefone.trim()) {
       setErroForm('Preencha o nome, a data de nascimento e o telefone.');
+      return;
+    }
+    if (emDemonstracao && !editando && !form.email.trim()) {
+      setErroForm('Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.');
       return;
     }
     if (form.permissoes.length === 0) {
@@ -242,7 +248,7 @@ export default function SecretariosPageContent() {
             </div>
             <div>
               <Label>E-mail (opcional)</Label>
-              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={emDemonstracao && !editando ? "Obrigatório na demonstração gratuita: as credenciais são enviadas por e-mail, não por SMS." : undefined} />
             </div>
           </div>
 

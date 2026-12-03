@@ -4,6 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useApi, academiaService, tokenStorage } from '@/lib/api';
 import { useUserCookie } from "@/hooks/useUserCookie";
+import { ApiError, CODIGO_LIMITE_ESTUDANTES, type ApiErrorEnvelope } from "@/lib/api/client";
+import { useModulos } from "@/context/ModulosContext";
+import { rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
@@ -194,6 +197,8 @@ export default function CadastroSingularForm() {
   const { user, loading: loadingUser } = useUserCookie();
 
   const { loading: carregandoCadastro, error: erroCadastro, execute: executarCadastro } = useApi(academiaService.cadastrarEstudante);
+  const { podeContratar } = useModulos();
+  const [limiteAtingido, setLimiteAtingido] = useState<ApiErrorEnvelope | null>(null);
   const { data: dataCursos, execute: carregarCursos } = useApi(academiaService.listarCursos);
   const { data: dataTurmas, execute: carregarTurmas } = useApi(academiaService.listarTurmas);
 
@@ -564,7 +569,9 @@ export default function CadastroSingularForm() {
         });
       }
     } catch (err) {
-      // Erro tratado pelo hook via erroCadastro
+      // Erro tratado pelo hook via erroCadastro. Parte 9: o limite de estudantes
+      // atingido ganha um atalho para comprar o excedente.
+      setLimiteAtingido(err instanceof ApiError && err.data?.code === CODIGO_LIMITE_ESTUDANTES ? err.data : null);
     }
   };
 
@@ -849,6 +856,14 @@ export default function CadastroSingularForm() {
         {erroCadastro && (
           <div className="mt-5 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
             <p className="first-letter:uppercase text-sm text-red-700 dark:text-red-400">{erroCadastro}</p>
+            {limiteAtingido && podeContratar && (
+              <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                Limite {limiteAtingido.limite}, estudantes ativos {limiteAtingido.estudantes_ativos}.{" "}
+                <Link href={rotaAssinaturaDoModulo("gestao_academica")} className="font-medium text-brand-600 hover:underline dark:text-brand-400">
+                  Ver planos e comprar o excedente
+                </Link>
+              </p>
+            )}
           </div>
         )}
 

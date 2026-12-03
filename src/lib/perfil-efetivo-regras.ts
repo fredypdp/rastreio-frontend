@@ -7,6 +7,7 @@
 /** Páginas da academia que o secretário NUNCA acessa (a rota do servidor é reservada). */
 export const ROTAS_RESERVADAS_A_ACADEMIA = [
   '/secretarios',
+  '/assinatura',
   '/configuracoes/personalizar',
   '/financas/configuracoes/provedor',
 ];

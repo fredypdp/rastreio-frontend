@@ -14,6 +14,9 @@ import { setCookie } from '@/lib/utils/cookies';
 import { useUserCookie } from '@/hooks/useUserCookie';
 import RouteGuard from "@/components/guards/RouteGuard";
 import AvisoContaDesvinculada from "@/components/estudante/AvisoContaDesvinculada";
+import { ModulosProvider } from "@/context/ModulosContext";
+import AvisoModuloInativo from "@/components/modulos/AvisoModuloInativo";
+import BloqueioDeAcoes from "@/components/modulos/BloqueioDeAcoes";
 
 /**
  * Tela de espera reutilizada enquanto ainda confirmamos se há um perfil mais
@@ -92,6 +95,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
 
   return (
     <RouteGuard>
+      <ModulosProvider>
       {verificandoPerfilInicial ? (
         <LoadingScreen message="Espere um pouco..." />
       ) : (
@@ -105,11 +109,13 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
             <div className="p-4 mx-auto w-full max-w-(--breakpoint-2xl) md:p-6">
               {ehEncarregado(user) && user?.educando_ativo && <BannerEducando educando={user.educando_ativo} />}
               {user?.tipo === 'estudante' && user.estudante?.status === 'inativo' && <AvisoContaDesvinculada />}
-              {children}
+              <AvisoModuloInativo />
+              <BloqueioDeAcoes>{children}</BloqueioDeAcoes>
             </div>
           </div>
         </div>
       )}
+      </ModulosProvider>
     </RouteGuard>
   );
 }
