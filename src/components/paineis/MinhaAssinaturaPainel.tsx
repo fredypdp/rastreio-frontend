@@ -6,12 +6,15 @@ import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { useModulos } from "@/context/ModulosContext";
 import { NOME_DO_MODULO, rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
-import type { AssinaturaResponse, ModuloCatalogo } from "@/types/modulos";
+import type { AssinaturaResponse, ModuloCatalogo, PedidoModulo } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { formatarKz } from "@/components/paineis/ServicosShared";
+import ExcedenteCompraPainel from "@/components/paineis/ExcedenteCompraPainel";
+import PedidosModulosPainel from "@/components/paineis/PedidosModulosPainel";
+import { PagamentoDoPedido, pedidoAberto, usePedidosModulos } from "@/components/paineis/modulosPagamento";
 import {
   NOME_DA_ORIGEM,
   NOME_DO_PLANO,
@@ -23,16 +26,20 @@ import {
 
 /**
  * /assinatura — Minha assinatura / Módulos (só a academia). Mostra o estado de
- * cada módulo, o limite de estudantes, a demonstração gratuita e o histórico de
- * períodos. A contratação de cada módulo está na página do módulo.
+ * cada módulo, o limite de estudantes, a demonstração gratuita, o histórico de
+ * períodos, os pagamentos em aberto, a compra de excedente (Parte 10) e o
+ * histórico de pedidos. A contratação de cada módulo está na página do módulo.
  */
 export default function MinhaAssinaturaPainel() {
   const { recarregar } = useModulos();
+  const { pedidos, total: totalPedidos, erro: erroPedidos, carregar: carregarPedidos, atualizar: atualizarPedido } = usePedidosModulos();
   const [dados, setDados] = useState<AssinaturaResponse["data"] | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [ativando, setAtivando] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
+  // Pedidos que a pessoa acompanhou nesta visita: o resultado (pago, cancelado...) fica visível em vez de sumir.
+  const [acompanhados, setAcompanhados] = useState<string[]>([]);
 
   const carregar = useCallback(async () => {
     try {
@@ -64,16 +71,40 @@ export default function MinhaAssinaturaPainel() {
     }
   };
 
+  /** Pagamento confirmado: o limite, os módulos e os avisos de módulo inativo mudam. */
+  const aposPagamento = async () => {
+    await Promise.all([carregar(), recarregar()]);
+  };
+
   if (carregando) return <p className="text-sm text-gray-500 dark:text-gray-400">Carregando a assinatura...</p>;
 
   const modulos: ModuloCatalogo[] = dados?.modulos ?? [];
   const nomeDe = (id: string) => NOME_DO_MODULO[id as keyof typeof NOME_DO_MODULO] ?? id;
+  const emAberto = pedidos.filter(pedidoAberto);
+  const visiveis = pedidos.filter((p) => pedidoAberto(p) || acompanhados.includes(p.id));
+  const acompanhar = (p: PedidoModulo) => {
+    atualizarPedido(p);
+    setAcompanhados((ids) => (ids.includes(p.id) ? ids : [...ids, p.id]));
+  };
+  // Excedente só com a Gestão Académica paga em curso (a demonstração não conta).
+  const gestao = dados?.estados.find((e) => e.modulo === "gestao_academica");
+  const podeExcedente = !!gestao?.ativo && gestao.origem !== "demonstracao";
 
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle="Minha assinatura" />
       {erro && <Alert variant="error" title="Não foi possível concluir" message={erro} />}
       {mensagem && <Alert variant="success" title="Demonstração ativada" message={mensagem} />}
+      {erroPedidos && <Alert variant="error" title="Não foi possível carregar os pedidos" message={erroPedidos} />}
+
+      {visiveis.length > 0 && (
+        <section aria-label="Pagamentos em aberto" className="space-y-3">
+          <h2 className="font-semibold text-gray-800 dark:text-white/90">{emAberto.length > 0 ? "Pagamentos em aberto" : "Resultado do pagamento"}</h2>
+          {visiveis.map((p) => (
+            <PagamentoDoPedido key={p.id} pedido={p} onAtualizado={acompanhar} onPago={() => void aposPagamento()} />
+          ))}
+        </section>
+      )}
 
       {dados && (
         <>
@@ -145,6 +176,8 @@ export default function MinhaAssinaturaPainel() {
             ))}
           </section>
 
+          <ExcedenteCompraPainel elegivel={podeExcedente} pedidos={pedidos} onPedido={acompanhar} onRecarregarPedidos={carregarPedidos} />
+
           <section aria-label="Histórico de períodos" className="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
             <h2 className="mb-3 font-semibold text-gray-800 dark:text-white/90">Histórico de períodos</h2>
             {dados.periodos.length === 0 ? (
@@ -182,6 +215,8 @@ export default function MinhaAssinaturaPainel() {
               </div>
             )}
           </section>
+
+          <PedidosModulosPainel pedidos={pedidos} total={totalPedidos} />
         </>
       )}
     </div>

@@ -1,7 +1,8 @@
 // src/types/modulos.ts
 //
 // Plano de Atualizações, Parte 9 — módulos e assinaturas (seção 29 da
-// Documentação da API, Tarefa 141 do `rastreio-backend`).
+// Documentação da API, Tarefa 141 do `rastreio-backend`) e Parte 10 — contratação
+// paga e excedente (seção 29.10, Tarefa 142 do `rastreio-backend`).
 
 export type ModuloId = 'gestao_academica' | 'financas' | 'facturacao' | 'comunicacao' | 'servicos';
 export type PlanoId = 'mensal' | 'trimestral' | 'semestral' | 'anual' | 'demonstracao';
@@ -191,3 +192,103 @@ export interface ConfirmarAlteracaoPrecoResponse {
     em: string;
   };
 }
+
+// ── Contratação paga e excedente (Parte 10, só a academia) ──────────────────
+
+/** Métodos que o provedor ativo do Spuri aceita para a academia pagar. */
+export type MetodoPagamentoModulo = 'REF' | 'GPO' | 'GPO_QR';
+export type TipoPedido = 'contratacao' | 'excedente';
+
+/**
+ * Estado do pedido, derivado da cobrança pelo servidor. `confirmando` é o
+ * pagamento já confirmado com a ativação ainda em curso: ler de novo aplica.
+ */
+export type EstadoPedido = 'aguardando_pagamento' | 'confirmando' | 'pago' | 'cancelado' | 'expirado' | 'falhou';
+
+/** GET /academia/modulos/pagamento. Sem provedor do Spuri: `configurado: false` e `metodos: []`. */
+export interface MetodosPagamentoModulosResponse {
+  data: { configurado: boolean; provedor: string; metodos: MetodoPagamentoModulo[] };
+}
+
+/** O que a academia precisa para pagar uma cobrança aberta. */
+export interface PagamentoPedido {
+  cobranca_id: string;
+  provedor?: string;
+  status: string;
+  metodo: MetodoPagamentoModulo;
+  merchant_transaction_id?: string;
+  /** Só no `GPO_QR`. */
+  qr_code?: string;
+  /** Resposta do provedor já sem segredos (entidade e referência no `REF`). */
+  response?: Record<string, unknown>;
+  mensagem?: string;
+}
+
+/** O que ficou aplicado depois do pagamento (só em pedidos `pago`). */
+export interface ResultadoPedido {
+  tipo: TipoPedido;
+  periodo_id?: string;
+  periodo_novo?: boolean;
+  linhas_aplicadas?: ModuloId[];
+  /** Módulos cujo período acabou entre o pedido e o pagamento: o dinheiro entrou e o FPP trata. */
+  linhas_sem_periodo?: ModuloId[];
+}
+
+export interface PedidoModulo {
+  id: string;
+  tipo: TipoPedido;
+  modulo?: ModuloId;
+  plano?: PlanoId;
+  /** Contratação por estudante. */
+  limite?: number;
+  /** Excedente. */
+  quantidade?: number;
+  valor: number;
+  metodo: MetodoPagamentoModulo;
+  estado: EstadoPedido;
+  criado_em: string;
+  aplicado_em?: string;
+  cancelado_em?: string;
+  encerrado_motivo?: string;
+  /** Cotação congelada na criação (CotacaoPlano ou o excedente). */
+  cotacao: unknown;
+  resultado?: ResultadoPedido;
+  pagamento?: PagamentoPedido;
+}
+
+/** `limite` só nos módulos que cobram por estudante; `telefone` só no `GPO`. */
+export interface ContratarModuloRequest {
+  modulo: ModuloId;
+  plano: PlanoId;
+  limite?: number;
+  metodo: MetodoPagamentoModulo;
+  telefone?: string;
+}
+
+export interface ComprarExcedenteRequest {
+  quantidade: number;
+  metodo: MetodoPagamentoModulo;
+  telefone?: string;
+}
+
+/** 201 (pedido novo) ou 200 com `reaproveitado: true` (o mesmo pedido já estava aberto). */
+export interface PedidoCriadoResponse {
+  message: string;
+  reaproveitado: boolean;
+  data: PedidoModulo;
+}
+
+export interface PedidoResponse {
+  message?: string;
+  data: PedidoModulo;
+}
+
+export interface PedidosResponse {
+  data: PedidoModulo[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** `code` do 409 que traz o pedido aberto do mesmo módulo. */
+export const CODIGO_PEDIDO_PENDENTE = 'pedido_pendente';

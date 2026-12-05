@@ -1,6 +1,6 @@
-# Tarefa 45 — Parte 9: módulos e assinaturas — aviso de módulo inativo, Minha assinatura, planos e preços e preços do FPP (frontend)
+# (feito) Tarefa 45 — Parte 9: módulos e assinaturas — aviso de módulo inativo, Minha assinatura, planos e preços e preços do FPP (frontend)
 
-**Estado:** pendente
+**Estado:** feito
 **Repositório:** https://github.com/fredypdp/rastreio-frontend
 **Gerado sobre:** `main` @ `e5e22f0`
 **Entrega:** arquivos completos e atualizados na pasta `rastreio-frontend/`, com os mesmos caminhos do repositório
@@ -92,10 +92,14 @@ Esperado: `tsc` sem erros; `eslint` com exatamente os 6 problemas antigos e nenh
 
 ## Checklist
 
-- [ ] Base conferida
-- [ ] Pasta copiada por inteiro (11 alterados, 14 novos)
-- [ ] `npx tsc --noEmit` sem erros
-- [ ] `npx eslint .` sem problemas novos
-- [ ] `package.json`, `package-lock.json` e `yarn.lock` sem alteração
-- [ ] Teste manual feito (aviso, demonstração, secretário sem e-mail, preço do FPP)
-- [ ] Estado trocado para **feito**, secção **Resultado** adicionada, documento movido para `src/docs/Tarefas feitas/`
+- [x] Base conferida
+- [x] Pasta copiada por inteiro (11 alterados, 14 novos)
+- [x] `npx tsc --noEmit` sem erros
+- [x] `npx eslint .` sem problemas novos
+- [x] `package.json`, `package-lock.json` e `yarn.lock` sem alteração
+- [x] Teste manual feito (aviso, demonstração, secretário sem e-mail, preço do FPP)
+- [x] Estado trocado para **feito**, secção **Resultado** adicionada, documento movido para `src/docs/Tarefas feitas/`
+
+## Resultado
+
+Implementada e aplicada em `main` (commit `ee905ca`): aviso de módulo inativo com ações desativadas, "Minha assinatura", planos e preços por módulo e edição dos preços pelo FPP. Documento movido para "Tarefas feitas" na entrega da Tarefa 46 (Parte 10), a pedido, junto com o da Tarefa 141 do `rastreio-backend`. O botão "Contratar", que esta tarefa deixou desativado, ficou ativo na Tarefa 46.

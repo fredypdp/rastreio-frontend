@@ -1,17 +1,23 @@
 // src/lib/api/modulos-service.ts
 //
 // Plano de Atualizações, Parte 9 — módulos e assinaturas (seção 29 da
-// Documentação da API).
+// Documentação da API) e Parte 10 — contratação paga e excedente (seção 29.10).
 
 import { api, tokenStorage } from './client';
 import type {
   AssinaturaResponse,
+  ComprarExcedenteRequest,
   ConfirmarAlteracaoPrecoResponse,
+  ContratarModuloRequest,
   CotacaoExcedenteResponse,
   CotacaoPlanoResponse,
   DemonstracaoResponse,
+  MetodosPagamentoModulosResponse,
   ModuloId,
   ModulosAtivosResponse,
+  PedidoCriadoResponse,
+  PedidoResponse,
+  PedidosResponse,
   PlanoId,
   PrecoVigente,
   SolicitarAlteracaoPrecoRequest,
@@ -47,6 +53,32 @@ export const assinaturaService = {
   /** POST /academia/modulos/demonstracao — 15 dias gratuitos, uma única vez. */
   ativarDemonstracao: (token?: string) =>
     api.post<DemonstracaoResponse, Record<string, never>>('/academia/modulos/demonstracao', {}, opcoes(token)),
+
+  /** GET /academia/modulos/pagamento — o que a academia pode usar para pagar o Spuri. */
+  metodosPagamento: (token?: string) => api.get<MetodosPagamentoModulosResponse>('/academia/modulos/pagamento', opcoes(token)),
+
+  /**
+   * POST /academia/modulos/contratacoes — cria o pedido ao preço vigente e emite a cobrança.
+   * O módulo só ativa quando o pagamento é confirmado. 409 `pedido_pendente`: já há outro pedido aberto do módulo.
+   */
+  contratar: (data: ContratarModuloRequest, token?: string) =>
+    api.post<PedidoCriadoResponse, ContratarModuloRequest>('/academia/modulos/contratacoes', data, opcoes(token)),
+
+  /** POST /academia/modulos/excedente — cobrança única do excedente de estudantes. */
+  comprarExcedente: (data: ComprarExcedenteRequest, token?: string) =>
+    api.post<PedidoCriadoResponse, ComprarExcedenteRequest>('/academia/modulos/excedente', data, opcoes(token)),
+
+  /** GET /academia/modulos/pedidos — do mais recente ao mais antigo (máx. 50 por página). */
+  listarPedidos: (limit = 20, offset = 0, token?: string) =>
+    api.get<PedidosResponse>(`/academia/modulos/pedidos?limit=${limit}&offset=${offset}`, opcoes(token)),
+
+  /** GET /academia/modulos/pedidos/:id — com `atualizar`, pergunta ao provedor e aplica o pagamento se já foi confirmado. */
+  obterPedido: (pedidoId: string, atualizar = false, token?: string) =>
+    api.get<PedidoResponse>(`/academia/modulos/pedidos/${id(pedidoId)}${atualizar ? '?atualizar=true' : ''}`, opcoes(token)),
+
+  /** POST /academia/modulos/pedidos/:id/cancelar — 409 `pedido_ja_pago` se já foi pago ou há pagamento em andamento. */
+  cancelarPedido: (pedidoId: string, motivo?: string, token?: string) =>
+    api.post<PedidoResponse, { motivo?: string }>(`/academia/modulos/pedidos/${id(pedidoId)}/cancelar`, { motivo }, opcoes(token)),
 };
 
 /** Só FPP. */

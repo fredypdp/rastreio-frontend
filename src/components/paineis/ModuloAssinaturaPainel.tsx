@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
+import { useModulos } from "@/context/ModulosContext";
 import { NOME_DO_MODULO, ROTA_ASSINATURA } from "@/lib/modulos/rotas";
-import type { CotacaoPlano, ModuloCatalogo, ModuloId } from "@/types/modulos";
+import type { CotacaoPlano, MetodoPagamentoModulo, ModuloCatalogo, ModuloId, PedidoModulo, PlanoId } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
@@ -13,15 +14,20 @@ import Button from "@/components/ui/button/Button";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
-import { resumoDoEstado } from "@/components/paineis/modulosShared";
+import { NOME_DO_PLANO, resumoDoEstado } from "@/components/paineis/modulosShared";
+import { CheckoutPagamento, PagamentoDoPedido, ehPedidoPendente, pedidoAberto, usePedidosModulos } from "@/components/paineis/modulosPagamento";
 
 const LIMITE_CORTE_GESTAO = 1000;
 
+/** Plano escolhido para contratar: o que o checkout mostra e o que o pedido envia. */
+type PlanoEscolhido = { plano: PlanoId; total: number; limite?: number };
+
 /**
- * /assinatura/[modulo] — planos e preços de um módulo (destino do aviso CTA).
- * Nos módulos que cobram por estudante a academia informa o limite e vê o preço
- * de cada plano ao preço VIGENTE (o período contratado congela o preço da
- * contratação). A contratação por pagamento ainda não está disponível.
+ * /assinatura/[modulo] — planos, preços e contratação de um módulo (destino do
+ * aviso CTA). Nos módulos que cobram por estudante a academia informa o limite e
+ * vê o preço de cada plano ao preço VIGENTE (o período contratado congela o
+ * preço do pedido). Contratar cria um pedido e a cobrança no provedor do Spuri;
+ * o módulo só ativa quando o pagamento é confirmado (o servidor decide).
  */
 export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const valido = Object.keys(NOME_DO_MODULO).includes(modulo);
@@ -35,6 +41,11 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const [calculando, setCalculando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [erroCotacao, setErroCotacao] = useState<string | null>(null);
+  const { recarregar: recarregarModulos } = useModulos();
+  const { pedidos, carregar: carregarPedidos, atualizar: atualizarPedido } = usePedidosModulos();
+  const [escolhido, setEscolhido] = useState<PlanoEscolhido | null>(null);
+  const [idMostrado, setIdMostrado] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const cotar = useCallback(async (m: ModuloCatalogo, limite: number) => {
     setCalculando(true);
@@ -51,6 +62,18 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
       setCalculando(false);
     }
   }, []);
+
+  /** Depois de um pagamento confirmado: o estado do módulo e os avisos de módulo inativo mudam. */
+  const aposPagamento = useCallback(async () => {
+    try {
+      const r = (await assinaturaService.minha()).data;
+      setCatalogo(r.modulos?.find((x) => x.id === id) ?? null);
+      setAtivos(r.limite.estudantes_ativos);
+    } catch {
+      /* o estado completo recarrega ao reabrir a página */
+    }
+    await recarregarModulos();
+  }, [id, recarregarModulos]);
 
   useEffect(() => {
     if (!valido) return;
@@ -85,6 +108,36 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const limiteValido = Number.isInteger(limiteNumero) && limiteNumero > 0;
   const nome = NOME_DO_MODULO[id];
 
+  // Um pedido aberto deste módulo (ou o que acabou de ser criado nesta visita) aparece no topo.
+  const abertoDoModulo = pedidos.find((p) => p.tipo === "contratacao" && p.modulo === id && pedidoAberto(p));
+  const mostrado = pedidos.find((p) => p.id === idMostrado) ?? abertoDoModulo;
+  const planoNome = (plano: PlanoId) => catalogo?.planos.find((p) => p.id === plano)?.nome ?? NOME_DO_PLANO[plano] ?? plano;
+  const podeContratar = !abertoDoModulo && catalogo?.tipo_preco !== "pacotes";
+
+  // O pedido que a pessoa acompanha continua visível quando muda de estado (pago, cancelado...):
+  // sem isto a confirmação desaparecia no instante em que o pedido deixava de estar aberto.
+  const acompanhar = (p: PedidoModulo) => {
+    atualizarPedido(p);
+    setIdMostrado(p.id);
+  };
+
+  const criarPedido = async (metodo: MetodoPagamentoModulo, telefone?: string) => {
+    if (!escolhido) return;
+    try {
+      const r = await assinaturaService.contratar({ modulo: id, plano: escolhido.plano, limite: escolhido.limite, metodo, telefone });
+      atualizarPedido(r.data);
+      setIdMostrado(r.data.id);
+      setEscolhido(null);
+      setAviso(r.reaproveitado ? r.message : null);
+    } catch (e) {
+      if (!ehPedidoPendente(e)) throw e;
+      // Já há outro pedido aberto: mostra-o em vez de criar um segundo.
+      await carregarPedidos();
+      setEscolhido(null);
+      setAviso("Já existe um pedido em aberto para este módulo. Pague-o ou cancele-o antes de fazer outro.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle={`Assinatura — ${nome}`} />
@@ -92,6 +145,14 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
         ← Minha assinatura
       </Link>
       {erro && <Alert variant="error" title="Não foi possível concluir" message={erro} />}
+      {aviso && <Alert variant="warning" title="Pedido em aberto" message={aviso} />}
+
+      {mostrado && (
+        <section aria-label="Pagamento do pedido" className="space-y-2">
+          <h2 className="font-semibold text-gray-800 dark:text-white/90">{pedidoAberto(mostrado) ? "Pagamento em aberto" : "Último pedido"}</h2>
+          <PagamentoDoPedido pedido={mostrado} onAtualizado={acompanhar} onPago={() => void aposPagamento()} />
+        </section>
+      )}
 
       {catalogo && (
         <>
@@ -137,6 +198,11 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {formatarKz(c.valor_mensal)} por mês × {c.meses} {c.meses === 1 ? "mês" : "meses"} · até {c.limite} estudantes
                   </p>
+                  <div className="mt-auto pt-2">
+                    <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: c.plano, total: c.total, limite: c.limite })}>
+                      Contratar
+                    </Button>
+                  </div>
                 </article>
               ))}
             </section>
@@ -149,6 +215,13 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
                   <h3 className="font-semibold text-gray-800 dark:text-white/90">{p.nome}</h3>
                   <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">{p.valor !== undefined ? formatarKz(p.valor) : "—"}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-300">Preço fixo, independente do número de estudantes.</p>
+                  {p.valor !== undefined && !p.gratuito && (
+                    <div className="mt-auto pt-2">
+                      <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: p.id, total: p.valor as number })}>
+                        Contratar
+                      </Button>
+                    </div>
+                  )}
                 </article>
               ))}
             </section>
@@ -168,16 +241,34 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
             </section>
           )}
 
-          <section className="rounded-xl border border-dashed border-gray-300 p-5 dark:border-gray-700">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
-              A contratação online deste módulo ainda não está disponível. Os preços acima são os de hoje; o período que contratar guarda o preço da contratação.
-            </p>
-            <div className="mt-3">
-              <Button acao disabled>
-                Contratar (em breve)
-              </Button>
-            </div>
-          </section>
+          {escolhido && (
+            <section aria-label="Pagamento" className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-5 dark:border-brand-500/30 dark:bg-brand-500/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-gray-800 dark:text-white/90">
+                  Contratar {nome} · plano {planoNome(escolhido.plano).toLowerCase()}
+                  {escolhido.limite ? ` · até ${escolhido.limite} estudantes` : ""}
+                </h2>
+                <Button size="sm" variant="outline" type="button" onClick={() => setEscolhido(null)}>
+                  Escolher outro plano
+                </Button>
+              </div>
+              <CheckoutPagamento valor={escolhido.total} rotulo={`Total do plano ${planoNome(escolhido.plano).toLowerCase()}`} onConfirmar={criarPedido} />
+            </section>
+          )}
+
+          {catalogo.tipo_preco === "pacotes" ? (
+            <section className="rounded-xl border border-dashed border-gray-300 p-5 dark:border-gray-700">
+              <p className="text-sm text-gray-600 dark:text-gray-300">A compra de pacotes de SMS ainda não está disponível. Os preços acima são os de hoje.</p>
+            </section>
+          ) : (
+            !escolhido && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {abertoDoModulo
+                  ? "Há um pedido em aberto para este módulo: pague-o ou cancele-o para escolher outro plano."
+                  : "O período que contratar guarda o preço do momento do pedido. Se já tem um período pago em curso, o novo soma-se ao fim dele."}
+              </p>
+            )
+          )}
         </>
       )}
     </div>
