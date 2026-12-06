@@ -100,3 +100,41 @@ export const ChevronDownSmallIcon: React.FC<IconProps> = ({ className = "w-4 h-4
     <path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+export const ReceiptIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8v-17Z" strokeLinejoin="round" />
+    <path d="M9 8.5h6M9 12h6" strokeLinecap="round" />
+  </svg>
+);
+
+export const BusIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <rect x="4" y="4" width="16" height="13" rx="2.5" />
+    <path d="M4 11h16M7 20v-3M17 20v-3" strokeLinecap="round" />
+    <circle cx="8" cy="14" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="14" r="0.9" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const UsersIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <circle cx="9" cy="8.5" r="3" />
+    <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" strokeLinecap="round" />
+    <path d="M16 6a3 3 0 0 1 0 5.6M17.5 14.3c1.8.6 3 2.2 3 4.7" strokeLinecap="round" />
+  </svg>
+);
+
+export const BriefcaseIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
+    <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 13h17" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const MailIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="m4.5 7.5 7.5 5.5 7.5-5.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

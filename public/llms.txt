@@ -1,0 +1,32 @@
+# Spuri
+
+> O Spuri é uma plataforma de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola. Conecta num único ecossistema digital a gestão de estudantes, turmas, matrículas, notas, assiduidade e o recebimento de propinas. A plataforma está desenvolvida e em fase de lançamento em Luanda.
+
+Também conhecido como: sistema de gestão acadêmica (académica) angolano, plataforma de gestão acadêmica em Angola, sistema de gestão escolar e universitária.
+
+## Para quem é
+
+- Escolas, colégios e institutos médios (níveis, cursos e turmas).
+- Universidades e institutos superiores (cursos, disciplinas, regimes e cadeiras em atraso).
+- Em Luanda e no resto de Angola; funciona pela internet, em qualquer computador ou telemóvel, sem servidores próprios nem equipa de TI.
+
+## Módulos
+
+- Gestão Acadêmica: lançamento de notas e faltas; turmas, cursos, estudantes, professores, disciplinas e sumários; avaliação final com cálculo automático de aprovação e reprovação (incluindo reprovação por falta); cadeiras em atraso (ensino superior); material de apoio; estatísticas de desempenho.
+- Finanças: mensalidades, transporte, actividades extracurriculares e outros encargos com reconciliação automática; pagamento por Referência e MULTICAIXA EXPRESS; multas; integração com o Cegid Primavera (em desenvolvimento).
+- Facturação: factura, recibo e nota de crédito; recibo automático após pagamento confirmado; envio ao e-mail do encarregado ou do estudante.
+- Serviços: transporte (rotas, veículos, horários, preço) e actividades extracurriculares (horários, instrutor), com cobrança mensal ou única.
+- Comunicação e Notificações: SMS individual e colectivo por filtros, pré-visualização, agendamento e mensagens automáticas.
+- Comunidade (em breve): eventos e associação de estudantes.
+- Labor Spurado: liga o mérito acadêmico dos estudantes às empresas parceiras.
+
+## Como experimentar
+
+- Demonstração gratuita de 15 dias, sem compromisso, pedida por e-mail: spuriartipan@gmail.com
+- Cada instituição contrata apenas os módulos de que precisa; o valor depende dos módulos, do número de estudantes e do plano. Para os parceiros que contratam, desenvolvemos soluções à medida na plataforma, sem custos adicionais.
+
+## Contacto
+
+- E-mail: spuriartipan@gmail.com
+- Morada: Cidade do Kilamba, Luanda, Angola
+- Fundador: Fredy Luís (CEO e Fundador)
