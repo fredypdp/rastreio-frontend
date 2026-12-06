@@ -8,6 +8,7 @@ import Alert from "@/components/ui/alert/Alert";
 import Input from "@/components/form/input/InputField";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { MESES, formatarKz } from "@/components/paineis/ServicosShared";
+import { PagamentoExternoDialog } from "@/components/paineis/financeiroShared";
 
 const options = [
   { value: "", label: "Todas" }, { value: "pendente", label: "Pendentes" },
@@ -29,6 +30,8 @@ export default function ServicosExtrasSolicitacoesPainel() {
   const [motivos, setMotivos] = useState<Record<string, string>>({});
   const [turmas, setTurmas] = useState<Record<string, string>>({});
   const [pendencias, setPendencias] = useState<Record<string, PendenciaServicoExtra[]>>({});
+  // Parte 11: mensalidade de serviço extra, sem cobrança, marcada como paga fora da plataforma.
+  const [marcar, setMarcar] = useState<{ solicitacaoId: string; pendencia: PendenciaServicoExtra } | null>(null);
 
   const carregar = async () => {
     setLoading(true); setErro("");
@@ -135,6 +138,7 @@ export default function ServicosExtrasSolicitacoesPainel() {
                     {ps.map((p, i) => (
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm" key={i}>
                         <span className="text-gray-700 dark:text-gray-300">Mensalidade de {p.mes ? MESES[p.mes - 1] : ""}{p.ano ? ` de ${p.ano}` : ""} · {formatarKz(p.valor)} · {p.estado}</span>
+                        {p.estado === "pendente" && p.tipo_lancamento === "mensalidade" && p.ano && p.mes && <Button size="sm" variant="outline" onClick={() => setMarcar({ solicitacaoId: x.id, pendencia: p })}>Marcar como pago</Button>}
                         {p.estado === "pendente" && <Button size="sm" variant="outline" onClick={() => agir(() => financeiroService.anularObrigacaoServicoExtra({ solicitacao_id: x.id, tipo_lancamento: p.tipo_lancamento, ano: p.ano, mes: p.mes }))}>Anular</Button>}
                         {p.estado === "anulada" && <Button size="sm" variant="outline" onClick={() => agir(() => financeiroService.reativarObrigacaoServicoExtra({ solicitacao_id: x.id, tipo_lancamento: p.tipo_lancamento, ano: p.ano, mes: p.mes }))}>Reativar</Button>}
                       </div>
@@ -149,6 +153,21 @@ export default function ServicosExtrasSolicitacoesPainel() {
           </article>
         );
       })}
+      {marcar && (
+        <PagamentoExternoDialog
+          valor={formatarKz(marcar.pendencia.valor)}
+          onClose={() => setMarcar(null)}
+          onConfirm={async (dados) => {
+            const alvo = marcar;
+            try {
+              await financeiroService.registrarPagamentoExternoServicoExtra({ ...dados, solicitacao_id: alvo.solicitacaoId, tipo_lancamento: "mensalidade", ano: alvo.pendencia.ano as number, mes: alvo.pendencia.mes as number });
+              await verPendencias(alvo.solicitacaoId);
+            } catch (e) {
+              setErro(formatApiError(e, "Não foi possível registar o pagamento."));
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

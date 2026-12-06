@@ -10,18 +10,22 @@ import type {
   ConfirmarAlteracaoPrecoResponse,
   ContratarModuloRequest,
   CotacaoExcedenteResponse,
+  ConfirmarPagamentoManualResponse,
   CotacaoPlanoResponse,
   DemonstracaoResponse,
   MetodosPagamentoModulosResponse,
   ModuloId,
   ModulosAtivosResponse,
   PedidoCriadoResponse,
+  PedidoFPP,
   PedidoResponse,
   PedidosResponse,
   PlanoId,
   PrecoVigente,
   SolicitarAlteracaoPrecoRequest,
   SolicitarAlteracaoPrecoResponse,
+  SolicitarPagamentoManualRequest,
+  SolicitarPagamentoManualResponse,
   VersaoPreco,
 } from '@/types/modulos';
 
@@ -97,6 +101,21 @@ export const modulosAdminService = {
   /** POST /admin/modulos/precos/alteracoes/:id/confirmar — com o código, cria a nova versão. */
   confirmarAlteracao: (alteracaoId: string, codigo: string, token?: string) =>
     api.post<ConfirmarAlteracaoPrecoResponse, { codigo: string }>(`/admin/modulos/precos/alteracoes/${id(alteracaoId)}/confirmar`, { codigo }, opcoes(token)),
+
+  /** GET /admin/modulos/pagamentos-manuais/pedidos — pedidos de qualquer academia (Parte 11). */
+  listarPedidosPagamentoManual: (codigoAcademia?: string, limite = 100, token?: string) =>
+    api.get<{ data: PedidoFPP[] }>(
+      `/admin/modulos/pagamentos-manuais/pedidos?limite=${limite}${codigoAcademia ? `&codigo_academia=${id(codigoAcademia)}` : ''}`,
+      opcoes(token),
+    ),
+
+  /** POST /admin/modulos/pagamentos-manuais/solicitacoes — valida e envia o código por e-mail; nada muda ainda. */
+  solicitarPagamentoManual: (data: SolicitarPagamentoManualRequest, token?: string) =>
+    api.post<SolicitarPagamentoManualResponse, SolicitarPagamentoManualRequest>('/admin/modulos/pagamentos-manuais/solicitacoes', data, opcoes(token)),
+
+  /** POST /admin/modulos/pagamentos-manuais/solicitacoes/:id/confirmar — com o código, marca como pago e ativa o módulo. */
+  confirmarPagamentoManual: (solicitacaoId: string, codigo: string, token?: string) =>
+    api.post<ConfirmarPagamentoManualResponse, { codigo: string }>(`/admin/modulos/pagamentos-manuais/solicitacoes/${id(solicitacaoId)}/confirmar`, { codigo }, opcoes(token)),
 
   /** GET /admin/academias/:codigo/modulos — limite e períodos de qualquer academia. */
   assinaturaDaAcademia: (codigo: string, token?: string) =>

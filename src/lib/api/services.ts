@@ -88,6 +88,7 @@ import type {
   PagamentoExternoInput,
   PagamentoExternoMensalidadesInput,
   PagamentoExternoResultado,
+  PagamentoExternoServicoExtraInput,
   ListarCursosResponse,
   ListarMateriasResponse,
   AtualizarDadosPessoaisEstudanteRequest,
@@ -1040,7 +1041,9 @@ export const financeiroService = {
   },
   cancelarCobranca: (id: string, motivo?: string, token?: string) => api.post<ChargeResult, { motivo?: string }>(`/financeiro/cobrancas/${encodeURIComponent(id)}/cancelar`, { motivo }, { token: token || tokenStorage.get() || undefined }),
   /** Academia: marca uma cobrança real aguardando pagamento como paga fora da plataforma. */
-  registrarPagamentoExternoCobranca: (id: string, data?: PagamentoExternoInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoInput>(`/financeiro/cobrancas/${encodeURIComponent(id)}/pago-externamente`, data ?? {}, { token: token || tokenStorage.get() || undefined }),
+  registrarPagamentoExternoCobranca: (id: string, data: PagamentoExternoInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoInput>(`/financeiro/cobrancas/${encodeURIComponent(id)}/pago-externamente`, data, { token: token || tokenStorage.get() || undefined }),
+  /** Academia: marca o lançamento (mensalidade) de um serviço extra, sem cobrança em aberto, como pago fora da plataforma (Parte 11). */
+  registrarPagamentoExternoServicoExtra: (data: PagamentoExternoServicoExtraInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoServicoExtraInput>('/financeiro/servicos-extras/obrigacao/pago-externamente', data, { token: token || tokenStorage.get() || undefined }),
   /** Academia: marca mensalidades pendentes (sem cobrança gerada) como pagas fora da plataforma. */
   registrarPagamentoExternoMensalidades: (data: PagamentoExternoMensalidadesInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoMensalidadesInput>('/financeiro/mensalidades/obrigacoes/pago-externamente', data, { token: token || tokenStorage.get() || undefined }),
 };

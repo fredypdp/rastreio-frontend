@@ -11,7 +11,7 @@ import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { MAX_DIGITOS_VALOR_KZ } from "@/lib/dinheiro";
-import type { AcademiaNivel, ChargeResult, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
+import type { AcademiaNivel, ChargeResult, FormaPagamentoManual, PagamentoExternoInput, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
 
 /**
  * Utilitários e componentes partilhados pelas telas de pagamentos e de
@@ -585,7 +585,80 @@ export function PromptDialog({
   );
 }
 
-export type DadosPagamentoExterno = { observacao?: string; referencia_externa?: string };
+export type DadosPagamentoExterno = PagamentoExternoInput;
+
+export const FORMAS_PAGAMENTO_MANUAL: { value: FormaPagamentoManual; label: string }[] = [
+  { value: "dinheiro", label: "Dinheiro (numerário)" },
+  { value: "deposito", label: "Depósito" },
+  { value: "transferencia", label: "Transferência" },
+  { value: "outro", label: "Outra forma" },
+];
+
+/** Hoje no fuso de Luanda (AAAA-MM-DD): o limite da data do pagamento. */
+export function hojeEmLuanda(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Luanda" });
+}
+
+export const MAX_MOTIVO_PAGAMENTO_MANUAL = 300;
+
+/** Valida os campos comuns da marcação manual; devolve a mensagem de erro ou null. */
+export function validarPagamentoManual(d: { motivo: string; data_pagamento?: string }): string | null {
+  if (!d.motivo.trim()) return "Informe o motivo do pagamento fora da plataforma.";
+  if (d.motivo.trim().length > MAX_MOTIVO_PAGAMENTO_MANUAL) return `O motivo deve ter no máximo ${MAX_MOTIVO_PAGAMENTO_MANUAL} caracteres.`;
+  if (d.data_pagamento && d.data_pagamento > hojeEmLuanda()) return "A data do pagamento não pode ser futura.";
+  return null;
+}
+
+export type CamposPagamentoManualValor = { motivo: string; forma_pagamento: FormaPagamentoManual | ""; referencia_externa: string; data_pagamento: string };
+
+export const CAMPOS_PAGAMENTO_MANUAL_VAZIOS: CamposPagamentoManualValor = { motivo: "", forma_pagamento: "", referencia_externa: "", data_pagamento: "" };
+
+/** Converte os campos do formulário no corpo enviado ao servidor (sem campos vazios). */
+export function paraDadosPagamentoManual(c: CamposPagamentoManualValor): DadosPagamentoExterno {
+  return {
+    motivo: c.motivo.trim(),
+    forma_pagamento: c.forma_pagamento || undefined,
+    referencia_externa: c.referencia_externa.trim() || undefined,
+    data_pagamento: c.data_pagamento || undefined,
+  };
+}
+
+/** Campos comuns da marcação manual (usados pela academia e pelo FPP). */
+export function CamposPagamentoManual({ valor, onChange, disabled }: {
+  valor: CamposPagamentoManualValor;
+  onChange: (v: CamposPagamentoManualValor) => void;
+  disabled?: boolean;
+}) {
+  const set = (parcial: Partial<CamposPagamentoManualValor>) => onChange({ ...valor, ...parcial });
+  return (
+    <div className="space-y-3">
+      <div>
+        <Label>Motivo ({valor.motivo.length}/{MAX_MOTIVO_PAGAMENTO_MANUAL})</Label>
+        <Input value={valor.motivo} onChange={(e) => set({ motivo: e.target.value.slice(0, MAX_MOTIVO_PAGAMENTO_MANUAL) })} placeholder="Ex.: pago em numerário na secretaria" disabled={disabled} />
+      </div>
+      <div>
+        <Label>Forma do pagamento (opcional)</Label>
+        <select
+          value={valor.forma_pagamento}
+          onChange={(e) => set({ forma_pagamento: e.target.value as FormaPagamentoManual | "" })}
+          disabled={disabled}
+          className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+        >
+          <option value="">Não informar</option>
+          {FORMAS_PAGAMENTO_MANUAL.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+        </select>
+      </div>
+      <div>
+        <Label>Referência do comprovativo (opcional)</Label>
+        <Input value={valor.referencia_externa} onChange={(e) => set({ referencia_externa: e.target.value.slice(0, 100) })} placeholder="Ex.: recibo 0123" disabled={disabled} />
+      </div>
+      <div>
+        <Label>Data do pagamento (opcional, vazio = hoje)</Label>
+        <Input type="date" value={valor.data_pagamento} max={hojeEmLuanda()} onChange={(e) => set({ data_pagamento: e.target.value })} disabled={disabled} />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Executa a ação "marcar como pago fora da plataforma" para uma linha da
@@ -604,23 +677,30 @@ export async function registrarPagamentoExterno(r: PagamentoResumo, dados: Dados
 }
 
 /**
- * Modal para marcar uma cobrança/pendência como paga FORA da plataforma.
- * Dois campos opcionais (referência do comprovativo e observação) — os
- * limites (100 e 500 caracteres) espelham a validação do backend. "Voltar"
- * fecha sem executar nada; só o botão de ação confirma.
+ * Modal para marcar uma cobrança/pendência como paga FORA da plataforma
+ * (Parte 11). O motivo é obrigatório; forma, referência e data são opcionais
+ * (data vazia = hoje, nunca futura). O valor é sempre o cobrado: só se aceita o
+ * pagamento total. "Voltar" fecha sem executar nada; só o botão de ação confirma.
  */
 export function PagamentoExternoDialog({ valor, onConfirm, onClose }: {
   valor: string;
   onConfirm: (dados: DadosPagamentoExterno) => Promise<void>;
   onClose: () => void;
 }) {
-  const [referencia, setReferencia] = useState("");
-  const [observacao, setObservacao] = useState("");
+  const [campos, setCampos] = useState<CamposPagamentoManualValor>(CAMPOS_PAGAMENTO_MANUAL_VAZIOS);
+  const [erro, setErro] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   async function handle() {
+    const dados = paraDadosPagamentoManual(campos);
+    const invalido = validarPagamentoManual(dados);
+    if (invalido) {
+      setErro(invalido);
+      return;
+    }
+    setErro(null);
     setLoading(true);
     try {
-      await onConfirm({ referencia_externa: referencia.trim() || undefined, observacao: observacao.trim() || undefined });
+      await onConfirm(dados);
       onClose();
     } finally {
       setLoading(false);
@@ -628,21 +708,17 @@ export function PagamentoExternoDialog({ valor, onConfirm, onClose }: {
   }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4 max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Marcar como pago fora da plataforma</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
           Confirme apenas se os {valor} já foram recebidos fora do sistema (ex.: numerário, depósito, transferência). O pagamento será registado como confirmado e seguirá o mesmo processo de um pagamento feito na plataforma.
         </p>
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300 mb-3">
-          Depois de marcado como pago, este item não poderá ser cancelado, anulado nem reativado.
+          Depois de marcado como pago, este item não poderá ser cancelado, anulado nem reativado. Só se aceita o pagamento total.
         </p>
-        <div className="mb-3">
-          <Label>Referência do comprovativo (opcional)</Label>
-          <Input value={referencia} onChange={(e) => setReferencia(e.target.value.slice(0, 100))} placeholder="Ex.: recibo 0123" disabled={loading} />
-        </div>
+        {erro && <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{erro}</p>}
         <div className="mb-4">
-          <Label>Observação (opcional)</Label>
-          <Input value={observacao} onChange={(e) => setObservacao(e.target.value.slice(0, 500))} placeholder="Ex.: pago em numerário na secretaria" disabled={loading} />
+          <CamposPagamentoManual valor={campos} onChange={setCampos} disabled={loading} />
         </div>
         <div className="flex gap-3 justify-end">
           <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Voltar</Button>

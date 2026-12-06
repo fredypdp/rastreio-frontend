@@ -6,7 +6,7 @@ import { formatarKz } from "@/components/paineis/ServicosShared";
 import { formatarData } from "@/components/paineis/modulosShared";
 import { COR_DO_ESTADO_PEDIDO, NOME_DO_ESTADO_PEDIDO, descricaoDoPedido } from "@/components/paineis/modulosPagamento";
 
-const NOME_DO_METODO: Record<PedidoModulo["metodo"], string> = { REF: "Referência", GPO: "Multicaixa Express", GPO_QR: "QR Code" };
+const NOME_DO_METODO: Record<PedidoModulo["metodo"], string> = { REF: "Referência", GPO: "Multicaixa Express", GPO_QR: "QR Code", MANUAL: "Pago fora da plataforma" };
 
 /** Histórico de pedidos de contratação e de excedente (mais recentes primeiro). O pagamento dos abertos fica em "Pagamentos em aberto". */
 export default function PedidosModulosPainel({ pedidos, total }: { pedidos: PedidoModulo[]; total: number }) {

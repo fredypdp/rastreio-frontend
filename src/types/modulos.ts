@@ -244,7 +244,8 @@ export interface PedidoModulo {
   /** Excedente. */
   quantidade?: number;
   valor: number;
-  metodo: MetodoPagamentoModulo;
+  /** `MANUAL`: módulo atribuído pelo FPP depois de um pagamento fora do sistema (Parte 11). */
+  metodo: MetodoPagamentoModulo | 'MANUAL';
   estado: EstadoPedido;
   criado_em: string;
   aplicado_em?: string;
@@ -292,3 +293,73 @@ export interface PedidosResponse {
 
 /** `code` do 409 que traz o pedido aberto do mesmo módulo. */
 export const CODIGO_PEDIDO_PENDENTE = 'pedido_pendente';
+
+// ---------------------------------------------------------------------------
+// Parte 11 — pagamento manual (só o FPP, com código por e-mail). Seção 29.11.
+// ---------------------------------------------------------------------------
+
+export type FormaPagamentoManualModulo = 'dinheiro' | 'deposito' | 'transferencia' | 'outro';
+
+/** Pedido de qualquer academia, como o FPP o vê na tela de pagamento manual. */
+export interface PedidoFPP extends PedidoModulo {
+  codigo_academia: string;
+  /** Tem cobrança aberta (ou expirada/falhada) que o FPP pode marcar como paga. */
+  marcavel_manualmente: boolean;
+  pagamento_manual?: boolean;
+  /** Marcado à mão e depois pago também no provedor: devolução a tratar. */
+  pago_em_duplicidade?: boolean;
+}
+
+interface DadosManuaisBase {
+  motivo: string;
+  forma_pagamento?: FormaPagamentoManualModulo;
+  referencia_externa?: string;
+  data_pagamento?: string;
+  valor?: number;
+}
+
+export interface MarcarCobrancaManualRequest extends DadosManuaisBase {
+  tipo: 'cobranca';
+  pedido_id: string;
+}
+
+export interface AtribuirModuloManualRequest extends DadosManuaisBase {
+  tipo: 'atribuicao';
+  codigo_academia: string;
+  modulo: ModuloId;
+  plano: PlanoId;
+  /** Só nos módulos que cobram por estudante. */
+  limite?: number;
+  /** AAAA-MM-DD; só sem período pago em curso, não futura, até 30 dias atrás. */
+  data_inicio?: string;
+}
+
+export type SolicitarPagamentoManualRequest = MarcarCobrancaManualRequest | AtribuirModuloManualRequest;
+
+export interface PreviaPagamentoManual {
+  tipo: 'cobranca' | 'atribuicao';
+  codigo_academia: string;
+  pedido_id: string;
+  cobranca_id?: string;
+  modulo?: ModuloId;
+  plano?: PlanoId;
+  limite?: number;
+  valor: number;
+  inicio?: string;
+}
+
+export interface SolicitarPagamentoManualResponse {
+  message: string;
+  data: {
+    solicitacao_id: string;
+    previa: PreviaPagamentoManual;
+    email_mascarado: string;
+    expira_em_segundos: number;
+    reenvio_em_segundos: number;
+  };
+}
+
+export interface ConfirmarPagamentoManualResponse {
+  message: string;
+  data: { tipo: 'cobranca' | 'atribuicao'; codigo_academia: string; ja_confirmada?: boolean; pedido?: PedidoModulo };
+}

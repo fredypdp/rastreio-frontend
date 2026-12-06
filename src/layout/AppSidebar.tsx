@@ -166,6 +166,7 @@ const navItems: NavItem[] = [
       { name: "Segurança", path: "/configuracoes/seguranca" },
       { name: "Sistema", path: "/configuracoes/sistema" },
       { name: "Preços dos módulos", path: "/configuracoes/modulos-precos" },
+      { name: "Pagamentos manuais", path: "/configuracoes/pagamentos-manuais" },
     ],
   },
   {
@@ -375,7 +376,7 @@ export default function AppSidebar() {
               ? academiaSettingsPaths
               : user?.tipo === "admin"
                 ? isFpp
-                  ? ["/configuracoes/personalizar", "/configuracoes/ano-letivo", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca", "/configuracoes/sistema", "/configuracoes/modulos-precos"]
+                  ? ["/configuracoes/personalizar", "/configuracoes/ano-letivo", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca", "/configuracoes/sistema", "/configuracoes/modulos-precos", "/configuracoes/pagamentos-manuais"]
                   : canSeeSystemSettings
                     ? ["/configuracoes/personalizar", "/configuracoes/sistema"]
                     : ["/configuracoes/personalizar"]

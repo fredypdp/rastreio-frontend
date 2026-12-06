@@ -1837,14 +1837,34 @@ export interface CobrancaSubstituida {
   referencia_pode_ser_paga: boolean;
 }
 
+/** Formas de pagamento fora da plataforma (Parte 11). */
+export type FormaPagamentoManual = 'dinheiro' | 'deposito' | 'transferencia' | 'outro';
+
+/**
+ * Marcação de um pagamento feito fora da plataforma (Parte 11). O motivo é
+ * obrigatório (até 300 caracteres). `valor` só serve de conferência: tem de
+ * ser igual ao cobrado (só se aceita o pagamento total). `data_pagamento`
+ * (AAAA-MM-DD, não futura) vazia significa hoje.
+ */
 export interface PagamentoExternoInput {
-  observacao?: string;
+  motivo: string;
+  forma_pagamento?: FormaPagamentoManual;
   referencia_externa?: string;
+  data_pagamento?: string;
+  valor?: number;
 }
 
 export interface PagamentoExternoMensalidadesInput extends PagamentoExternoInput {
   codigo_estudante: string;
   meses: { ano_letivo: string; mes: number }[];
+}
+
+/** Lançamento (mensalidade) de um serviço extra, sem cobrança em aberto, pago fora da plataforma. */
+export interface PagamentoExternoServicoExtraInput extends PagamentoExternoInput {
+  solicitacao_id: string;
+  tipo_lancamento: 'mensalidade';
+  ano: number;
+  mes: number;
 }
 
 export interface PagamentoExternoResultado extends ChargeResult {

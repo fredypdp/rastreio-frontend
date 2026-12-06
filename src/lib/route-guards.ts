@@ -129,6 +129,12 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     redirectIfUnauthorized: '/',
   },
   {
+    // Parte 11: pagamentos manuais de cobranças do Spuri. A rota é de admin; a página só abre para o FPP (o servidor exige FPP).
+    path: '/configuracoes/pagamentos-manuais',
+    allowedTypes: ['admin'],
+    redirectIfUnauthorized: '/',
+  },
+  {
     // Parte 9: Minha assinatura / Módulos e a página de cada módulo — só a conta da academia
     // (o secretário não contrata: ver ROTAS_RESERVADAS_A_ACADEMIA).
     path: '/assinatura',
