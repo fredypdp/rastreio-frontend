@@ -1,0 +1,118 @@
+# CLAUDE.md — `rastreio-frontend` (Spuri)
+
+> Fonte fixa para conferir se o código continua de acordo com o planejado. É lido em toda conversa e **vale mais do que a memória do chat**. Criado na Tarefa 49 (Parte 29 do Plano de Atualizações 1). **Atualize-o na mesma entrega** que mudar uma regra, uma tela de referência ou o processo de entrega. O arquivo irmão do back-end (`rastreio-backend/CLAUDE.md`) guarda as regras de negócio por módulo; aqui ficam as regras **da interface**.
+
+## 1. Ordem de verdade
+
+1. **O back-end decide.** Permissão, assinatura, preço, limite e estado vêm do servidor; a interface só **mostra ou esconde**. Se o front e o servidor divergirem, vale o servidor, e a divergência é reportada.
+2. O **código** e a **`Documentação da API.md`** do `rastreio-backend` (contrato das rotas e dos campos).
+3. O **plano** (`docs/Planos de Atualização/` do back-end) para o que deve existir.
+4. Os documentos de tarefa em `src/docs/Tarefas feitas/` para saber por que cada tela está como está.
+
+Se o código faz algo que o plano não diz, **não invente a regra**: vai para a seção 6.
+
+## 2. Pilha e mapa
+
+Next.js 16 (App Router) · React 19 · TypeScript 5.9 · Tailwind 4 (tema TailAdmin) · ApexCharts. Português do Brasil nos textos ao usuário.
+
+| Caminho | O que é |
+| --- | --- |
+| `src/app/(painel)/<área>/` | páginas do painel por área: `academias`, `administradores`, `armazenamento`, `assinatura`, `auditoria`, `avaliacoes`, `comunicacao`, `configuracoes`, `encarregado`, `estudantes`, `faltas`, `financas`, `gerenciamento`, `notas`, `pagamentos`, `painel`, `perfil`, `professor`, `professores`, `secretarios`, `servicos-extras`, `solicitacoes`, `solicitacoes-nif`, `testes` |
+| `src/app/(full-width-pages)/` e `src/app/page.tsx` | login, cadastro de instituição, recuperação de senha, verificação de e-mail e a **landing** pública (`/`) |
+| `src/components/` | componentes por área (`paineis/`, `guards/`, `modulos/`, `academia/`, `estudantes/`, `faltas/`, `notas/`, `encarregado/`, `contas/`, `landing/`, `ui/`…) |
+| `src/lib/api/` | **todo** acesso ao back-end: `client.ts` (fetch, token, erro), serviços por área (`*-service.ts`, `services/`), `modulos-normalizar.ts` (rede de segurança contra `null`) |
+| `src/lib/route-guards.ts` | quem abre cada rota (`ROUTE_PERMISSIONS`), com `RouteGuard.tsx` em `components/guards/` |
+| `src/lib/perfil-efetivo.ts` e `perfil-efetivo-regras.ts` | tipo **efetivo** e tipo **real** do usuário; o que o secretário pode abrir |
+| `src/context/` | `ModulosContext` (módulos ativos), `SidebarContext`, `ThemeContext` |
+| `src/types/` | tipos do contrato (`api.ts`, `modulos.ts`, `contas.ts`…) |
+| `src/docs/` | tarefas (`Tarefas feitas/`, `Lista de Tarefas/`) e o **Modelo de Tarefa - Frontend.md** |
+
+## 3. Regras da interface (cada uma aponta onde é aplicada)
+
+| # | Regra | Onde |
+| --- | --- | --- |
+| 1 | A interface **não decide** permissão: o `tipo` do cookie `user` é o **efetivo** e só serve para mostrar; quem nega é o servidor | `lib/perfil-efetivo.ts` (secretário → `academia`; encarregado → `estudante` quando há educando escolhido; professor → `professor`) |
+| 2 | Rota nova **declara quem a abre**; sem declaração a rota não é pública por engano | `lib/route-guards.ts` (`ROUTE_PERMISSIONS`: `public`, `authenticated` ou lista de tipos, com `redirectIfUnauthorized`) |
+| 3 | O secretário só vê o que as permissões dele abrem | `lib/perfil-efetivo-regras.ts` (`secretarioPodeAbrir`) |
+| 4 | Módulo inativo **reflete** o servidor e **nunca bloqueia por conta própria**: enquanto carrega ou em erro, nada é bloqueado | `context/ModulosContext.tsx` (`inativo`, `erro`) |
+| 5 | Dinheiro em Kwanza: valor lido por **uma** função que recusa (nunca arredonda) zero, negativo, mais de 2 casas e acima do teto do banco; o preço final **vem do servidor** | `lib/dinheiro.ts` (`lerValor`, `MAX_VALOR_KZ`) |
+| 6 | Texto com "período": o tipo vem entre parênteses e é **da academia** (`período (trimestre)` na escola, `período (semestre)` no superior); nunca "trimestre/semestre" cru | `lib/periodo.ts` |
+| 7 | Toda lista que o servidor pode mandar `null` é normalizada **no serviço**, num ponto só; componente não faz `.length` em dado cru | `lib/api/modulos-normalizar.ts` (Parte 29-3) |
+| 8 | Segredo (token, chave de provedor) nunca é exibido nem registrado em log; o token vive em cookie com expiração configurável | `lib/api/client.ts` (`tokenStorage`, `NEXT_PUBLIC_LOGIN_TOKEN_COOKIE_EXPIRATION_HOURS`) |
+| 9 | A página `/testes` só existe em ambiente de teste ou desenvolvimento | `lib/app-env.ts` (`isTestesPageEnabled`) |
+| 10 | Menor de idade: ações do nível escolar passam pelo encarregado (o front só mostra a tela certa; a regra é do servidor) | `components/encarregado/`, `lib/utils/educando.ts` |
+| 11 | A landing (`/`) é única e pública, otimizada para SEO, AEO e GEO; **sem preços** dos módulos | `app/page.tsx`, `components/landing/`, `app/sitemap.ts`, `app/robots.ts` |
+
+## 4. Antes de mexer
+
+1. Leia a **tela irmã que já está correta** (o Modelo de Tarefa pede essa comparação) e as páginas, componentes, serviços, tipos e guards que a mudança toca.
+2. Se o servidor mudou um campo ou rota, a tarefa irmã do back-end aparece **no topo** do documento (número + nome + repositório) e a **ordem de deploy** é dita.
+3. Não duplique regra de negócio: se precisar dela, leia o `CLAUDE.md` do back-end e a API.
+4. Todo acesso a rota nova passa por `lib/api/` (serviço + tipo em `types/`), nunca `fetch` solto num componente.
+
+## 5. Validação mínima antes de entregar
+
+```bash
+npm ci            # ou npm install; descarte mudanças em yarn.lock / package-lock.json
+npx tsc --noEmit
+npx eslint .
+npx next build    # se falhar SÓ por fonts.googleapis.com, é limitação de rede do ambiente
+```
+
+`tsc` sem erros e `eslint` sem problema **novo** em relação ao baseline de `main` (liste os antigos, arquivo a arquivo). Se a lógica for testável isoladamente (guarda de rota, normalizador, leitura de valor), execute-a de verdade e mostre o resultado. O projeto **não tem framework de testes**: dizer isso quando for o caso, e dizer quando a parte visual não pôde ser vista num navegador.
+
+## 6. A confirmar (o código faz, o plano não diz)
+
+1. Não há framework de testes no front; a decisão de adotar um (Vitest, por exemplo) é do usuário.
+2. A lista completa de permissões do secretário no menu vem do back-end; este arquivo não a reproduz.
+3. O comportamento visual de cada tela não foi conferido em navegador nesta tarefa.
+
+---
+
+## 7. Como criar uma tarefa (29-2)
+
+### 7.1 Princípios (valem nos dois modos)
+
+1. **Analise antes de implementar:** páginas, componentes, serviços, tipos e guards de rota que a mudança toca. Para tudo o que o usuário não instruiu, escolha **a melhor opção para a segurança**.
+2. **Ambiguidade:** escolha a interpretação mais razoável, diga qual foi e pergunte **no fim, só o que muda o resultado**.
+3. **Valide de verdade** (seção 5) e diga o que não foi possível validar.
+4. **Documento de tarefa** pelo `src/docs/Tarefas feitas/Modelo de Tarefa - Frontend.md`: só **explica o que foi atualizado e onde** (arquivo → componente, função ou trecho com linha → o que mudou), **sem código de implementação**; traz a dependência do back-end no topo, a validação, a ordem de deploy e o **fora de escopo**.
+5. **Numeração própria deste repositório**: continue a última de `src/docs/Tarefas feitas/`. Pendente nasce em `src/docs/Lista de Tarefas/` com `Estado: pendente`; tarefa já implementada nasce em `src/docs/Tarefas feitas/` com `Estado: feito` e a seção Resultado. **Atenção:** aqui os documentos ficam em `src/docs/`, não em `docs/`.
+6. **Base e divergência:** diga o commit de `main` usado e dê `git diff --stat <hash> origin/main -- <arquivos>` para o usuário detectar divergência antes de substituir.
+7. **Apagar, renomear ou mover** arquivo: liste **cada caminho** e confira com `git ls-tree` que existe na base.
+8. **Ordem de deploy** com o back-end e **fora de escopo** sempre explícitos.
+9. **Termine com UM bloco de comandos git** (formato em 7.4).
+
+### 7.2 Modo A — pelo site do Claude (sem acesso ao repositório vivo)
+
+Você recebeu **zips** (ou links) e tem um sandbox, **sem** o repositório como diretório de trabalho com `git` remoto autenticado.
+- Trabalhe numa cópia; `git fetch` pode falhar em repositório privado: diga a base usada e **dê o comando** de conferência.
+- Entregue **um pacote zip** com os **arquivos completos e atualizados** (nunca patches), na **mesma estrutura de pastas** do repositório, para **copiar por cima da raiz**; o documento da tarefa vai dentro do zip, em `src/docs/`.
+- O bloco git **assume que o zip já foi copiado**: só faz a parte do git.
+
+### 7.3 Modo B — Claude Code no CLI (com o repositório)
+
+O diretório de trabalho **é** o repositório e você tem `git`.
+- **Altere o código direto**, rode a validação e **não gere zip**.
+- Escreva o documento da tarefa em `src/docs/` e atualize este `CLAUDE.md` se uma regra mudou.
+- `git fetch origin main` antes de começar; confira se a base mudou e reserve o número da tarefa pela última de `origin/main`.
+- **Faça o commit você mesmo**, com o **mesmo texto de commit** do modo A. Só faça `git push` se o usuário pedir. Apagar, renomear e mover: `git rm` e `git mv` direto.
+
+### 7.4 Bloco git (modo A) e texto de commit (os dois modos)
+
+Um único bloco, **só comandos git**, encadeados com `\` e `&&` (se um passo falhar, nenhum seguinte roda; o `git push` entra na última linha, depois do `EOF`), caminhos relativos à raiz entre aspas se tiverem espaço:
+
+```
+git rm -q -- <caminhos> \          # omita se não houver o que apagar
+&& git mv <origem> <destino> \     # omita se não houver o que renomear ou mover
+&& git add -A \
+&& git commit -F - <<'EOF'
+tipo(escopo): resumo (tarefa N)
+
+- item
+- item
+EOF
+&& git push origin main
+```
+
+Mensagem em **ASCII, sem acentos**: título `tipo(escopo): resumo (tarefa N)`, linha em branco e linhas `- item`. Se não houver o que apagar, renomear ou mover, **diga isso** e comece o bloco em `git add -A`.

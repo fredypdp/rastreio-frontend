@@ -4,6 +4,13 @@
 // Documentação da API) e Parte 10 — contratação paga e excedente (seção 29.10).
 
 import { api, tokenStorage } from './client';
+import {
+  normalizarAssinatura,
+  normalizarCotacaoExcedente,
+  normalizarDemonstracao,
+  normalizarMetodos,
+  normalizarPedidos,
+} from './modulos-normalizar';
 import type {
   AssinaturaResponse,
   ComprarExcedenteRequest,
@@ -41,7 +48,7 @@ export const modulosService = {
 /** Reservado à academia (o secretário recebe 403 ACAO_RESERVADA_A_ACADEMIA). */
 export const assinaturaService = {
   /** GET /academia/modulos — Minha assinatura / Módulos. */
-  minha: (token?: string) => api.get<AssinaturaResponse>('/academia/modulos', opcoes(token)),
+  minha: async (token?: string) => normalizarAssinatura(await api.get<AssinaturaResponse>('/academia/modulos', opcoes(token))),
 
   /** GET /academia/modulos/cotacao — preço de um plano ao preço vigente. */
   cotarPlano: (modulo: ModuloId, plano: PlanoId, limite?: number, token?: string) => {
@@ -51,15 +58,16 @@ export const assinaturaService = {
   },
 
   /** GET /academia/modulos/excedente/cotacao — excedente com preços congelados. */
-  cotarExcedente: (quantidade: number, token?: string) =>
-    api.get<CotacaoExcedenteResponse>(`/academia/modulos/excedente/cotacao?quantidade=${quantidade}`, opcoes(token)),
+  cotarExcedente: async (quantidade: number, token?: string) =>
+    normalizarCotacaoExcedente(await api.get<CotacaoExcedenteResponse>(`/academia/modulos/excedente/cotacao?quantidade=${quantidade}`, opcoes(token))),
 
   /** POST /academia/modulos/demonstracao — 15 dias gratuitos, uma única vez. */
-  ativarDemonstracao: (token?: string) =>
-    api.post<DemonstracaoResponse, Record<string, never>>('/academia/modulos/demonstracao', {}, opcoes(token)),
+  ativarDemonstracao: async (token?: string) =>
+    normalizarDemonstracao(await api.post<DemonstracaoResponse, Record<string, never>>('/academia/modulos/demonstracao', {}, opcoes(token))),
 
   /** GET /academia/modulos/pagamento — o que a academia pode usar para pagar o Spuri. */
-  metodosPagamento: (token?: string) => api.get<MetodosPagamentoModulosResponse>('/academia/modulos/pagamento', opcoes(token)),
+  metodosPagamento: async (token?: string) =>
+    normalizarMetodos(await api.get<MetodosPagamentoModulosResponse>('/academia/modulos/pagamento', opcoes(token))),
 
   /**
    * POST /academia/modulos/contratacoes — cria o pedido ao preço vigente e emite a cobrança.
@@ -73,8 +81,8 @@ export const assinaturaService = {
     api.post<PedidoCriadoResponse, ComprarExcedenteRequest>('/academia/modulos/excedente', data, opcoes(token)),
 
   /** GET /academia/modulos/pedidos — do mais recente ao mais antigo (máx. 50 por página). */
-  listarPedidos: (limit = 20, offset = 0, token?: string) =>
-    api.get<PedidosResponse>(`/academia/modulos/pedidos?limit=${limit}&offset=${offset}`, opcoes(token)),
+  listarPedidos: async (limit = 20, offset = 0, token?: string) =>
+    normalizarPedidos(await api.get<PedidosResponse>(`/academia/modulos/pedidos?limit=${limit}&offset=${offset}`, opcoes(token))),
 
   /** GET /academia/modulos/pedidos/:id — com `atualizar`, pergunta ao provedor e aplica o pagamento se já foi confirmado. */
   obterPedido: (pedidoId: string, atualizar = false, token?: string) =>
