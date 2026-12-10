@@ -7,7 +7,10 @@
 //   disponível vem marcado como "em breve" ou "em desenvolvimento";
 // - as respostas das perguntas frequentes são texto simples, porque o mesmo
 //   texto aparece na página e nos dados estruturados (FAQPage);
-// - sem preços: o valor depende dos módulos, do número de estudantes e do plano.
+// - sem preços: o valor depende dos módulos, do número de estudantes e do plano;
+// - nada de detalhe técnico da protecção dos registos (como funciona, em que se
+//   apoia): só a mensagem de que há tecnologia criptográfica que protege contra
+//   invasões e repõe a versão original e verdadeira se algo for alterado.
 
 import { CONTACTO_EMAIL, DEMONSTRACAO_DIAS } from "@/lib/site";
 
@@ -48,6 +51,7 @@ export type ModuloIcone =
   | "facturacao"
   | "servicos"
   | "comunicacao"
+  | "auditoria"
   | "comunidade"
   | "labor-spurado";
 
@@ -62,6 +66,8 @@ export interface Modulo {
   resumo: string;
   /** Marca o módulo inteiro (ex.: Comunidade, ainda não lançada). */
   estado?: EstadoItem;
+  /** Módulo incluído em todas as instituições, sem contratação à parte (ex.: Auditoria). */
+  incluido?: boolean;
   recursos: Recurso[];
   /** Módulo descrito em texto corrido, sem lista de recursos. */
   descricao?: string;
@@ -129,6 +135,19 @@ export const modulos: Modulo[] = [
     ],
   },
   {
+    id: "auditoria",
+    nome: "Auditoria",
+    resumo: "Um histórico acadêmico só vale se for verdadeiro. Notas, faltas e avaliações protegidas.",
+    incluido: true,
+    recursos: [
+      { texto: "Tecnologia criptográfica que protege as notas, as faltas, as avaliações e os registos financeiros contra invasões." },
+      { texto: "Alterações indevidas não passam despercebidas: se um dado for alterado, a inconsistência é identificada." },
+      { texto: "A versão original e verdadeira dos registos é restaurada." },
+      { texto: "Histórico das operações relevantes: quem fez, o quê e quando." },
+      { texto: "Incluído em todas as instituições: faz parte da segurança do Spuri e não é cobrado à parte." },
+    ],
+  },
+  {
     id: "comunidade",
     nome: "Comunidade",
     resumo: "Eventos e associação de estudantes na mesma plataforma.",
@@ -149,28 +168,6 @@ export const modulos: Modulo[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Diferenciais — texto mantido como estava na página anterior                  */
-/* -------------------------------------------------------------------------- */
-
-export interface Diferencial {
-  title: string;
-  description: string;
-}
-
-export const diferenciais: Diferencial[] = [
-  {
-    title: "Ecossistema Interligado",
-    description:
-      "Ao contrário de soluções que funcionam como ilhas isoladas, o Spuri reúne escolas e universidades numa única plataforma nacional, com um diretório público de instituições sempre disponível para consulta.",
-  },
-  {
-    title: "Imutabilidade e Auditoria",
-    description:
-      "Cada nota, falta ou matrícula registada no Spuri gera um registo protegido por uma cadeia de verificação criptográfica, reforçando a integridade, a rastreabilidade e a confiança na informação académica. Cada operação relevante fica registada, permitindo auditoria e verificação ao longo do tempo.",
-  },
-];
-
-/* -------------------------------------------------------------------------- */
 /* Perguntas frequentes (AEO) — o mesmo texto vai para o JSON-LD (FAQPage)      */
 /* -------------------------------------------------------------------------- */
 
@@ -184,6 +181,13 @@ export const perguntas: Pergunta[] = [
     pergunta: "O que é o Spuri?",
     resposta:
       "O Spuri é uma plataforma de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola. Conecta num único ecossistema digital a gestão de estudantes, turmas, matrículas, notas, assiduidade e o recebimento de propinas. A plataforma está desenvolvida e em fase de lançamento em Luanda.",
+  },
+  {
+    pergunta: "Porquê escolher o Spuri? O que o torna único?",
+    resposta:
+      "Duas coisas. Primeiro, o Spuri é um ecossistema interligado: ao contrário de soluções que funcionam como ilhas isoladas, reúne escolas e universidades numa única plataforma nacional. " +
+      "Segundo, a segurança dos registos acadêmicos e financeiros está no centro da plataforma: o Spuri usa uma tecnologia criptográfica que protege as notas, as faltas, as matrículas e os pagamentos contra invasões. " +
+      "E, mesmo que alguém consiga alterar um dado, a alteração é identificada e o registo volta à sua versão original e verdadeira, para que a informação em que a instituição, os estudantes e as famílias confiam seja sempre a verdadeira.",
   },
   {
     pergunta: "O que é um sistema de gestão acadêmica?",
@@ -204,7 +208,7 @@ export const perguntas: Pergunta[] = [
   {
     pergunta: "Que módulos tem o Spuri?",
     resposta:
-      "Gestão Acadêmica, Finanças, Facturação, Serviços, Comunicação e Notificações, Comunidade (em breve) e Labor Spurado. Cada instituição contrata os módulos de que precisa.",
+      "Gestão Acadêmica, Finanças, Facturação, Serviços, Comunicação e Notificações, Auditoria (incluído em todas as instituições), Comunidade (em breve) e Labor Spurado. Cada instituição contrata os módulos de que precisa, exceto a Auditoria, que já vem incluída.",
   },
   {
     pergunta: "O Spuri permite cobrar propinas online em Angola?",
@@ -225,7 +229,7 @@ export const perguntas: Pergunta[] = [
   {
     pergunta: "O Spuri protege os registos acadêmicos?",
     resposta:
-      "Sim. Cada nota, falta ou matrícula registada gera um registo protegido por uma cadeia de verificação criptográfica, o que permite auditar e verificar as operações ao longo do tempo.",
+      "Sim. O Spuri usa uma tecnologia criptográfica que protege os registos acadêmicos e financeiros contra invasões e alterações indevidas. Se alguém conseguir alterar um dado, a alteração é identificada e o registo volta à sua versão original e verdadeira. O módulo Auditoria acrescenta o histórico das operações relevantes: quem fez, o quê e quando.",
   },
   {
     pergunta: "O Spuri funciona fora de Luanda?",

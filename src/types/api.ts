@@ -1591,8 +1591,7 @@ export type ListarFinanceiroCredenciaisResponse = FinanceiroCredencial[];
 /**
  * Corpo de DELETE /financeiro/credenciais (finance.RemoveCredential no
  * backend). Remove as credenciais de UM provedor do contexto informado — não
- * apaga o evento original do ledger, apenas registra um novo evento de
- * remoção. Nunca é recusada: se o provedor tiver cobranças pendentes no
+ * apaga o registro original, apenas registra a remoção. Nunca é recusada: se o provedor tiver cobranças pendentes no
  * contexto, as credenciais ficam ARQUIVADAS (snapshot) só para concluir essas
  * cobranças e são descartadas quando a última for resolvida (ver
  * RemoverFinanceiroCredencialResponse). Se o provedor removido era o ativo,
@@ -2010,21 +2009,6 @@ export interface CategoriaNotaItem {
   version?: number;
 }
 
-export interface Evento {
-  id: number;
-  event_id: string;
-  aggregate_id: string;
-  aggregate_type: string;
-  event_type: string;
-  event_version: number;
-  payload: Record<string, unknown>;
-  metadata: Record<string, unknown>;
-  occurred_at: string;
-  recorded_at: string;
-  ledger_hash: string;
-  previous_hash?: string;
-}
-
 // ── Perfis ────────────────────────────────────────────────────────────────────
 
 /** SEC-15: período de vínculo do estudante com uma academia. */
@@ -2245,25 +2229,6 @@ export interface ListarReprovacoesResponse {
   total_geral?: number;
   limit?: number;
   offset?: number;
-}
-
-export interface EventoAuditoriaResponse {
-  evento: Evento;
-}
-
-export interface EventosEstudanteResponse {
-  codigo_estudante: string;
-  nome: string;
-  eventos: Evento[];
-  total: number;
-  message: string;
-}
-
-export interface VerificarIntegridadeResponse {
-  codigo_estudante: string;
-  nome: string;
-  integro: boolean;
-  message: string;
 }
 
 /** GET /academia/ano-letivo */
@@ -2650,7 +2615,7 @@ export interface BuscarUsuarioResponse {
   usuario: EstudanteDetalhado | AcademiaDetalhada | AdminDetalhado;
 }
 
-// ── Event Sourcing / Registros ───────────────────────────────────────────────
+// ── Registros ────────────────────────────────────────────────────────────────
 
 export interface RegistroCompleto {
   notas?: Nota[];

@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import Badge from "@/components/ui/badge/Badge";
 import TrilhaAnimation from "./TrilhaAnimation";
 import LandingHeader from "./LandingHeader";
@@ -11,8 +10,8 @@ import {
   CoinsDownIcon,
   BellIcon,
   RocketIcon,
-  LinkGlobeIcon,
-  LockChainIcon,
+  ShieldCheckIcon,
+  InstagramIcon,
   ChevronDownSmallIcon,
   ReceiptIcon,
   BusIcon,
@@ -23,14 +22,13 @@ import {
 import {
   destaques,
   modulos,
-  diferenciais,
   perguntas,
   ESTADO_ROTULO,
   DEMONSTRACAO_HREF,
   type DestaqueIcone,
   type ModuloIcone,
 } from "@/data/landing";
-import { CONTACTO_EMAIL, DEMONSTRACAO_DIAS, MORADA } from "@/lib/site";
+import { CONTACTO_EMAIL, DEMONSTRACAO_DIAS, INSTAGRAM_HANDLE, INSTAGRAM_URL, MORADA } from "@/lib/site";
 
 type Icone = React.FC<{ className?: string }>;
 
@@ -46,11 +44,10 @@ const MODULO_ICONE: Record<ModuloIcone, Icone> = {
   facturacao: ReceiptIcon,
   servicos: BusIcon,
   comunicacao: BellIcon,
+  auditoria: ShieldCheckIcon,
   comunidade: UsersIcon,
   "labor-spurado": BriefcaseIcon,
 };
-
-const DIFERENCIAL_ICONE: Icone[] = [LinkGlobeIcon, LockChainIcon];
 
 function SectionHeading({
   eyebrow,
@@ -120,8 +117,7 @@ export default function LandingContent() {
             <p className="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-300">
               O Spuri é um sistema de gestão acadêmica angolano que conecta escolas e universidades num único
               ecossistema digital: estudantes, turmas, matrículas, notas, faltas e o recebimento de propinas, com
-              mecanismos de auditoria e rastreabilidade que reforçam a confiança, a integridade e a segurança dos
-              registos acadêmicos.
+              uma camada de segurança que protege os registos acadêmicos e financeiros.
             </p>
           </Reveal>
 
@@ -166,8 +162,8 @@ export default function LandingContent() {
             eyebrow="O que o Spuri faz"
             title="Módulos e recursos do Spuri"
           >
-            Sete módulos que cobrem a gestão acadêmica, financeira e administrativa de escolas e universidades. Cada
-            instituição contrata os módulos de que precisa.
+            Oito módulos que cobrem a gestão acadêmica, financeira e administrativa de escolas e universidades. Cada
+            instituição contrata os módulos de que precisa; a Auditoria vem incluída em todas.
           </SectionHeading>
 
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -188,6 +184,11 @@ export default function LandingContent() {
                       {modulo.estado && (
                         <Badge size="sm" color="warning">
                           {ESTADO_ROTULO[modulo.estado]}
+                        </Badge>
+                      )}
+                      {modulo.incluido && (
+                        <Badge size="sm" color="success">
+                          Incluído
                         </Badge>
                       )}
                     </div>
@@ -222,30 +223,6 @@ export default function LandingContent() {
                       </ul>
                     )}
                   </article>
-                </Reveal>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Diferenciais */}
-        <section id="porque-spuri" aria-labelledby="titulo-diferenciais" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-          <SectionHeading id="titulo-diferenciais" eyebrow="Porquê o Spuri" title="O que nos torna únicos" />
-          <div className="grid gap-6 sm:grid-cols-2">
-            {diferenciais.map((diff, i) => {
-              const Icon = DIFERENCIAL_ICONE[i] ?? LinkGlobeIcon;
-              return (
-                <Reveal
-                  key={diff.title}
-                  amount={0.4}
-                  delay={i * 0.1}
-                  className="rounded-3xl border border-gray-200 bg-white p-7 dark:border-gray-800 dark:bg-white/[0.03]"
-                >
-                  <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-white">
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <h3 className="text-xl font-semibold text-gray-800 dark:text-white/90">{diff.title}</h3>
-                  <p className="mt-3 text-gray-600 dark:text-gray-300">{diff.description}</p>
                 </Reveal>
               );
             })}
@@ -318,15 +295,25 @@ export default function LandingContent() {
             <address className="text-sm lg:text-base not-italic text-gray-600 dark:text-gray-300">
               {MORADA.bairro}, {MORADA.cidade}, {MORADA.pais}
             </address>
-            <a href={`mailto:${CONTACTO_EMAIL}`} className="text-sm lg:text-base text-brand-500">
+            <a href={`mailto:${CONTACTO_EMAIL}`} className="block text-sm lg:text-base text-brand-500">
               {CONTACTO_EMAIL}
+            </a>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label={`Instagram do Spuri, ${INSTAGRAM_HANDLE}`}
+              className="mt-1 inline-flex items-center gap-1.5 text-sm lg:text-base text-brand-500"
+            >
+              <InstagramIcon className="h-4 w-4" />
+              {INSTAGRAM_HANDLE}
             </a>
           </div>
           <nav aria-label="Rodapé" className="flex gap-4 text-sm lg:text-base text-gray-600 dark:text-gray-300">
             <a href="#sobre">Sobre</a>
             <a href="#modulos">Módulos</a>
             <a href="#perguntas-frequentes">Perguntas</a>
-            <Link href="/instituicoes/cadastrar">Cadastrar instituição</Link>
+            <a href="#demonstracao">Demonstração</a>
           </nav>
           <p className="text-sm lg:text-base text-gray-500 dark:text-gray-400">© 2026 Spuri. Todos os direitos reservados.</p>
         </div>

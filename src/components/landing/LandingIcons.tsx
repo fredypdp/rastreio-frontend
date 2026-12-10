@@ -64,21 +64,6 @@ export const CoinsDownIcon: React.FC<IconProps> = ({ className = base }) => (
   </svg>
 );
 
-export const LinkGlobeIcon: React.FC<IconProps> = ({ className = base }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M3.5 12h17M12 3.5c2.2 2.2 3.3 5 3.3 8.5s-1.1 6.3-3.3 8.5c-2.2-2.2-3.3-5-3.3-8.5S9.8 5.7 12 3.5Z" />
-  </svg>
-);
-
-export const LockChainIcon: React.FC<IconProps> = ({ className = base }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
-    <rect x="5" y="10.5" width="14" height="9" rx="2" />
-    <path d="M8 10.5V7a4 4 0 1 1 8 0v3.5" strokeLinecap="round" />
-    <circle cx="12" cy="14.7" r="1.4" fill="currentColor" stroke="none" />
-  </svg>
-);
-
 export const RocketIcon: React.FC<IconProps> = ({ className = base }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
     <path d="M13.5 3.5c3 .3 5 2.3 5.3 5.3.3 3-2 6.7-5.3 8.2l-3-3c1.5-3.3 5.2-5.6 8.2-5.3" strokeLinejoin="round" />
@@ -136,5 +121,13 @@ export const MailIcon: React.FC<IconProps> = ({ className = base }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
     <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
     <path d="m4.5 7.5 7.5 5.5 7.5-5.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const InstagramIcon: React.FC<IconProps> = ({ className = base }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} stroke="currentColor" strokeWidth={1.6}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
   </svg>
 );

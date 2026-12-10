@@ -18,7 +18,7 @@ Next.js 16 (App Router) · React 19 · TypeScript 5.9 · Tailwind 4 (tema TailAd
 | Caminho | O que é |
 | --- | --- |
 | `src/app/(painel)/<área>/` | páginas do painel por área: `academias`, `administradores`, `armazenamento`, `assinatura`, `auditoria`, `avaliacoes`, `comunicacao`, `configuracoes`, `encarregado`, `estudantes`, `faltas`, `financas`, `gerenciamento`, `notas`, `pagamentos`, `painel`, `perfil`, `professor`, `professores`, `secretarios`, `servicos-extras`, `solicitacoes`, `solicitacoes-nif`, `testes` |
-| `src/app/(full-width-pages)/` e `src/app/page.tsx` | login, cadastro de instituição, recuperação de senha, verificação de e-mail e a **landing** pública (`/`) |
+| `src/app/(full-width-pages)/` e `src/app/page.tsx` | login, recuperação de senha, verificação de e-mail e a **landing** pública (`/`) |
 | `src/components/` | componentes por área (`paineis/`, `guards/`, `modulos/`, `academia/`, `estudantes/`, `faltas/`, `notas/`, `encarregado/`, `contas/`, `landing/`, `ui/`…) |
 | `src/lib/api/` | **todo** acesso ao back-end: `client.ts` (fetch, token, erro), serviços por área (`*-service.ts`, `services/`), `modulos-normalizar.ts` (rede de segurança contra `null`) |
 | `src/lib/route-guards.ts` | quem abre cada rota (`ROUTE_PERMISSIONS`), com `RouteGuard.tsx` em `components/guards/` |
@@ -42,6 +42,8 @@ Next.js 16 (App Router) · React 19 · TypeScript 5.9 · Tailwind 4 (tema TailAd
 | 9 | A página `/testes` só existe em ambiente de teste ou desenvolvimento | `lib/app-env.ts` (`isTestesPageEnabled`) |
 | 10 | Menor de idade: ações do nível escolar passam pelo encarregado (o front só mostra a tela certa; a regra é do servidor) | `components/encarregado/`, `lib/utils/educando.ts` |
 | 11 | A landing (`/`) é única e pública, otimizada para SEO, AEO e GEO; **sem preços** dos módulos | `app/page.tsx`, `components/landing/`, `app/sitemap.ts`, `app/robots.ts` |
+| 12 | **Nada da tecnologia de proteção e auditoria dos registos aparece no front-end** (texto, comentário em dado de página, nome de serviço ou de rota). Só a mensagem superficial: há tecnologia criptográfica que protege contra invasões e, se um dado for alterado, o registo volta à versão original e verdadeira. Proibido descrever **como** funciona (nada de cadeia, encadeamento, hash, ledger, eventos, imutabilidade, verificação periódica, reconstrução a partir de registos). O código do front vai para o navegador de qualquer pessoa, concorrentes incluídos | `data/landing.ts` (módulo Auditoria e pergunta \"Porquê escolher o Spuri?\"), `components/landing/LandingContent.tsx`, `public/llms.txt`; varredura de termos na seção 5 |
+| 13 | O **cadastro público de instituição está desabilitado**: não há página nem entrada em `ROUTE_PERMISSIONS`; a adesão é pelo pedido de demonstração por e-mail. O serviço `academiaPublicaService` e a prop `showSenhaField` ficam para o caso de voltar | `lib/route-guards.ts`, `components/landing/LandingHeader.tsx`, `lib/api/services.ts`, `components/academia/AcademiaCadastroForm.tsx` |
 
 ## 4. Antes de mexer
 
@@ -58,6 +60,14 @@ npx tsc --noEmit
 npx eslint .
 npx next build    # se falhar SÓ por fonts.googleapis.com, é limitação de rede do ambiente
 ```
+
+Varredura da regra 12 (não pode haver resultado em texto visível ou em serviço; ocorrências só em comentários de tipos que não vão para o navegador devem ser explicadas na tarefa):
+
+```bash
+grep -rniE "ledger|event.?sourc|hash|cadeia de|imutab|blockchain|append.only|verificar-integridade|criptogr" src public --include=*.ts --include=*.tsx --include=*.txt | grep -v "^src/docs"
+```
+
+Esperado hoje: só as mensagens superficiais sobre \"tecnologia criptográfica\" na landing (`data/landing.ts`, `public/llms.txt`).
 
 `tsc` sem erros e `eslint` sem problema **novo** em relação ao baseline de `main` (liste os antigos, arquivo a arquivo). Se a lógica for testável isoladamente (guarda de rota, normalizador, leitura de valor), execute-a de verdade e mostre o resultado. O projeto **não tem framework de testes**: dizer isso quando for o caso, e dizer quando a parte visual não pôde ser vista num navegador.
 

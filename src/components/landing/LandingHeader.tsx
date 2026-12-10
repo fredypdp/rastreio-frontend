@@ -35,12 +35,12 @@ export default function LandingHeader() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/instituicoes/cadastrar"
+          <a
+            href="#demonstracao"
             className="hidden rounded-xl border border-brand-500 px-4 py-2 text-sm lg:text-base font-semibold text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 sm:inline-flex"
           >
-            Cadastrar instituição
-          </Link>
+            Pedir demonstração
+          </a>
           <Link
             href="/login"
             className="rounded-xl bg-brand-500 px-4 py-2 text-sm lg:text-base font-semibold text-white hover:bg-brand-600"
@@ -71,9 +71,9 @@ export default function LandingHeader() {
               {link.rotulo}
             </a>
           ))}
-          <Link href="/instituicoes/cadastrar" onClick={() => setMenuOpen(false)} className="text-brand-500">
-            Cadastrar instituição
-          </Link>
+          <a href="#demonstracao" onClick={() => setMenuOpen(false)} className="text-brand-500">
+            Pedir demonstração
+          </a>
         </nav>
       )}
     </header>

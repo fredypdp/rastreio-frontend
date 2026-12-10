@@ -1,4 +1,4 @@
-import { CONTACTO_EMAIL, FUNDADOR, MORADA, SITE_NAME, SITE_URL } from "@/lib/site";
+import { CONTACTO_EMAIL, FUNDADOR, INSTAGRAM_URL, MORADA, SITE_NAME, SITE_URL } from "@/lib/site";
 import { modulos, perguntas } from "@/data/landing";
 
 /**
@@ -20,6 +20,7 @@ export default function LandingJsonLd() {
         url: SITE_URL,
         logo: `${SITE_URL}/images/logo/logo.png`,
         email: CONTACTO_EMAIL,
+        sameAs: [INSTAGRAM_URL],
         description:
           "Plataforma de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola.",
         address: {

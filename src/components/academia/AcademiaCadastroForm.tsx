@@ -2,17 +2,19 @@
 //
 // Formulário de cadastro de academia — campos, validação e montagem do
 // payload. Extraído de src/app/(painel)/academias/cadastrar/PageContent.tsx
-// para ser reutilizado por dois lugares:
-//   1. O fluxo administrativo (admin autenticado, role fpp), que continua
-//      chamando adminService.registrarAcademia.
-//   2. O novo cadastro público (sem autenticação), que chama
-//      academiaPublicaService.cadastrar.
+// para poder ser reutilizado:
+//   1. O fluxo administrativo (admin autenticado, role fpp), que chama
+//      adminService.registrarAcademia (o uso atual).
+//   2. O cadastro público (sem autenticação, academiaPublicaService.cadastrar):
+//      DESABILITADO no front-end (Tarefa 50). A página foi removida e o processo
+//      de adesão passa pelo pedido de demonstração por e-mail. A prop
+//      `showSenhaField` e o serviço ficam para o caso de o cadastro público voltar.
 //
 // Este componente é só o formulário: campos, validação client-side e
 // montagem do payload. Ele NÃO decide qual serviço chamar, não sabe o
 // formato da resposta e não renderiza tela de sucesso — cada página que o
-// usa é responsável por isso via a prop `onSubmit` (ver PageContent.tsx e
-// InstituicaoCadastroPublico.tsx para os dois usos).
+// usa é responsável por isso via a prop `onSubmit` (ver
+// academias/cadastrar/PageContent.tsx).
 "use client";
 
 import { useState } from "react";

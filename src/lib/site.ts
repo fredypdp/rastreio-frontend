@@ -23,6 +23,9 @@ export const SITE_LOCALE = "pt_AO";
 export const CONTACTO_EMAIL = "spuriartipan@gmail.com";
 export const DEMONSTRACAO_DIAS = 15;
 
+export const INSTAGRAM_HANDLE = "@spuri.ao";
+export const INSTAGRAM_URL = "https://www.instagram.com/spuri.ao/";
+
 export const FUNDADOR = { nome: "Fredy Luís", cargo: "CEO e Fundador" } as const;
 export const MORADA = { bairro: "Cidade do Kilamba", cidade: "Luanda", pais: "Angola", codigoPais: "AO" } as const;
 

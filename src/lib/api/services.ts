@@ -48,9 +48,6 @@ import type {
   ConsultarEstudantesResponse,
   NotasEstudanteResponse,
   FaltasEstudanteResponse,
-  EventosEstudanteResponse,
-  EventoAuditoriaResponse,
-  VerificarIntegridadeResponse,
   CriarCursoRequest,
   AtualizarCursoRequest,
   CriarMateriaRequest,
@@ -487,6 +484,8 @@ function buildSolicitacoesAlteracaoNIFAcademiaQuery(params?: ListarSolicitacoesA
 
 // =====================
 // CADASTRO PÚBLICO DE ACADEMIA (rota pública, sem token)
+// Sem página que o use desde a Tarefa 50 (cadastro público desabilitado no
+// front-end). Mantido para o caso de a adesão pública voltar.
 // =====================
 
 export const academiaPublicaService = {
@@ -1046,30 +1045,6 @@ export const financeiroService = {
   registrarPagamentoExternoServicoExtra: (data: PagamentoExternoServicoExtraInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoServicoExtraInput>('/financeiro/servicos-extras/obrigacao/pago-externamente', data, { token: token || tokenStorage.get() || undefined }),
   /** Academia: marca mensalidades pendentes (sem cobrança gerada) como pagas fora da plataforma. */
   registrarPagamentoExternoMensalidades: (data: PagamentoExternoMensalidadesInput, token?: string) => api.post<PagamentoExternoResultado, PagamentoExternoMensalidadesInput>('/financeiro/mensalidades/obrigacoes/pago-externamente', data, { token: token || tokenStorage.get() || undefined }),
-};
-
-// =====================
-// EVENT SOURCING
-// =====================
-
-export const eventSourcingService = {
-  eventosEstudante: (codigoEstudante: string, token?: string) =>
-    api.get<EventosEstudanteResponse>(
-      `/eventos-estudante/${codigoEstudante}`,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  eventoAuditoria: (eventId: string, token?: string) =>
-    api.get<EventoAuditoriaResponse>(
-      `/eventos/${eventId}`,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  verificarIntegridade: (codigoEstudante: string, token?: string) =>
-    api.get<VerificarIntegridadeResponse>(
-      `/verificar-integridade/${codigoEstudante}`,
-      { token: token || tokenStorage.get() || undefined }
-    ),
 };
 
 // =====================

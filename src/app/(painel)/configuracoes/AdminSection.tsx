@@ -32,80 +32,92 @@ interface RebuildAllItemResult {
 
 // ─── Projection definitions ───────────────────────────────────────────────────
 
+// Mesma lista e mesma ordem de dependência que o backend usa na reconstrução
+// geral (ver `defaultRebuildOrder` e `registrarProjecoes` no backend). Academias,
+// administradores, cursos, matérias e categorias de nota deixaram de ser
+// reconstruíveis (Parte 2B): pedir a reconstrução deles dá "projeção não encontrada".
 const PROJECTIONS: ProjectionMeta[] = [
   {
-    name: "admins",
-    label: "Admins",
-    description:
-      "Administradores do sistema. Rebuild causa indisponibilidade temporária de login.",
+    name: "anos_letivos_academia",
+    label: "Anos letivos",
+    description: "Anos letivos de cada academia.",
     tier: 1,
-    danger: true,
-  },
-  {
-    name: "academias",
-    label: "Academias",
-    description:
-      "Instituições de ensino registadas, status, níveis, províncias e ano letivo activo.",
-    tier: 2,
-  },
-  {
-    name: "cursos",
-    label: "Cursos",
-    description: "Cursos médios e superiores vinculados a cada academia.",
-    tier: 3,
-  },
-  {
-    name: "materias",
-    label: "Matérias",
-    description: "Disciplinas académicas por academia e curso.",
-    tier: 3,
-  },
-  {
-    name: "categorias_nota",
-    label: "Categorias de Nota",
-    description: "Categorias de avaliação personalizadas por academia.",
-    tier: 3,
   },
   {
     name: "estudantes",
     label: "Estudantes",
-    description: "Perfis de estudantes, status escolar e vínculos com academias.",
-    tier: 4,
+    description: "Perfis de estudantes e situação escolar.",
+    tier: 2,
+  },
+  {
+    name: "estudante_vinculos",
+    label: "Vínculos de estudantes",
+    description: "Vínculos dos estudantes com as academias.",
+    tier: 2,
   },
   {
     name: "turmas",
     label: "Turmas",
     description: "Turmas com listas de estudantes matriculados.",
-    tier: 4,
+    tier: 2,
   },
   {
     name: "solicitacoes_edicao_dados_estudante",
     label: "Solicitações de Edição",
     description:
       "Pedidos de alteração de dados de estudantes, documentos de suporte e estados de aprovação.",
-    tier: 5,
+    tier: 3,
   },
   {
     name: "notas",
     label: "Notas",
     description: "Notas académicas de todos os estudantes e períodos.",
-    tier: 6,
+    tier: 4,
   },
   {
     name: "faltas",
     label: "Faltas",
     description: "Registos de faltas por estudante, matéria e data.",
-    tier: 6,
+    tier: 4,
   },
   {
     name: "avaliacao_final",
     label: "Avaliação Final",
     description:
       "Avaliações finais de ciclo, transições entre níveis, aprovações e reprovações.",
-    tier: 7,
+    tier: 5,
+  },
+  {
+    name: "financeiro",
+    label: "Financeiro",
+    description: "Cobranças, pagamentos e credenciais financeiras.",
+    tier: 6,
+  },
+  {
+    name: "mensagens_comunicacao",
+    label: "Mensagens",
+    description: "Mensagens de comunicação enviadas pelas academias.",
+    tier: 6,
+  },
+  {
+    name: "remetentes_comunicacao",
+    label: "Remetentes",
+    description: "Remetentes de comunicação de cada academia.",
+    tier: 6,
+  },
+  {
+    name: "solicitacoes_alteracao_nif_academia",
+    label: "Solicitações de NIF",
+    description: "Pedidos de alteração de NIF das academias.",
+    tier: 6,
+  },
+  {
+    name: "solicitacoes_servico_extra",
+    label: "Serviços extra",
+    description: "Solicitações de serviços extra.",
+    tier: 6,
   },
 ];
-
 
 const MESES_ANO_LETIVO = [
   { valor: "01", label: "Janeiro" },
@@ -135,13 +147,12 @@ function atualizarMesPeriodo(periodo: string, posicao: 0 | 1, mes: string): stri
 }
 
 const TIER_LABELS: Record<number, string> = {
-  1: "Base — Admins",
-  2: "Nível 2 — Academias",
-  3: "Nível 3 — Cursos, matérias e categorias",
-  4: "Nível 4 — Estudantes e turmas",
-  5: "Nível 5 — Solicitações",
-  6: "Nível 6 — Notas e faltas",
-  7: "Nível 7 — Avaliações finais",
+  1: "Base — Anos letivos",
+  2: "Nível 2 — Estudantes e turmas",
+  3: "Nível 3 — Solicitações de edição",
+  4: "Nível 4 — Notas e faltas",
+  5: "Nível 5 — Avaliações finais",
+  6: "Nível 6 — Financeiro, comunicação e demais",
 };
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
@@ -397,7 +408,7 @@ function RebuildAllModal({
               <strong className="text-gray-700 dark:text-gray-300">
                 todas as {PROJECTIONS.length} projeções
               </strong>{" "}
-              a partir do ledger de eventos, uma a uma na ordem recomendada pela documentação.
+              a partir dos registos originais, uma a uma na ordem recomendada pela documentação.
             </p>
             <ul className="mt-2 space-y-1">
               {[
@@ -822,7 +833,7 @@ export default function AdminSection({ section = "all" }: { section?: AdminSetti
     setRebuildAllLoading(false);
   }
 
-  const tiers = [1, 2, 3, 4, 5, 6, 7];
+  const tiers = [1, 2, 3, 4, 5, 6];
   const showAnoLetivo = section === "all" || section === "ano-letivo";
   const showSeguranca = section === "all" || section === "seguranca";
   const showProjecoes =
@@ -854,7 +865,7 @@ export default function AdminSection({ section = "all" }: { section?: AdminSetti
             Reconstrução de Projeções
           </h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-xl">
-            Reprocessa eventos do ledger para reconstruir as tabelas de leitura.
+            Reconstrói os dados de consulta a partir dos registos originais.
             Usa jobs assíncronos — o progresso é acompanhado automaticamente.
           </p>
         </div>
@@ -921,8 +932,8 @@ export default function AdminSection({ section = "all" }: { section?: AdminSetti
           className="text-orange-500 dark:text-orange-400 mt-0.5 shrink-0"
         />
         <div className="text-sm text-orange-700 dark:text-orange-300">
-          <strong>Atenção:</strong> O rebuild trunca e reprocessa a tabela do
-          zero via job assíncrono. Projeções marcadas como{" "}
+          <strong>Atenção:</strong> A reconstrução apaga e recria os dados de
+          consulta do zero via job assíncrono. Projeções marcadas como{" "}
           <span className="inline-flex items-center gap-1 text-sm bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded font-medium">
             ⚠ crítico
           </span>{" "}

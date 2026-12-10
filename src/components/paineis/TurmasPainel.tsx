@@ -188,7 +188,7 @@ function ModalConfirmarDeleteTurma({ turma, onConfirm, onClose }: { turma: Turma
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{grupo ? "Deletar Grupo" : "Deletar Turma"}</h3>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Tem certeza que deseja deletar {grupo ? "o grupo" : "a turma"} <span className="font-medium text-gray-700 dark:text-gray-200">{turma.codigo_turma}</span>? O histórico é preservado no ledger.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Tem certeza que deseja deletar {grupo ? "o grupo" : "a turma"} <span className="font-medium text-gray-700 dark:text-gray-200">{turma.codigo_turma}</span>? O histórico é preservado.</p>
         <div className="flex gap-3 justify-end">
           <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancelar</Button>
           <button onClick={handle} disabled={loading} className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors">{loading ? "Deletando..." : "Deletar"}</button>

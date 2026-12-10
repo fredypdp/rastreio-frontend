@@ -17,6 +17,7 @@ Também conhecido como: sistema de gestão acadêmica (académica) angolano, pla
 - Facturação: factura, recibo e nota de crédito; recibo automático após pagamento confirmado; envio ao e-mail do encarregado ou do estudante.
 - Serviços: transporte (rotas, veículos, horários, preço) e actividades extracurriculares (horários, instrutor), com cobrança mensal ou única.
 - Comunicação e Notificações: SMS individual e colectivo por filtros, pré-visualização, agendamento e mensagens automáticas.
+- Auditoria (incluído em todas as instituições, sem contratação à parte): tecnologia criptográfica que protege notas, faltas, avaliações e registos financeiros contra invasões; alterações indevidas não passam despercebidas e a versão original e verdadeira é restaurada; histórico de quem fez o quê e quando.
 - Comunidade (em breve): eventos e associação de estudantes.
 - Labor Spurado: liga o mérito acadêmico dos estudantes às empresas parceiras.
 
@@ -28,5 +29,6 @@ Também conhecido como: sistema de gestão acadêmica (académica) angolano, pla
 ## Contacto
 
 - E-mail: spuriartipan@gmail.com
+- Instagram: @spuri.ao (https://www.instagram.com/spuri.ao/)
 - Morada: Cidade do Kilamba, Luanda, Angola
 - Fundador: Fredy Luís (CEO e Fundador)
