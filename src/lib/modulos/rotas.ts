@@ -19,6 +19,7 @@ const dentroDe = (pathname: string, prefixo: string) => pathname === prefixo || 
 const MODULO_DA_PAGINA: ReadonlyArray<readonly [string, ModuloId]> = [
   ['/financas', 'financas'],
   ['/pagamentos', 'financas'],
+  ['/facturacao', 'facturacao'],
   ['/servicos-extras', 'servicos'],
   ['/comunicacao', 'comunicacao'],
   ['/estudantes', 'gestao_academica'],

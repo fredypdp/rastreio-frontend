@@ -1,4 +1,5 @@
 "use client";
+import { FacturaDaCobranca, ReciboDoPagamento } from "@/components/paineis/ReciboDoPagamento";
 import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1000,6 +1001,20 @@ function CampoDetalheCobranca({ label, valor, onCopiar, copiado }: {
   );
 }
 
+/** Cobrança paga de verdade (e sem duplicidade nem divergência): só então existe recibo. */
+function cobrancaEstaPaga(c: PagamentoResumo): boolean {
+  const s = c.status.toLowerCase();
+  return (s.includes("success") || s.includes("pago")) && !c.pago_em_duplicidade && !c.pagamento_divergente;
+}
+
+/** Cobrança real em aberto: a academia pode emitir a factura antes do pagamento. */
+function cobrancaEmAbertoParaFactura(c: PagamentoResumo): boolean {
+  const s = c.status.toLowerCase();
+  // "pendente" sozinho é a pendência sem cobrança gerada (sem id real): não tem o que facturar.
+  if (!c.id || s === "pendente") return false;
+  return !(s.includes("success") || s.includes("pago") || s.includes("cancel") || s.includes("fail") || s.includes("falh") || s.includes("expir"));
+}
+
 /**
  * Subtela de detalhes de um pagamento (não é mais modal/pop-up).
  *
@@ -1039,7 +1054,7 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
   cobranca: PagamentoResumo;
   onVoltar: () => void;
   mostrarDadosEstudante?: boolean;
-  /** Só a academia dona deve receber esta prop: habilita "marcar como paga fora da plataforma" neste detalhe. */
+  /** Só a academia dona deve receber esta prop: habilita "marcar como paga fora da plataforma" neste detalhe (e, a mesma academia, a factura da cobrança em aberto). */
   onPagoExternamente?: (r: PagamentoResumo, dados: DadosPagamentoExterno) => Promise<void>;
 }) {
   const [estudante, setEstudante] = useState<EstudanteDetalhado | null>(null);
@@ -1161,6 +1176,10 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
             )}
           </div>
         )}
+
+        {/* Parte 12: recibo de quem pagou (qualquer perfil); factura da cobrança em aberto, só para a academia dona. */}
+        {cobranca.id && cobrancaEstaPaga(cobranca) && <ReciboDoPagamento cobrancaId={cobranca.id} />}
+        {cobranca.id && onPagoExternamente && cobrancaEmAbertoParaFactura(cobranca) && <FacturaDaCobranca cobrancaId={cobranca.id} />}
 
         {onPagoExternamente && podeMarcarComoPagoExterno(cobranca) && (
           <div className="rounded-lg border border-gray-100 p-4 dark:border-white/[0.05]">

@@ -40,6 +40,7 @@ export const PERMISSAO_DA_PAGINA: ReadonlyArray<readonly [string, string]> = [
   ['/servicos-extras/atividades', 'servicos_extras.ver'],
   ['/servicos-extras/inscricoes', 'servicos_extras.ver'],
   ['/financas', 'financeiro.ver'],
+  ['/facturacao', 'financeiro.ver'],
   ['/comunicacao', 'comunicacao.ver'],
   ['/professores', 'professores.ver'],
 ];

@@ -17,7 +17,7 @@ Next.js 16 (App Router) · React 19 · TypeScript 5.9 · Tailwind 4 (tema TailAd
 
 | Caminho | O que é |
 | --- | --- |
-| `src/app/(painel)/<área>/` | páginas do painel por área: `academias`, `administradores`, `armazenamento`, `assinatura`, `auditoria`, `avaliacoes`, `comunicacao`, `configuracoes`, `encarregado`, `estudantes`, `faltas`, `financas`, `gerenciamento`, `notas`, `pagamentos`, `painel`, `perfil`, `professor`, `professores`, `secretarios`, `servicos-extras`, `solicitacoes`, `solicitacoes-nif`, `testes` |
+| `src/app/(painel)/<área>/` | páginas do painel por área: `academias`, `administradores`, `armazenamento`, `assinatura`, `auditoria`, `avaliacoes`, `comunicacao`, `configuracoes`, `encarregado`, `estudantes`, `facturacao`, `faltas`, `financas`, `gerenciamento`, `notas`, `pagamentos`, `painel`, `perfil`, `professor`, `professores`, `secretarios`, `servicos-extras`, `solicitacoes`, `solicitacoes-nif`, `testes` |
 | `src/app/(full-width-pages)/` e `src/app/page.tsx` | login, recuperação de senha, verificação de e-mail e a **landing** pública (`/`) |
 | `src/components/` | componentes por área (`paineis/`, `guards/`, `modulos/`, `academia/`, `estudantes/`, `faltas/`, `notas/`, `encarregado/`, `contas/`, `landing/`, `ui/`…) |
 | `src/lib/api/` | **todo** acesso ao back-end: `client.ts` (fetch, token, erro), serviços por área (`*-service.ts`, `services/`), `modulos-normalizar.ts` (rede de segurança contra `null`) |
@@ -44,6 +44,7 @@ Next.js 16 (App Router) · React 19 · TypeScript 5.9 · Tailwind 4 (tema TailAd
 | 11 | A landing (`/`) é única e pública, otimizada para SEO, AEO e GEO; **sem preços** dos módulos | `app/page.tsx`, `components/landing/`, `app/sitemap.ts`, `app/robots.ts` |
 | 12 | **Nada da tecnologia de proteção e auditoria dos registos aparece no front-end** (texto, comentário em dado de página, nome de serviço ou de rota). Só a mensagem superficial: há tecnologia criptográfica que protege contra invasões e, se um dado for alterado, o registo volta à versão original e verdadeira. Proibido descrever **como** funciona (nada de cadeia, encadeamento, hash, ledger, eventos, imutabilidade, verificação periódica, reconstrução a partir de registos). O código do front vai para o navegador de qualquer pessoa, concorrentes incluídos | `data/landing.ts` (módulo Auditoria e pergunta \"Porquê escolher o Spuri?\"), `components/landing/LandingContent.tsx`, `public/llms.txt`; varredura de termos na seção 5 |
 | 13 | O **cadastro público de instituição está desabilitado**: não há página nem entrada em `ROUTE_PERMISSIONS`; a adesão é pelo pedido de demonstração por e-mail. O serviço `academiaPublicaService` e a prop `showSenhaField` ficam para o caso de voltar | `lib/route-guards.ts`, `components/landing/LandingHeader.tsx`, `lib/api/services.ts`, `components/academia/AcademiaCadastroForm.tsx` |
+| 14 | **Facturação (Ulemo, Parte 12)**: o recibo de cada pagamento aparece no detalhe da cobrança só para quem pagou (o servidor decide quem vê; cobrança de outro dá 404 e some) e o erro interno de emissão **nunca** chega ao pagador; as chaves Ulemo são digitadas em campo de senha, enviadas uma vez e **nunca** exibidas de novo (só a ponta mascarada); credenciais, regras fiscais e nota de crédito só aparecem para a conta da academia (o secretário só consulta, e o FPP vê a facturação do Spuri); o PDF só se baixa pela API autenticada, sem link público | `app/(painel)/facturacao/`, `components/paineis/FacturacaoPainel.tsx`, `components/paineis/ReciboDoPagamento.tsx`, `lib/api/facturacao-service.ts`, `lib/utils/baixar-blob.ts` |
 
 ## 4. Antes de mexer
 
@@ -76,6 +77,7 @@ Esperado hoje: só as mensagens superficiais sobre \"tecnologia criptográfica\"
 1. Não há framework de testes no front; a decisão de adotar um (Vitest, por exemplo) é do usuário.
 2. A lista completa de permissões do secretário no menu vem do back-end; este arquivo não a reproduz.
 3. O comportamento visual de cada tela não foi conferido em navegador nesta tarefa.
+4. A tela de Facturação (e o recibo no detalhe do pagamento) foi validada por `tsc`, `eslint` e build, não em navegador; o texto de cada estado do documento deve ser lido por quem conhece o fluxo.
 
 ---
 

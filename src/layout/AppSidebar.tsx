@@ -51,6 +51,11 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    icon: <Icon width="24px" icon="mdi:file-document-outline" />,
+    name: "Facturação",
+    path: "/facturacao",
+  },
+  {
     icon: <Icon width="24px" icon="mdi:cash-clock" />,
     name: "Pagamentos",
     path: "/pagamentos",
@@ -323,6 +328,10 @@ export default function AppSidebar() {
           }
           if (item.path === "/pagamentos") {
             return user.tipo === "estudante";
+          }
+          // Facturação (Parte 12): a academia (o secretário só com financeiro.ver, pelo guard de rota) e o FPP.
+          if (item.path === "/facturacao") {
+            return user.tipo === "academia" || (user.tipo === "admin" && user?.admin?.role === "fpp");
           }
           // Testes: apenas academia
           if (item.path === "/testes") {

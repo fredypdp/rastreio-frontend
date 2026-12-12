@@ -208,6 +208,13 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     redirectIfUnauthorized: '/',
   },
   {
+    // Parte 12: Facturação (Ulemo). A academia (e o secretário com financeiro.ver) vê e emite pelo emissor da
+    // academia; o FPP vê a facturação do Spuri. Outros administradores recebem 403 do servidor.
+    path: '/facturacao',
+    allowedTypes: ['admin', 'academia'],
+    redirectIfUnauthorized: '/',
+  },
+  {
     path: '/pagamentos',
     allowedTypes: ['estudante'],
     redirectIfUnauthorized: '/login',
