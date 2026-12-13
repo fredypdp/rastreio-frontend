@@ -5,6 +5,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import AvaliacoesFinaisEstudante from "@/components/avaliacoes/AvaliacoesFinaisEstudante";
 import AvaliacoesFinaisAcademia from "@/components/avaliacoes/AvaliacoesFinaisAcademia";
 import AvaliacoesFinaisAdmin from "@/components/avaliacoes/AvaliacoesFinaisAdmin";
+import GuiaAvaliacaoFinalAcademia from "@/components/avaliacoes/GuiaAvaliacaoFinalAcademia";
 
 export default function AvaliacoesFinaisPageContent() {
   const { isEstudante, isAcademia, isAdmin, loading } = useUserType();
@@ -25,6 +26,7 @@ export default function AvaliacoesFinaisPageContent() {
       <PageBreadcrumb pageTitle="Avaliações Finais" />
 
       {isEstudante && <AvaliacoesFinaisEstudante />}
+      {isAcademia && <GuiaAvaliacaoFinalAcademia />}
       {isAcademia && <AvaliacoesFinaisAcademia />}
       {isAdmin && <AvaliacoesFinaisAdmin />}
 

@@ -8,7 +8,8 @@ export type ModuloId = 'gestao_academica' | 'financas' | 'facturacao' | 'comunic
 export type PlanoId = 'mensal' | 'trimestral' | 'semestral' | 'anual' | 'demonstracao';
 export type OrigemPeriodo = 'plataforma' | 'manual' | 'demonstracao';
 export type TipoPreco = 'por_limite' | 'por_estudante' | 'fixo_por_plano' | 'pacotes';
-export type RecursoModulo = 'cadastro_estudantes' | 'cadastro_encarregado';
+/** Recurso que um plano pode excluir. Hoje só a demonstração, que exclui o envio de credenciais (Tarefa 148 do `rastreio-backend`). */
+export type RecursoModulo = 'envio_credenciais_estudantes';
 
 /** Estado de um módulo para a academia, calculado pelas datas do período. */
 export interface EstadoModulo {

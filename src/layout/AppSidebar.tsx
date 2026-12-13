@@ -85,6 +85,7 @@ const navItems: NavItem[] = [
     subItems: [
       { name: "Listar",    path: "/estudantes"           },
       { name: "Cadastrar", path: "/estudantes/cadastrar" },
+      { name: "Credenciais", path: "/estudantes/credenciais" },
     ],
   },
   {
@@ -141,6 +142,7 @@ const navItems: NavItem[] = [
     icon: <Icon width="24px" icon="mdi:clipboard-check-outline" />,
     subItems: [
       { name: "Avaliações Finais", path: "/avaliacoes/avaliacoes-finais" },
+      { name: "Guias de avaliação final", path: "/avaliacoes/guias-avaliacao-final" },
     ],
   },
   {
@@ -397,13 +399,23 @@ export default function AppSidebar() {
           };
         }
 
-        // Estudantes: "Cadastrar" só para academia
+        // Estudantes: "Cadastrar" e "Credenciais" só para academia
         if (item.name === "Estudantes" && item.subItems) {
           return {
             ...item,
             subItems: item.subItems.filter(
               (sub) =>
-                sub.path !== "/estudantes/cadastrar" || user?.tipo === "academia",
+                (sub.path !== "/estudantes/cadastrar" && sub.path !== "/estudantes/credenciais") || user?.tipo === "academia",
+            ),
+          };
+        }
+
+        // Avaliações: "Guias de avaliação final" só para administradores do Spuri (Tarefa 52)
+        if (item.name === "Avaliações" && item.subItems) {
+          return {
+            ...item,
+            subItems: item.subItems.filter(
+              (sub) => sub.path !== "/avaliacoes/guias-avaliacao-final" || isAdmin,
             ),
           };
         }

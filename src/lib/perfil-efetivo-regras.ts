@@ -21,6 +21,7 @@ export const ROTAS_NEGADAS_AO_SECRETARIO = ['/notas/lancar', '/faltas/lancar'];
  */
 export const PERMISSAO_DA_PAGINA: ReadonlyArray<readonly [string, string]> = [
   ['/estudantes/cadastrar', 'estudantes.cadastrar'],
+  ['/estudantes/credenciais', 'estudantes.credenciais'],
   ['/estudantes', 'estudantes.ver'],
   ['/solicitacoes', 'estudantes.situacao'],
   ['/gerenciamento/cursos', 'cursos.gerir'],

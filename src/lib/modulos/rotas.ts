@@ -37,8 +37,12 @@ const MODULO_DA_PAGINA: ReadonlyArray<readonly [string, ModuloId]> = [
   ['/configuracoes/regras-avaliacao-final', 'gestao_academica'],
 ];
 
-/** Página → recurso que um plano (a demonstração) pode excluir. */
-const RECURSO_DA_PAGINA: ReadonlyArray<readonly [string, RecursoModulo]> = [['/estudantes/cadastrar', 'cadastro_estudantes']];
+/**
+ * Página → recurso que um plano (a demonstração) pode excluir. Vazio desde a Tarefa 52: o cadastro de
+ * estudantes funciona na demonstração; o que ela exclui é o ENVIO de credenciais, e a página
+ * /estudantes/credenciais mostra isso sozinha (abre com ou sem o módulo pago).
+ */
+const RECURSO_DA_PAGINA: ReadonlyArray<readonly [string, RecursoModulo]> = [];
 
 /** Módulo da página, ou null quando a página não pertence a nenhum módulo (conta, perfil, assinatura, admin). */
 export function moduloDaRota(pathname: string): ModuloId | null {
@@ -61,8 +65,7 @@ export const NOME_DO_MODULO: Record<ModuloId, string> = {
 };
 
 export const NOME_DO_RECURSO: Record<RecursoModulo, string> = {
-  cadastro_estudantes: 'O cadastro de estudantes',
-  cadastro_encarregado: 'O cadastro de encarregados',
+  envio_credenciais_estudantes: 'O envio de credenciais de estudantes e encarregados',
 };
 
 /** Texto genérico que o servidor devolve (regra 10): é o que quem não contrata vê. */

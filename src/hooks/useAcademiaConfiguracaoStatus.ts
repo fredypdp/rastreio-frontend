@@ -6,7 +6,7 @@ import { tokenStorage } from "@/lib/api";
 import { useUserType } from "@/hooks/useRoutePermission";
 import type { ConfiguracaoStatusResponse } from "@/types/api";
 
-export type ConfiguracaoGuiaStepId = "email-verificacao" | "ano-letivo" | "cursos" | "materias" | "categorias-superiores" | "regras-superiores" | "turmas" | "estudantes" | "estudantes-turmas";
+export type ConfiguracaoGuiaStepId = "email-verificacao" | "ano-letivo" | "cursos" | "materias" | "guia-avaliacao-final" | "turmas" | "estudantes" | "estudantes-turmas";
 
 export interface ConfiguracaoGuiaStep {
   id: ConfiguracaoGuiaStepId;
@@ -19,14 +19,16 @@ export interface ConfiguracaoGuiaStep {
   details: string;
 }
 
-// NOTE: toda a lógica de cálculo de cobertura (matérias/turmas por ano
-// acadêmico, existência de estudante por nível etc.) que antes vivia aqui
-// (hasAnoLetivo/asArray/active/includes/hasStudentsInInstitutionLevels e os
-// helpers hasFundamentalCoverage/hasCourseCoverage dentro de buildSteps) foi
-// movida para o back end (GET /academia/configuracao-status). O front end
-// agora só lê os booleanos/contagens já prontos e monta os mesmos 9 passos,
-// com o MESMO texto, MESMA ordem e MESMA regra de desbloqueio sequencial de
-// sempre — só a fonte do "completed"/"details" mudou.
+// NOTE: toda a lógica de cálculo de cobertura vive no back end
+// (GET /academia/configuracao-status). O front só lê os booleanos/contagens.
+//
+// Tarefa 52 — o guia é GENERALISTA (só as configurações gerais para a academia usar a
+// plataforma, sem depender de um módulo) e segue a ORDEM DE DEPENDÊNCIA: primeiro o que
+// não depende de nada, depois o que depende do passo anterior:
+//   e-mail → ano letivo → guia de avaliação final (só superior; independente, só leitura)
+//   → cursos → matérias (dependem dos cursos) → turmas → estudantes → estudantes nas turmas.
+// No superior, os passos de categorias de nota e de regras de avaliação final saíram: a
+// avaliação final é descrita pelo guia (PDF) enviado na página de Avaliações Finais.
 function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, nivelEscolar?: string, emailVerificado = false, email?: string): ConfiguracaoGuiaStep[] {
   const s = status?.steps;
   const needsCourses = nivel === "superior" || (nivel === "escola" && ["medio", "misto"].includes(nivelEscolar ?? ""));
@@ -56,17 +58,22 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
     ),
     base("ano-letivo", "Definir ano letivo", "Ative o primeiro ciclo letivo da instituição.", "/configuracoes/ano-letivo", anoLetivoCompleted, anoLetivoCompleted ? "Ano letivo ativo encontrado." : "Nenhum ano letivo ativo encontrado."),
   ];
-  if (needsCourses) steps.push(base("cursos", "Criar cursos", "Cadastre os cursos da sua instituição", "/gerenciamento/cursos", cursosTotalAtivos > 0, `${cursosTotalAtivos} curso(s) ativo(s).`));
-  steps.push(base("materias", "Criar matérias disciplinares", "Garanta matérias disciplinares para cada ano acadêmico ofertado.", "/gerenciamento/materias-disciplinares", materiasCompleted, "Cobertura exigida para cada ano ofertado e, no superior, para cada período (semestre) do curso."));
   if (nivel === "superior") {
-    const categoriasCompleted = Boolean(s?.["categorias-superiores"]?.completed);
-    const regrasTotalAtivas = s?.["regras-superiores"]?.total_ativas ?? 0;
-    steps.push(base("categorias-superiores", "Criar categorias de nota", "Configure categorias para todos os anos acadêmicos superiores em uso.", "/configuracoes/regras-avaliacao-final", categoriasCompleted, "Cobertura exigida por ano acadêmico."));
-    steps.push(base("regras-superiores", "Criar regras de avaliação final", "Cadastre ao menos uma regra superior ativa.", "/configuracoes/regras-avaliacao-final", regrasTotalAtivas > 0, `${regrasTotalAtivas} regra(s) ativa(s).`));
+    const versao = s?.["guia-avaliacao-final"]?.versao ?? 0;
+    steps.push(base(
+      "guia-avaliacao-final",
+      "Enviar o guia de avaliação final",
+      "Anexe o PDF que explica como a instituição faz a avaliação final (provas parcelares, exame final, recurso e o funcionamento das cadeiras).",
+      "/avaliacoes/avaliacoes-finais",
+      Boolean(s?.["guia-avaliacao-final"]?.completed),
+      versao > 0 ? `Guia enviado (versão ${versao}).` : "Nenhum guia enviado. O documento é só para leitura e não altera o cálculo das notas.",
+    ));
   }
+  if (needsCourses) steps.push(base("cursos", "Criar cursos", "Cadastre os cursos da sua instituição", "/gerenciamento/cursos", cursosTotalAtivos > 0, `${cursosTotalAtivos} curso(s) ativo(s).`));
   steps.push(
+    base("materias", "Criar matérias disciplinares", "Garanta matérias disciplinares para cada ano acadêmico ofertado.", "/gerenciamento/materias-disciplinares", materiasCompleted, "Cobertura exigida para cada ano ofertado e, no superior, para cada período (semestre) do curso."),
     base("turmas", "Criar turmas", "Crie turmas ativas para cada ano acadêmico ofertado, exceto o 4º ano médio.", "/gerenciamento/turmas", turmasCompleted, "Cobertura exigida para cada ano ofertado, exceto o 4º ano médio."),
-    base("estudantes", "Cadastrar estudantes ou aprovar solicitações de matrícula", "Tenha ao menos um estudante cadastrado em cada nível da instituição", "/estudantes/cadastrar", estudantesCompleted, `${estudantesTotal} estudante(s) encontrado(s), sem filtro de status.`),
+    base("estudantes", "Cadastrar estudantes", "Tenha ao menos um estudante cadastrado em cada nível da instituição.", "/estudantes/cadastrar", estudantesCompleted, `${estudantesTotal} estudante(s) encontrado(s), sem filtro de status.`),
     base("estudantes-turmas", "Adicionar estudantes às turmas", "Para cada ano acadêmico da sua instituição, exceto o 4º ano médio, vincule pelo menos um estudante a uma turma.", "/gerenciamento/turmas", estudantesTurmasCompleted, "Cobertura exigida para cada ano ofertado, exceto o 4º ano médio."),
   );
 

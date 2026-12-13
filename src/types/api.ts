@@ -2253,7 +2253,11 @@ export interface ConfiguracaoStatusResponse {
     'ano-letivo': { completed: boolean };
     cursos?: { completed: boolean; total_ativos: number };
     materias: { completed: boolean };
+    /** Tarefa 52 (back Tarefa 148): superior envia o guia de avaliação final (PDF) em vez de configurar categorias e regras. */
+    'guia-avaliacao-final'?: { completed: boolean; versao: number };
+    /** @deprecated Mantidos pelo back até a remoção da configuração (Partes 2 e 3 do Plano 2); o guia não os usa mais. */
     'categorias-superiores'?: { completed: boolean };
+    /** @deprecated idem. */
     'regras-superiores'?: { completed: boolean; total_ativas: number };
     turmas: { completed: boolean };
     estudantes: { completed: boolean; total: number };

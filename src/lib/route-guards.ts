@@ -68,6 +68,12 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     redirectIfUnauthorized: '/',
   },
   {
+    // Tarefa 52: credenciais pendentes da demonstração — conta da academia (o secretário com estudantes.credenciais).
+    path: '/estudantes/credenciais',
+    allowedTypes: ['academia'],
+    redirectIfUnauthorized: '/',
+  },
+  {
     path: '/solicitacoes',
     allowedTypes: ['admin', 'academia', 'estudante'],
     redirectIfUnauthorized: '/',
@@ -341,6 +347,12 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     path: '/avaliacoes/avaliacoes-finais',
     allowedTypes: 'authenticated',
     redirectIfUnauthorized: '/login',
+  },
+  {
+    // Tarefa 52: guias de avaliação final (PDF) das instituições de ensino superior — qualquer administrador.
+    path: '/avaliacoes/guias-avaliacao-final',
+    allowedTypes: ['admin'],
+    redirectIfUnauthorized: '/',
   },
 
   // ==========================================

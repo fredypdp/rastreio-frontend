@@ -21,6 +21,7 @@ export {
 
 export { secretarioService, professorService, professorAreaService, encarregadoService } from './contas-service';
 export { modulosService, assinaturaService, modulosAdminService } from './modulos-service';
+export { guiaAvaliacaoFinalService, guiasAvaliacaoFinalAdminService, credenciaisPendentesService } from './guias-credenciais-service';
 export { facturacaoService, facturacaoSpuriService, reciboService } from './facturacao-service';
 
 // Hooks
