@@ -86,7 +86,7 @@ export default function GuiaAvaliacaoFinalAcademia() {
     setSucesso(null);
     try {
       const r = await guiaAvaliacaoFinalService.enviar(arquivo);
-      setSucesso(`Guia enviado: versão ${r.data.versao}.`);
+      setSucesso(r.data.versao > 1 ? "Guia substituído." : "Guia enviado.");
       setArquivo(null);
       if (inputRef.current) inputRef.current.value = "";
       await carregar();
@@ -101,7 +101,7 @@ export default function GuiaAvaliacaoFinalAcademia() {
     setBaixando(v.versao);
     setErro(null);
     try {
-      baixarBlob(await guiaAvaliacaoFinalService.baixar(v.versao), `guia-avaliacao-final-v${v.versao}.pdf`);
+      baixarBlob(await guiaAvaliacaoFinalService.baixar(), "guia-avaliacao-final.pdf");
     } catch (e) {
       setErro(formatApiError(e, "Não foi possível baixar o guia."));
     } finally {
@@ -120,8 +120,8 @@ export default function GuiaAvaliacaoFinalAcademia() {
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
             Anexe o PDF que explica como a sua instituição faz a avaliação final: provas parcelares, exame final,
             recurso e o funcionamento das cadeiras. O documento é <strong>apenas para leitura</strong> — o conteúdo não
-            altera o cálculo das notas — e fica disponível para os administradores do Spuri. Um novo envio cria uma
-            versão nova e a mais recente passa a valer.
+            altera o cálculo das notas — e fica disponível para os administradores do Spuri. Um novo envio
+            substitui o arquivo anterior.
           </p>
         </div>
       </div>
@@ -144,22 +144,22 @@ export default function GuiaAvaliacaoFinalAcademia() {
           disabled={!arquivo || enviando}
           className="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {enviando ? "Enviando…" : atual ? "Enviar nova versão" : "Enviar guia"}
+          {enviando ? "Enviando…" : atual ? "Substituir o guia" : "Enviar guia"}
         </button>
       </div>
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Somente PDF, até {TAMANHO_MAXIMO_MB} MB.</p>
 
       {atual ? (
         <div className="mt-5">
-          <h4 className="text-sm font-semibold text-gray-900 dark:text-white">Versões enviadas</h4>
+          <h4 className="text-sm font-semibold text-gray-900 dark:text-white">Guia enviado</h4>
           <ul className="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
-            {versoes.map((v, i) => (
+            {versoes.slice(0, 1).map((v) => (
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-gray-900 dark:text-white">
-                    Versão {v.versao}{i === 0 && <span className="ml-2 rounded-full bg-success-50 px-2 py-0.5 text-xs font-medium text-success-700 dark:bg-success-500/10 dark:text-success-400">atual</span>}
+                    {v.nome_arquivo}
                   </p>
-                  <p className="truncate text-xs text-gray-500 dark:text-gray-400">{v.nome_arquivo} · {formatarTamanho(v.tamanho_bytes)} · {formatarDataHora(v.enviado_em)}</p>
+                  <p className="truncate text-xs text-gray-500 dark:text-gray-400">{formatarTamanho(v.tamanho_bytes)} · enviado em {formatarDataHora(v.enviado_em)}</p>
                 </div>
                 <button
                   type="button"

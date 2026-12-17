@@ -46,7 +46,7 @@ export default function GuiasAvaliacaoFinalPageContent() {
     setBaixando(i.codigo_academia);
     setErro(null);
     try {
-      baixarBlob(await guiasAvaliacaoFinalAdminService.baixar(i.codigo_academia), `guia-avaliacao-final-${i.codigo_academia}-v${i.versao}.pdf`);
+      baixarBlob(await guiasAvaliacaoFinalAdminService.baixar(i.codigo_academia), `guia-avaliacao-final-${i.codigo_academia}.pdf`);
     } catch (e) {
       setErro(formatApiError(e, "Não foi possível baixar o guia."));
     } finally {
@@ -103,8 +103,7 @@ export default function GuiasAvaliacaoFinalPageContent() {
               <tr>
                 <th className="px-4 py-3">Academia</th>
                 <th className="px-4 py-3">Código</th>
-                <th className="px-4 py-3">Versão</th>
-                <th className="px-4 py-3">Arquivo</th>
+                                <th className="px-4 py-3">Arquivo</th>
                 <th className="px-4 py-3">Enviado em</th>
                 <th className="px-4 py-3 text-right">Ação</th>
               </tr>
@@ -114,7 +113,6 @@ export default function GuiasAvaliacaoFinalPageContent() {
                 <tr key={i.codigo_academia}>
                   <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">{i.nome_academia || "—"}</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{i.codigo_academia}</td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">v{i.versao}{i.total_versoes > 1 ? ` (de ${i.total_versoes})` : ""}</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{i.nome_arquivo} · {formatarTamanho(i.tamanho_bytes)}</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{formatarDataHora(i.enviado_em)}</td>
                   <td className="px-4 py-3 text-right">

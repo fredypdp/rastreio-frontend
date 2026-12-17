@@ -15,6 +15,37 @@ import SidebarWidget from "./SidebarWidget";
 import { isTestesPageEnabled } from '@/lib/app-env';
 import { useUserCookie } from '@/hooks/useUserCookie';
 
+// Tarefa 53 — a barra lateral é dividida em SEÇÕES por módulo (o que cada módulo contratado
+// libera), para a navegação ser contextualizada. "Geral" e "Administração" não são de módulo.
+type Secao = "Geral" | "Gestão Académica" | "Finanças" | "Facturação" | "Serviços" | "Comunicação" | "Administração";
+
+const ORDEM_DAS_SECOES: Secao[] = ["Geral", "Gestão Académica", "Finanças", "Facturação", "Serviços", "Comunicação", "Administração"];
+
+// Seção de cada item (por nome). O que não está aqui fica em "Geral".
+const SECAO_DO_ITEM: Record<string, Secao> = {
+  Gerenciamento: "Gestão Académica",
+  Estudantes: "Gestão Académica",
+  Professores: "Gestão Académica",
+  "Notas & Faltas": "Gestão Académica",
+  Avaliações: "Gestão Académica",
+  Solicitações: "Gestão Académica",
+  Finanças: "Finanças",
+  Pagamentos: "Finanças",
+  Facturação: "Facturação",
+  Serviços: "Serviços",
+  Comunicação: "Comunicação",
+  Secretários: "Administração",
+  Academias: "Administração",
+  Módulos: "Administração",
+  Administradores: "Administração",
+  Auditoria: "Administração",
+  Armazenamento: "Administração",
+  Configurações: "Administração",
+  Testes: "Administração",
+};
+
+const secaoDe = (item: { name: string }): Secao => SECAO_DO_ITEM[item.name] ?? "Geral";
+
 type NavItem = {
   name: string;
   icon: React.ReactNode;
@@ -25,7 +56,7 @@ type NavItem = {
 // A ordem deste array é a ordem exibida na barra lateral. Cada tipo de usuário
 // vê um subconjunto (filtrado em `filteredNavItems`), sempre nesta mesma ordem
 // relativa — por isso uma única sequência serve admin, academia e estudante.
-const navItems: NavItem[] = [
+const navItemsBase: NavItem[] = [
   {
     icon: <Icon width="24px" icon="flowbite:grid-outline" />,
     name: "Painel",
@@ -77,6 +108,17 @@ const navItems: NavItem[] = [
       { name: "Listar",    path: "/academias"           },
       { name: "Cadastrar", path: "/academias/cadastrar" },
       { name: "Solicitações de NIF", path: "/solicitacoes-nif" },
+      { name: "Solicitações de cadastro", path: "/academias/solicitacoes-cadastro" },
+    ],
+  },
+  {
+    // Tarefa 53: o gerenciamento dos módulos saiu de Configurações.
+    icon: <Icon width="24px" icon="mdi:cube-outline" />,
+    name: "Módulos",
+    subItems: [
+      { name: "Visão geral", path: "/modulos" },
+      { name: "Preços dos módulos", path: "/modulos/precos" },
+      { name: "Pagamentos manuais", path: "/modulos/pagamentos-manuais" },
     ],
   },
   {
@@ -172,8 +214,6 @@ const navItems: NavItem[] = [
       { name: "Regras de avaliação", path: "/configuracoes/regras-avaliacao-final" },
       { name: "Segurança", path: "/configuracoes/seguranca" },
       { name: "Sistema", path: "/configuracoes/sistema" },
-      { name: "Preços dos módulos", path: "/configuracoes/modulos-precos" },
-      { name: "Pagamentos manuais", path: "/configuracoes/pagamentos-manuais" },
     ],
   },
   {
@@ -182,6 +222,11 @@ const navItems: NavItem[] = [
     path: "/testes",
   },
 ];
+
+// A ordem de exibição é a das seções; dentro de cada seção vale a ordem de `navItemsBase`.
+const navItems: NavItem[] = [...navItemsBase].sort(
+  (a, b) => ORDEM_DAS_SECOES.indexOf(secaoDe(a)) - ORDEM_DAS_SECOES.indexOf(secaoDe(b)),
+);
 
 export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, closeMobileSidebar } = useSidebar();
@@ -303,6 +348,10 @@ export default function AppSidebar() {
           // Estudantes: admin ou academia
           if (item.name === "Estudantes") {
             return user.tipo === "admin" || user.tipo === "academia";
+          }
+          // Módulos (gerenciamento do Spuri): apenas admin
+          if (item.name === "Módulos") {
+            return user.tipo === "admin";
           }
           // Gerenciamento: apenas academia
           if (item.name === "Gerenciamento") {
@@ -518,12 +567,29 @@ export default function AppSidebar() {
     });
   };
 
+  // Itens agrupados por seção (a ordem de `filteredNavItems` já é a das seções); `deslocamento`
+  // mantém o índice global de cada item.
+  const secoesVisiveis = useMemo(() => {
+    const grupos: { secao: Secao; itens: NavItem[]; deslocamento: number }[] = [];
+    filteredNavItems.forEach((item, i) => {
+      const secao = secaoDe(item);
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.secao === secao) ultimo.itens.push(item);
+      else grupos.push({ secao, itens: [item], deslocamento: i });
+    });
+    return grupos;
+  }, [filteredNavItems]);
+
   const renderMenuItems = (
     navItems: NavItem[],
     menuType: "main" | "others",
+    deslocamento = 0,
   ) => (
     <ul className="flex flex-col gap-4">
-      {navItems.map((nav, index) => (
+      {navItems.map((nav, posicao) => {
+        // O índice é GLOBAL (entre todas as seções): o submenu aberto e as alturas dependem dele.
+        const index = deslocamento + posicao;
+        return (
         <li key={nav.name}>
           {nav.subItems ? (
             <button
@@ -635,7 +701,8 @@ export default function AppSidebar() {
             </div>
           )}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 
@@ -719,21 +786,23 @@ export default function AppSidebar() {
         </div>
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto duration-300 ease-linear sidebar-scrollbar pt-4 lg:pt-0">
           <nav className="mb-6">
-            <div className="flex flex-col gap-4">
-              <div>
-                <h2
-                  className={`mb-4 text-xs uppercase flex leading-[20px] text-gray-400 ${
-                    !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-                  }`}
-                >
-                  {isExpanded || isHovered || isMobileOpen ? (
-                    "Menu"
-                  ) : (
-                    <HorizontaLDots />
-                  )}
-                </h2>
-                {renderMenuItems(filteredNavItems, "main")}
-              </div>
+            <div className="flex flex-col gap-6">
+              {secoesVisiveis.map(({ secao, itens, deslocamento }) => (
+                <div key={secao} aria-label={`Seção ${secao}`}>
+                  <h2
+                    className={`mb-3 text-xs uppercase flex leading-[20px] text-gray-400 ${
+                      !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
+                    }`}
+                  >
+                    {isExpanded || isHovered || isMobileOpen ? (
+                      secao
+                    ) : (
+                      <HorizontaLDots />
+                    )}
+                  </h2>
+                  {renderMenuItems(itens, "main", deslocamento)}
+                </div>
+              ))}
             </div>
           </nav>
         </div>

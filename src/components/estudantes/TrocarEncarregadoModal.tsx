@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import Button from '@/components/ui/button/Button';
-import { Modal } from '@/components/ui/modal';
+import { Subtela } from '@/components/ui/subtela';
 import CredenciaisEnvioAviso from '@/components/common/CredenciaisEnvioAviso';
 import EncarregadoCadastroFields, {
   ENCARREGADO_FORM_VAZIO,
@@ -65,7 +65,7 @@ export default function TrocarEncarregadoModal({ isOpen, onClose, codigoEstudant
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={fechar} className="max-w-[640px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
+    <Subtela isOpen={isOpen} onClose={fechar} className="max-w-[640px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
       <div className="space-y-4">
         <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Trocar o encarregado de {nomeEstudante}</h4>
         {resultado ? (
@@ -90,6 +90,6 @@ export default function TrocarEncarregadoModal({ isOpen, onClose, codigoEstudant
           </>
         )}
       </div>
-    </Modal>
+    </Subtela>
   );
 }

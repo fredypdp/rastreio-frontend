@@ -1,5 +1,6 @@
 // src/app/(painel)/estudantes/PageContent.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import TrocarEncarregadoModal from '@/components/estudantes/TrocarEncarregadoModal';
 import { temPermissao } from '@/lib/perfil-efetivo';
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
@@ -8,7 +9,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { useApi, consultasService, tokenStorage, academiaService, documentosService, estudanteService } from '@/lib/api';
 import { formatApiError } from '@/lib/api/client';
 import Button from "@/components/ui/button/Button";
-import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import Label from "@/components/form/Label";
 import { useModal } from "@/hooks/useModal";
 import { ConsultarEstudanteResponse, EstudanteDetalhado, Turma, Curso, formatAnoAcademico, DesativarRequest } from '@/types/api';
@@ -452,13 +453,7 @@ function getContextoEstudante(estudante: EstudanteDetalhado, isAdmin: boolean, a
 
 function BotaoVoltarEstudantes({ onVoltar }: { onVoltar: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onVoltar}
-      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300"
-    >
-      <Icon icon="mdi:arrow-left" width={18} /> Voltar
-    </button>
+    <BotaoVoltar onClick={onVoltar} />
   );
 }
 
@@ -799,7 +794,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
               Deletar conta do estudante
             </Button>
           </div>
-          <Modal isOpen={modalDelecao.isOpen} onClose={modalDelecao.closeModal} className="max-w-[540px] p-6 lg:p-10">
+          <Subtela isOpen={modalDelecao.isOpen} onClose={modalDelecao.closeModal} className="max-w-[540px] p-6 lg:p-10">
             <form onSubmit={handleDeletarConta} className="space-y-4">
               <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Confirmar deleção da conta do estudante</h4>
               <p className="text-sm text-gray-600 dark:text-gray-300">
@@ -821,7 +816,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
                 <Button size="sm" variant="danger" disabled={deletando || !podeConfirmarDelecao}>{deletando ? 'Deletando...' : 'Deletar conta'}</Button>
               </div>
             </form>
-          </Modal>
+          </Subtela>
         </section>
       )}
     </div>

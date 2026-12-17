@@ -1,60 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
-import { useModulos } from "@/context/ModulosContext";
-import { NOME_DO_MODULO, rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
-import type { AssinaturaResponse, ModuloCatalogo, PedidoModulo } from "@/types/modulos";
+import { NOME_DO_MODULO, ROTA_ASSINATURA, rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
+import { DIAS_DA_DEMONSTRACAO, LIMITE_ESTUDANTES_DEMONSTRACAO } from "@/lib/modulos/demonstracao";
+import type { ModuloCatalogo } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { formatarKz } from "@/components/paineis/ServicosShared";
-import ExcedenteCompraPainel from "@/components/paineis/ExcedenteCompraPainel";
-import PedidosModulosPainel from "@/components/paineis/PedidosModulosPainel";
-import { PagamentoDoPedido, pedidoAberto, usePedidosModulos } from "@/components/paineis/modulosPagamento";
-import {
-  NOME_DA_ORIGEM,
-  NOME_DO_PLANO,
-  ROTULO_DA_SITUACAO,
-  formatarData,
-  resumoDoEstado,
-  situacaoDoPeriodo,
-} from "@/components/paineis/modulosShared";
+import Icon from "@/components/ui/Icon";
+import { PagamentosEmAberto, useAssinaturaTela } from "@/components/paineis/assinatura/AssinaturaTela";
+import { formatarData, resumoDoEstado } from "@/components/paineis/modulosShared";
+import { useState } from "react";
 
 /**
- * /assinatura — Minha assinatura / Módulos (só a academia). Mostra o estado de
- * cada módulo, o limite de estudantes, a demonstração gratuita, o histórico de
- * períodos, os pagamentos em aberto, a compra de excedente (Parte 10) e o
- * histórico de pedidos. A contratação de cada módulo está na página do módulo.
+ * /assinatura — Minha assinatura (só a academia). Mostra o estado de cada módulo (cada cartão
+ * abre a página do módulo), o limite de estudantes e a demonstração gratuita. O que é
+ * secundário fica em subtelas, chegadas por botões: Como funciona a cobrança, Mais estudantes
+ * (excedente), Histórico de períodos e Pedidos e pagamentos (Tarefa 53).
  */
 export default function MinhaAssinaturaPainel() {
-  const { recarregar } = useModulos();
-  const { pedidos, total: totalPedidos, erro: erroPedidos, carregar: carregarPedidos, atualizar: atualizarPedido } = usePedidosModulos();
-  const [dados, setDados] = useState<AssinaturaResponse["data"] | null>(null);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const t = useAssinaturaTela();
+  const { dados, carregando, erro, setErro, carregar, aposPagamento, recarregar } = t;
   const [ativando, setAtivando] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
-  // Pedidos que a pessoa acompanhou nesta visita: o resultado (pago, cancelado...) fica visível em vez de sumir.
-  const [acompanhados, setAcompanhados] = useState<string[]>([]);
-
-  const carregar = useCallback(async () => {
-    try {
-      setDados((await assinaturaService.minha()).data);
-      setErro(null);
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível carregar a sua assinatura."));
-    } finally {
-      setCarregando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void carregar();
-  }, [carregar]);
 
   const comecarDemonstracao = async () => {
     setAtivando(true);
@@ -71,40 +42,24 @@ export default function MinhaAssinaturaPainel() {
     }
   };
 
-  /** Pagamento confirmado: o limite, os módulos e os avisos de módulo inativo mudam. */
-  const aposPagamento = async () => {
-    await Promise.all([carregar(), recarregar()]);
-  };
-
   if (carregando) return <p className="text-sm text-gray-500 dark:text-gray-400">Carregando a assinatura...</p>;
 
   const modulos: ModuloCatalogo[] = dados?.modulos ?? [];
-  const nomeDe = (id: string) => NOME_DO_MODULO[id as keyof typeof NOME_DO_MODULO] ?? id;
-  const emAberto = pedidos.filter(pedidoAberto);
-  const visiveis = pedidos.filter((p) => pedidoAberto(p) || acompanhados.includes(p.id));
-  const acompanhar = (p: PedidoModulo) => {
-    atualizarPedido(p);
-    setAcompanhados((ids) => (ids.includes(p.id) ? ids : [...ids, p.id]));
-  };
-  // Excedente só com a Gestão Académica paga em curso (a demonstração não conta).
-  const gestao = dados?.estados.find((e) => e.modulo === "gestao_academica");
-  const podeExcedente = !!gestao?.ativo && gestao.origem !== "demonstracao";
+  const atalhos = [
+    { href: `${ROTA_ASSINATURA}/regras-de-cobranca`, icon: "mdi:book-open-variant-outline", rotulo: "Como funciona a cobrança", descricao: "Limite, excedente, renovação e demonstração." },
+    { href: `${ROTA_ASSINATURA}/excedente`, icon: "mdi:account-plus-outline", rotulo: "Mais estudantes (excedente)", descricao: "Compre vagas além do limite contratado." },
+    { href: `${ROTA_ASSINATURA}/historico`, icon: "mdi:history", rotulo: "Histórico de períodos", descricao: "Todos os períodos de cada módulo." },
+    { href: `${ROTA_ASSINATURA}/pedidos`, icon: "mdi:receipt-text-outline", rotulo: "Pedidos e pagamentos", descricao: "Seus pedidos e o resultado de cada pagamento." },
+  ];
 
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle="Minha assinatura" />
       {erro && <Alert variant="error" title="Não foi possível concluir" message={erro} />}
       {mensagem && <Alert variant="success" title="Demonstração ativada" message={mensagem} />}
-      {erroPedidos && <Alert variant="error" title="Não foi possível carregar os pedidos" message={erroPedidos} />}
+      {t.erroPedidos && <Alert variant="error" title="Não foi possível carregar os pedidos" message={t.erroPedidos} />}
 
-      {visiveis.length > 0 && (
-        <section aria-label="Pagamentos em aberto" className="space-y-3">
-          <h2 className="font-semibold text-gray-800 dark:text-white/90">{emAberto.length > 0 ? "Pagamentos em aberto" : "Resultado do pagamento"}</h2>
-          {visiveis.map((p) => (
-            <PagamentoDoPedido key={p.id} pedido={p} onAtualizado={acompanhar} onPago={() => void aposPagamento()} />
-          ))}
-        </section>
-      )}
+      <PagamentosEmAberto visiveis={t.visiveis} emAberto={t.emAberto} acompanhar={t.acompanhar} aposPagamento={aposPagamento} />
 
       {dados && (
         <>
@@ -136,10 +91,11 @@ export default function MinhaAssinaturaPainel() {
           {dados.demonstracao.disponivel && (
             <section aria-label="Demonstração gratuita" className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/40 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-brand-500/30 dark:bg-brand-500/10">
               <div>
-                <h2 className="font-semibold text-gray-800 dark:text-white/90">Experimente grátis por 15 dias</h2>
+                <h2 className="font-semibold text-gray-800 dark:text-white/90">Experimente grátis por {DIAS_DA_DEMONSTRACAO} dias</h2>
                 <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Gestão Académica e Finanças ficam ativas, sem pagar. Na demonstração não é possível cadastrar estudantes nem encarregados, e as credenciais de
-                  secretários e professores são enviadas por e-mail. Só pode ser usada uma vez.
+                  Gestão Académica e Finanças ficam ativas, sem pagar. Na demonstração você pode cadastrar estudantes e encarregados (até {LIMITE_ESTUDANTES_DEMONSTRACAO} estudantes),
+                  mas as credenciais deles não são enviadas por SMS: ficam pendentes até contratar a Gestão Académica. As credenciais de secretários e professores são enviadas
+                  por e-mail. Só pode ser usada uma vez.
                 </p>
               </div>
               <Button acao onClick={comecarDemonstracao} disabled={ativando}>
@@ -153,7 +109,13 @@ export default function MinhaAssinaturaPainel() {
 
           <section aria-label="Módulos" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {modulos.map((m) => (
-              <article key={m.id} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+              // O cartão inteiro é o link para a página do módulo.
+              <Link
+                key={m.id}
+                href={rotaAssinaturaDoModulo(m.id)}
+                aria-label={`${m.nome}: abrir a página do módulo`}
+                className="group flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-5 transition hover:border-brand-300 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:border-white/[0.05] dark:bg-white/[0.03] dark:hover:border-brand-700"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="font-semibold text-gray-800 dark:text-white/90">{m.nome}</h2>
                   <Badge size="sm" color={m.estado.ativo ? "success" : "light"}>
@@ -167,56 +129,28 @@ export default function MinhaAssinaturaPainel() {
                 {m.estado.fim_contratado && m.estado.fim && m.estado.fim_contratado !== m.estado.fim && (
                   <p className="text-xs text-gray-500 dark:text-gray-400">Já renovado até {formatarData(m.estado.fim_contratado)}.</p>
                 )}
-                <div className="mt-auto pt-1">
-                  <Link href={rotaAssinaturaDoModulo(m.id)} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
-                    {m.estado.ativo ? "Ver planos e renovar" : "Ver planos e preços"}
-                  </Link>
-                </div>
-              </article>
+                <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-medium text-brand-600 group-hover:underline dark:text-brand-400">
+                  {m.estado.ativo ? "Ver recursos, planos e renovar" : "Ver recursos, planos e preços"} <Icon icon="mdi:arrow-right" width={16} />
+                </span>
+              </Link>
             ))}
           </section>
 
-          <ExcedenteCompraPainel elegivel={podeExcedente} pedidos={pedidos} onPedido={acompanhar} onRecarregarPedidos={carregarPedidos} />
-
-          <section aria-label="Histórico de períodos" className="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
-            <h2 className="mb-3 font-semibold text-gray-800 dark:text-white/90">Histórico de períodos</h2>
-            {dados.periodos.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Ainda não há períodos. Contrate um módulo ou comece a demonstração.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-gray-500 dark:text-gray-400">
-                    <tr>
-                      <th className="py-2 pr-4 font-medium">Módulo</th>
-                      <th className="py-2 pr-4 font-medium">Plano</th>
-                      <th className="py-2 pr-4 font-medium">Origem</th>
-                      <th className="py-2 pr-4 font-medium">Início</th>
-                      <th className="py-2 pr-4 font-medium">Fim</th>
-                      <th className="py-2 pr-4 font-medium">Limite</th>
-                      <th className="py-2 pr-4 font-medium">Valor</th>
-                      <th className="py-2 font-medium">Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-gray-700 dark:text-gray-300">
-                    {dados.periodos.map((p) => (
-                      <tr key={p.id} className="border-t border-gray-100 dark:border-white/[0.05]">
-                        <td className="py-2 pr-4">{nomeDe(p.modulo)}</td>
-                        <td className="py-2 pr-4">{NOME_DO_PLANO[p.plano] ?? p.plano}</td>
-                        <td className="py-2 pr-4">{NOME_DA_ORIGEM[p.origem] ?? p.origem}</td>
-                        <td className="py-2 pr-4">{formatarData(p.inicio)}</td>
-                        <td className="py-2 pr-4">{formatarData(p.fim)}</td>
-                        <td className="py-2 pr-4">{p.limite > 0 ? p.limite : "—"}</td>
-                        <td className="py-2 pr-4">{p.origem === "demonstracao" ? "Grátis" : formatarKz(p.valor)}</td>
-                        <td className="py-2">{ROTULO_DA_SITUACAO[situacaoDoPeriodo(p)]}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <section aria-label="Mais opções de assinatura" className="grid gap-3 sm:grid-cols-2">
+            {atalhos.map((a) => (
+              <Link
+                key={a.href}
+                href={a.href}
+                className="flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 transition hover:border-brand-300 hover:bg-brand-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:border-white/[0.05] dark:bg-white/[0.03] dark:hover:border-brand-700"
+              >
+                <Icon icon={a.icon} width={22} className="mt-0.5 shrink-0 text-brand-500" />
+                <span>
+                  <span className="block font-medium text-gray-800 dark:text-white/90">{a.rotulo}</span>
+                  <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{a.descricao}</span>
+                </span>
+              </Link>
+            ))}
           </section>
-
-          <PedidosModulosPainel pedidos={pedidos} total={totalPedidos} />
         </>
       )}
     </div>

@@ -1,5 +1,6 @@
 // src/app/(painel)/academias/cadastrar/PageContent.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState } from "react";
 import Link from "next/link";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -58,7 +59,7 @@ export default function CadastrarAcademiaPageContent() {
     <div>
       <PageBreadcrumb pageTitle="Cadastrar Academia" />
       <div className="max-w-2xl">
-        <div className="flex items-center gap-3 mb-6"><Link href="/academias" className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300"><Icon icon="mdi:arrow-left" width={18} /> Voltar para academias</Link></div>
+        <div className="flex items-center gap-3 mb-6"><BotaoVoltar href="/academias" destino="academias" /></div>
         <div className="bg-white dark:bg-white/[0.03] rounded-2xl border border-gray-200 dark:border-white/[0.05] p-6 lg:p-8">
           <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-6">Cadastrar Nova Academia</h2>
           <AcademiaCadastroForm key={formKey} onSubmit={handleFormSubmit} submitting={carregandoCadastro} apiError={erroCadastro} infoNote={<div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg"><p className="text-xs text-blue-700 dark:text-blue-300"><strong>Informação:</strong> depois do cadastro, a academia fica aguardando a ativação por um administrador. Uma <strong>senha temporária</strong> será enviada por SMS ao telefone informado e terá de ser trocada no primeiro acesso.</p></div>} secondaryAction={<Link href="/academias" className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-4 py-3 text-sm bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]">Cancelar</Link>} />

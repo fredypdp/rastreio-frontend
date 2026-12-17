@@ -11,6 +11,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
@@ -19,7 +20,7 @@ const MAX_MOTIVO = 500;
 const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-PT");
 
 /**
- * /configuracoes/modulos-precos — preços dos módulos (só o FPP consulta e altera,
+ * /modulos/precos — preços dos módulos (só o FPP consulta e altera,
  * como exige o servidor). A alteração tem dois passos: o pedido (valor e
  * motivo) envia um código de 6 dígitos para o e-mail do FPP e só a confirmação
  * com o código cria a nova versão do preço.
@@ -165,7 +166,7 @@ export default function ModulosPrecosPainel() {
         </section>
       ))}
 
-      <Modal isOpen={!!editando} onClose={fecharEdicao} className="max-w-[560px] p-6">
+      <Subtela isOpen={!!editando} onClose={fecharEdicao} className="max-w-[560px] p-6">
         {editando && (
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Alterar preço</h3>
@@ -223,7 +224,7 @@ export default function ModulosPrecosPainel() {
             )}
           </div>
         )}
-      </Modal>
+      </Subtela>
 
       <Modal isOpen={!!historico} onClose={() => setHistorico(null)} className="max-w-[820px] p-6">
         {historico && (

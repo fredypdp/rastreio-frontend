@@ -8,6 +8,9 @@ import { useModulos } from "@/context/ModulosContext";
 import { NOME_DO_MODULO, ROTA_ASSINATURA } from "@/lib/modulos/rotas";
 import type { CotacaoPlano, MetodoPagamentoModulo, ModuloCatalogo, ModuloId, PedidoModulo, PlanoId } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import BotaoVoltar from "@/components/common/BotaoVoltar";
+import Icon from "@/components/ui/Icon";
+import { recursosDoModulo, resumoDoModulo } from "@/data/modulos-recursos";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
@@ -32,6 +35,7 @@ type PlanoEscolhido = { plano: PlanoId; total: number; limite?: number };
 export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const valido = Object.keys(NOME_DO_MODULO).includes(modulo);
   const id = modulo as ModuloId;
+  const recursos = valido ? recursosDoModulo(id) : [];
   const [catalogo, setCatalogo] = useState<ModuloCatalogo | null>(null);
   const [ativos, setAtivos] = useState(0);
   const [sugestao, setSugestao] = useState(0);
@@ -140,10 +144,9 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
 
   return (
     <div className="space-y-6">
-      <PageBreadcrumb pageTitle={`Assinatura — ${nome}`} />
-      <Link href={ROTA_ASSINATURA} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
-        ← Minha assinatura
-      </Link>
+      {/* Título da página: "Assinatura — Módulo de {nome}" (Tarefa 53). */}
+      <PageBreadcrumb pageTitle={`Assinatura — Módulo de ${nome}`} />
+      <BotaoVoltar href={ROTA_ASSINATURA} destino="assinatura" />
       {erro && <Alert variant="error" title="Não foi possível concluir" message={erro} />}
       {aviso && <Alert variant="warning" title="Pedido em aberto" message={aviso} />}
 
@@ -163,6 +166,24 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
             </Badge>
             <p className="text-sm text-gray-600 dark:text-gray-300">{resumoDoEstado(catalogo.estado)}</p>
           </section>
+
+          {recursos.length > 0 && (
+            <section aria-label={`Recursos do módulo de ${nome}`} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+              <h2 className="mb-1 font-semibold text-gray-800 dark:text-white/90">O que o módulo inclui</h2>
+              {resumoDoModulo(id) && <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{resumoDoModulo(id)}</p>}
+              <ul className="grid gap-2 text-sm text-gray-700 dark:text-gray-300 md:grid-cols-2">
+                {recursos.map((r) => (
+                  <li key={r.texto} className="flex items-start gap-2">
+                    <Icon icon={r.estado === "em-desenvolvimento" ? "mdi:progress-clock" : "mdi:check-circle-outline"} width={18} className={`mt-0.5 shrink-0 ${r.estado === "em-desenvolvimento" ? "text-gray-400" : "text-success-500"}`} />
+                    <span>
+                      {r.texto}
+                      {r.estado === "em-desenvolvimento" && <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">(em desenvolvimento)</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {catalogo.cobra_por_estudante && (
             <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">

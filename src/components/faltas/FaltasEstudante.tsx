@@ -1,5 +1,6 @@
 // src/components/faltas/FaltasEstudante.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useCallback, useState, useEffect, useMemo } from "react";
 import { consultasService, tokenStorage, useApi } from "@/lib/api";
 import type { ApiDate, MeuPerfilResponse, Falta, Turma } from "@/types/api";
@@ -337,15 +338,8 @@ export default function FaltasEstudante() {
     if (layer.type === "faltas") return setLayer({ type: "materias", a: layer.a, anoLetivo: layer.anoLetivo, turma: layer.turma, periodo: layer.periodo, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId });
   };
 
-  const BotaoVoltar = canGoBack() ? (
-    <button
-      type="button"
-      onClick={goBack}
-      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300 mb-4"
-    >
-      <Icon icon="mdi:arrow-left" width={18} />
-      Voltar
-    </button>
+  const botaoVoltarNav = canGoBack() ? (
+    <BotaoVoltar onClick={goBack} />
   ) : null;
 
   if (loadingFaltas || loadingTurmas) return <LoadingSpinner message="Carregando faltas..." />;
@@ -391,7 +385,7 @@ export default function FaltasEstudante() {
     const anos = anosLetivosDaAcademia(layer.a.codigo);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{layer.a.nome}</h2>
@@ -415,7 +409,7 @@ export default function FaltasEstudante() {
   if (layer.type === "tipo_ensino") {
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{layer.a.nome}</h2>
@@ -434,7 +428,7 @@ export default function FaltasEstudante() {
     const cursos = cursosDaAcademia(layer.a.codigo, layer.anoLetivo, layer.tipoEnsino);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Selecione o curso</h2>
@@ -452,7 +446,7 @@ export default function FaltasEstudante() {
     const turmas = turmasDaAcademia(layer.a.codigo, layer.anoLetivo, layer.tipoEnsino, layer.cursoId);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{layer.a.nome}</h2>
@@ -493,7 +487,7 @@ export default function FaltasEstudante() {
       : ["1_trimestre", "2_trimestre", "3_trimestre"];
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {layer.turma.codigo_turma}</h2>
@@ -513,7 +507,7 @@ export default function FaltasEstudante() {
     const materias = materiasDaTurma(layer.a.codigo, layer.turma, layer.anoLetivo, layer.periodo);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
@@ -564,7 +558,7 @@ export default function FaltasEstudante() {
 
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">

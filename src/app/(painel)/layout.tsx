@@ -17,6 +17,7 @@ import AvisoContaDesvinculada from "@/components/estudante/AvisoContaDesvinculad
 import { ModulosProvider } from "@/context/ModulosContext";
 import AvisoModuloInativo from "@/components/modulos/AvisoModuloInativo";
 import BloqueioDeAcoes from "@/components/modulos/BloqueioDeAcoes";
+import { ConteudoDaPagina, SubtelaAnfitriao, SubtelaProvider } from "@/context/SubtelaContext";
 
 /**
  * Tela de espera reutilizada enquanto ainda confirmamos se há um perfil mais
@@ -110,7 +111,12 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               {ehEncarregado(user) && user?.educando_ativo && <BannerEducando educando={user.educando_ativo} />}
               {user?.tipo === 'estudante' && user.estudante?.status === 'inativo' && <AvisoContaDesvinculada />}
               <AvisoModuloInativo />
-              <BloqueioDeAcoes>{children}</BloqueioDeAcoes>
+              <SubtelaProvider>
+                <SubtelaAnfitriao />
+                <ConteudoDaPagina>
+                  <BloqueioDeAcoes>{children}</BloqueioDeAcoes>
+                </ConteudoDaPagina>
+              </SubtelaProvider>
             </div>
           </div>
         </div>

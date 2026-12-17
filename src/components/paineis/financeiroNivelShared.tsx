@@ -9,6 +9,7 @@
  * páginas precisa, para evitar duplicar a mesma lógica em cada page.tsx.
  */
 
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { academiaService, financeiroService, useApi } from "@/lib/api";
@@ -612,9 +613,7 @@ export function ConfiguracoesDefinidasCards({
             onClose={() => setConfirmarRemocao(false)}
           />
         )}
-        <button type="button" onClick={() => setSelecionada(null)} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-          <Icon icon="mdi:arrow-left" width={16} /> Voltar
-        </button>
+        <BotaoVoltar onClick={() => setSelecionada(null)} />
         <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{NIVEL_LABEL[selecionada.nivel]} — {labelEscopo(selecionada)}</h3>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

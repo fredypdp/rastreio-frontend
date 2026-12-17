@@ -1,5 +1,6 @@
 // src/components/notas/NotasEstudante.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import { academiaService, consultasService, tokenStorage, useApi } from "@/lib/api";
 import { listarTodasAcademias } from "@/lib/api/pagination";
@@ -466,15 +467,8 @@ export default function NotasEstudante() {
     if (layer.type === "periodo") return setLayer({ type: "turmas", a: layer.a, anoLetivo: layer.anoLetivo, anoAcademico: layer.anoAcademico, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId });
   };
 
-  const BotaoVoltar = canGoBack() ? (
-    <button
-      type="button"
-      onClick={goBack}
-      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300 mb-4"
-    >
-      <Icon icon="mdi:arrow-left" width={18} />
-      Voltar
-    </button>
+  const botaoVoltarNav = canGoBack() ? (
+    <BotaoVoltar onClick={goBack} />
   ) : null;
 
   if (loading) return <LoadingSpinner message="Carregando notas..." />;
@@ -517,7 +511,7 @@ export default function NotasEstudante() {
     const anos = anosLetivosDe(a.codigo);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{a.nome}</h2>
@@ -547,7 +541,7 @@ export default function NotasEstudante() {
   if (layer.type === "tipo_ensino") {
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div><h2 className="text-2xl font-bold text-gray-900 dark:text-white">{layer.a.nome}</h2><p className="text-sm text-gray-500 mt-1">Selecione o tipo de ensino</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -563,7 +557,7 @@ export default function NotasEstudante() {
     const cursos = cursosDaAcademia(layer.a.codigo, layer.anoLetivo, layer.tipoEnsino);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div><h2 className="text-2xl font-bold text-gray-900 dark:text-white">Selecione o curso</h2><p className="text-sm text-gray-500 mt-1">{layer.a.nome} · {layer.anoLetivo.replace("_", "/")}</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -580,7 +574,7 @@ export default function NotasEstudante() {
     const notasAno = notasDe(a.codigo).filter(n => n.ano_lectivo === anoLetivo);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Ano Letivo {anoLetivo.replace("_", "/")}</h2>
@@ -611,7 +605,7 @@ export default function NotasEstudante() {
     const turmasCtx = turmasDoContexto(layer.a.codigo, layer.anoLetivo, layer.anoAcademico, layer.tipoEnsino, layer.cursoId);
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div><h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(layer.anoAcademico)}</h2><p className="text-sm text-gray-500 mt-1">Selecione a turma</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -629,7 +623,7 @@ export default function NotasEstudante() {
     const periodos = (periodosNotas.length > 0 ? periodosNotas : (layer.a.nivel === "superior" ? ["1_semestre", "2_semestre"] : ["1_trimestre", "2_trimestre", "3_trimestre"])).sort((x, y) => ORDEM_PERIODOS.indexOf(x) - ORDEM_PERIODOS.indexOf(y));
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div><h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {layer.turma.codigo_turma}</h2><p className="text-sm text-gray-500 mt-1">Selecione o {periodoComTipo(tipoEnsinoDoNivelTurma(layer.turma.nivel))}</p></div>
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -654,7 +648,7 @@ export default function NotasEstudante() {
 
     return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{PERIODOS_LABEL[periodo] ?? periodo}</h2>

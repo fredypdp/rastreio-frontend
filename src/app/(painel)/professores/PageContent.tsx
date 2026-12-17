@@ -1,89 +1,71 @@
 // src/app/(painel)/professores/PageContent.tsx
+//
+// Professores (Tarefa 53 / back-end Tarefa 150). O que o professor PODE lecionar é a DISCIPLINA
+// (matéria + ano acadêmico; o curso vem da matéria), escolhida no cadastro (ao menos uma) e em
+// "Disciplinas". O vínculo com a TURMA não se faz aqui: faz-se na gestão de turma
+// (Gerenciamento > Turmas > Professores da turma), só com professor que tem a disciplina.
+// Formulários em subtelas, nunca em modal.
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import PageBreadcrumb from '@/components/common/PageBreadCrumb';
-import Alert from '@/components/ui/alert/Alert';
-import Badge from '@/components/ui/badge/Badge';
-import Button from '@/components/ui/button/Button';
-import { Modal } from '@/components/ui/modal';
-import InputField from '@/components/form/input/InputField';
-import Label from '@/components/form/Label';
-import AvisoCredenciaisConta from '@/components/contas/AvisoCredenciaisConta';
-import { academiaService, professorService } from '@/lib/api';
-import { formatApiError } from '@/lib/api/client';
-import { useModulos } from '@/context/ModulosContext';
-import { useUserCookie } from '@/hooks/useUserCookie';
-import { temPermissao } from '@/lib/perfil-efetivo';
-import type { CredenciaisEnvio, Materia, Turma } from '@/types/api';
-import type { NovoVinculoProfessor, ProfessorComVinculos } from '@/types/contas';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import Alert from "@/components/ui/alert/Alert";
+import Badge from "@/components/ui/badge/Badge";
+import Button from "@/components/ui/button/Button";
+import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
+import InputField from "@/components/form/input/InputField";
+import Label from "@/components/form/Label";
+import AvisoCredenciaisConta from "@/components/contas/AvisoCredenciaisConta";
+import SeletorDisciplinas from "@/components/contas/SeletorDisciplinas";
+import { academiaService, professorService } from "@/lib/api";
+import { formatApiError } from "@/lib/api/client";
+import { rotuloDoAno } from "@/lib/anos-academicos";
+import { useModulos } from "@/context/ModulosContext";
+import { useUserCookie } from "@/hooks/useUserCookie";
+import { temPermissao } from "@/lib/perfil-efetivo";
+import type { CredenciaisEnvio, Curso, Materia } from "@/types/api";
+import type { NovaDisciplinaProfessor, ProfessorComVinculos } from "@/types/contas";
 
 const CLASSE_SELECT =
-  'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
+  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 interface Formulario {
   nome: string;
-  genero: 'masculino' | 'feminino';
+  genero: "masculino" | "feminino";
   data_nascimento: string;
   telefone: string;
   email: string;
 }
 
-const FORMULARIO_VAZIO: Formulario = { nome: '', genero: 'masculino', data_nascimento: '', telefone: '', email: '' };
-
-/** Escolha de um par turma + matéria. */
-function SeletorVinculo({
-  turmas,
-  materias,
-  valor,
-  onChange,
-}: {
-  turmas: Turma[];
-  materias: Materia[];
-  valor: NovoVinculoProfessor;
-  onChange: (v: NovoVinculoProfessor) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <select className={CLASSE_SELECT} value={valor.codigo_turma} onChange={(e) => onChange({ ...valor, codigo_turma: e.target.value })}>
-        <option value="">Turma…</option>
-        {turmas.filter((t) => t.status === 'ativo').map((t) => (
-          <option key={t.id} value={t.codigo_turma}>{t.codigo_turma} · {t.nivel}</option>
-        ))}
-      </select>
-      <select className={CLASSE_SELECT} value={valor.materia_id} onChange={(e) => onChange({ ...valor, materia_id: e.target.value })}>
-        <option value="">Matéria…</option>
-        {materias.filter((m) => m.status === 'ativo').map((m) => (
-          <option key={m.id} value={m.id}>{m.nome}</option>
-        ))}
-      </select>
-    </div>
-  );
-}
+const FORMULARIO_VAZIO: Formulario = { nome: "", genero: "masculino", data_nascimento: "", telefone: "", email: "" };
 
 export default function ProfessoresPageContent() {
   const { emDemonstracao } = useModulos();
   const { user } = useUserCookie();
-  const podeGerir = temPermissao(user, 'professores.gerir');
+  const podeGerir = temPermissao(user, "professores.gerir");
 
   const [professores, setProfessores] = useState<ProfessorComVinculos[]>([]);
-  const [turmas, setTurmas] = useState<Turma[]>([]);
   const [materias, setMaterias] = useState<Materia[]>([]);
+  const [cursos, setCursos] = useState<Curso[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
 
-  const [modalNovo, setModalNovo] = useState(false);
+  // Subtela "Novo professor"
+  const [novoAberto, setNovoAberto] = useState(false);
   const [form, setForm] = useState<Formulario>(FORMULARIO_VAZIO);
-  const [vinculosNovos, setVinculosNovos] = useState<NovoVinculoProfessor[]>([]);
+  const [disciplinasNovas, setDisciplinasNovas] = useState<NovaDisciplinaProfessor[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [credenciais, setCredenciais] = useState<{ nome: string; envio: CredenciaisEnvio } | null>(null);
 
-  const [gerindo, setGerindo] = useState<ProfessorComVinculos | null>(null);
-  const [novoVinculo, setNovoVinculo] = useState<NovoVinculoProfessor>({ codigo_turma: '', materia_id: '' });
-  const [reatribuindo, setReatribuindo] = useState<{ vinculoId: string; para: string } | null>(null);
-  const [erroVinculo, setErroVinculo] = useState<string | null>(null);
+  // Subtela "Disciplinas" de um professor
+  const [gerindoId, setGerindoId] = useState<string | null>(null);
+  const [acrescentar, setAcrescentar] = useState<NovaDisciplinaProfessor[]>([]);
+  const [erroDisciplina, setErroDisciplina] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
 
   const [aEliminar, setAEliminar] = useState<ProfessorComVinculos | null>(null);
 
@@ -93,44 +75,49 @@ export default function ProfessoresPageContent() {
     try {
       const lista = await professorService.listar();
       setProfessores(lista.data);
-      // Turmas e matérias só são necessárias para gerir vínculos.
+      // Matérias e cursos só são necessários para gerir as disciplinas.
       if (podeGerir) {
-        const [t, m] = await Promise.all([academiaService.listarTurmas(), academiaService.listarMaterias()]);
-        setTurmas(t.turmas ?? []);
+        const [m, c] = await Promise.all([academiaService.listarMaterias(), academiaService.listarCursos().catch(() => null)]);
         setMaterias(m.materias ?? []);
+        setCursos(c?.cursos ?? []);
       }
     } catch (e) {
-      setErro(formatApiError(e, 'Não foi possível carregar os professores.'));
+      setErro(formatApiError(e, "Não foi possível carregar os professores."));
     } finally {
       setCarregando(false);
     }
   }, [podeGerir]);
 
   useEffect(() => {
-    carregar();
+    void carregar();
   }, [carregar]);
 
   const nomeMateria = useMemo(() => new Map(materias.map((m) => [m.id, m.nome])), [materias]);
+  const nomeDoCurso = useCallback((id: string) => cursos.find((c) => c.id === id)?.nome, [cursos]);
+  const gerindo = useMemo(() => professores.find((p) => p.professor.id === gerindoId) ?? null, [professores, gerindoId]);
 
-  // Mantém o professor aberto em "Vínculos" sincronizado com a lista recarregada.
-  useEffect(() => {
-    if (!gerindo) return;
-    const atual = professores.find((p) => p.professor.id === gerindo.professor.id);
-    if (atual && atual !== gerindo) setGerindo(atual);
-  }, [professores, gerindo]);
+  const abrirNovo = () => {
+    setErroForm(null);
+    setForm(FORMULARIO_VAZIO);
+    setDisciplinasNovas([]);
+    setNovoAberto(true);
+  };
 
   const criar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErroForm(null);
     if (!form.nome.trim() || !form.data_nascimento || !form.telefone.trim()) {
-      setErroForm('Preencha o nome, a data de nascimento e o telefone.');
+      setErroForm("Preencha o nome, a data de nascimento e o telefone.");
       return;
     }
     if (emDemonstracao && !form.email.trim()) {
-      setErroForm('Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.');
+      setErroForm("Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.");
       return;
     }
-    const vinculos = vinculosNovos.filter((v) => v.codigo_turma && v.materia_id);
+    if (disciplinasNovas.length === 0) {
+      setErroForm("Escolha ao menos uma disciplina (matéria e ano acadêmico) que o professor pode lecionar.");
+      return;
+    }
     setSalvando(true);
     try {
       const r = await professorService.criar({
@@ -139,16 +126,14 @@ export default function ProfessoresPageContent() {
         data_nascimento: form.data_nascimento,
         telefone: form.telefone,
         email: form.email || undefined,
-        vinculos: vinculos.length ? vinculos : undefined,
+        disciplinas: disciplinasNovas,
       });
       setCredenciais({ nome: r.data.nome, envio: r.data.credenciais });
       setMensagem(`Professor criado. Código de acesso: ${r.data.codigo}`);
-      setModalNovo(false);
-      setForm(FORMULARIO_VAZIO);
-      setVinculosNovos([]);
+      setNovoAberto(false);
       await carregar();
     } catch (err) {
-      setErroForm(formatApiError(err, 'Não foi possível criar o professor.'));
+      setErroForm(formatApiError(err, "Não foi possível criar o professor."));
     } finally {
       setSalvando(false);
     }
@@ -165,42 +150,36 @@ export default function ProfessoresPageContent() {
     }
   };
 
-  const adicionarVinculo = async () => {
-    if (!gerindo || !novoVinculo.codigo_turma || !novoVinculo.materia_id) return;
-    setErroVinculo(null);
+  const adicionarDisciplinas = async () => {
+    if (!gerindo || acrescentar.length === 0) return;
+    setErroDisciplina(null);
+    setOcupado(true);
     try {
-      await professorService.atribuirVinculo(gerindo.professor.id, novoVinculo);
-      setNovoVinculo({ codigo_turma: '', materia_id: '' });
+      for (const d of acrescentar) await professorService.atribuirDisciplina(gerindo.professor.id, d);
+      setAcrescentar([]);
       await carregar();
     } catch (err) {
-      setErroVinculo(formatApiError(err, 'Não foi possível atribuir o vínculo.'));
+      setErroDisciplina(formatApiError(err, "Não foi possível atribuir a disciplina."));
+      await carregar();
+    } finally {
+      setOcupado(false);
     }
   };
 
-  const removerVinculo = async (vinculoId: string) => {
+  const removerDisciplina = async (disciplinaId: string) => {
     if (!gerindo) return;
-    setErroVinculo(null);
+    setErroDisciplina(null);
+    setOcupado(true);
     try {
-      await professorService.removerVinculo(gerindo.professor.id, vinculoId);
+      await professorService.removerDisciplina(gerindo.professor.id, disciplinaId);
       await carregar();
     } catch (err) {
-      setErroVinculo(formatApiError(err, 'Não foi possível remover o vínculo.'));
+      // 409: o professor ainda leciona a matéria numa turma (a mensagem diz em quais).
+      setErroDisciplina(formatApiError(err, "Não foi possível remover a disciplina."));
+    } finally {
+      setOcupado(false);
     }
   };
-
-  const confirmarReatribuicao = async () => {
-    if (!reatribuindo?.para) return;
-    setErroVinculo(null);
-    try {
-      await professorService.reatribuirVinculo(reatribuindo.vinculoId, reatribuindo.para);
-      setReatribuindo(null);
-      await carregar();
-    } catch (err) {
-      setErroVinculo(formatApiError(err, 'Não foi possível reatribuir o vínculo.'));
-    }
-  };
-
-  const outrosAtivos = (idAtual: string) => professores.filter((p) => p.professor.id !== idAtual && p.professor.status === 'ativo');
 
   return (
     <div>
@@ -208,10 +187,11 @@ export default function ProfessoresPageContent() {
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-            Cada professor leciona pares de turma e matéria. Um par tem apenas um professor. Por agora o professor consulta as suas turmas;
-            o lançamento de notas e faltas pelos professores chega numa etapa seguinte.
+            Cada professor tem as suas <b>disciplinas</b>: a matéria e o ano acadêmico que pode lecionar. Depois, na gestão de turma
+            (<Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>), escolhe-se o professor de cada matéria da turma,
+            entre os que têm a disciplina. Por agora o professor consulta as suas turmas; o lançamento de notas e faltas pelos professores chega numa etapa seguinte.
           </p>
-          {podeGerir && <Button size="sm" onClick={() => { setErroForm(null); setModalNovo(true); }}>Novo professor</Button>}
+          {podeGerir && <Button size="sm" onClick={abrirNovo}>Novo professor</Button>}
         </div>
 
         {mensagem && <Alert variant="success" title="Feito" message={mensagem} />}
@@ -235,7 +215,8 @@ export default function ProfessoresPageContent() {
                   <th className="py-2 pr-4">Código</th>
                   <th className="py-2 pr-4">Telefone</th>
                   <th className="py-2 pr-4">Estado</th>
-                  <th className="py-2 pr-4">Vínculos</th>
+                  <th className="py-2 pr-4">Disciplinas</th>
+                  <th className="py-2 pr-4">Turmas</th>
                   {podeGerir && <th className="py-2 text-right">Ações</th>}
                 </tr>
               </thead>
@@ -245,14 +226,15 @@ export default function ProfessoresPageContent() {
                     <td className="py-3 pr-4 font-medium text-gray-800 dark:text-white/90">{p.professor.nome}</td>
                     <td className="py-3 pr-4">{p.professor.codigo}</td>
                     <td className="py-3 pr-4">{p.professor.telefone}</td>
-                    <td className="py-3 pr-4"><Badge color={p.professor.status === 'ativo' ? 'success' : 'warning'}>{p.professor.status}</Badge></td>
+                    <td className="py-3 pr-4"><Badge color={p.professor.status === "ativo" ? "success" : "warning"}>{p.professor.status}</Badge></td>
+                    <td className="py-3 pr-4">{p.disciplinas?.length ?? 0}</td>
                     <td className="py-3 pr-4">{p.vinculos.length}</td>
                     {podeGerir && (
                       <td className="py-3 text-right">
                         <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" onClick={() => { setErroVinculo(null); setGerindo(p); }}>Vínculos</Button>
-                          <Button size="sm" variant="outline" onClick={() => acao(() => (p.professor.status === 'ativo' ? professorService.desativar(p.professor.id) : professorService.ativar(p.professor.id)), 'Não foi possível alterar o estado.')}>
-                            {p.professor.status === 'ativo' ? 'Desativar' : 'Ativar'}
+                          <Button size="sm" variant="outline" onClick={() => { setErroDisciplina(null); setAcrescentar([]); setGerindoId(p.professor.id); }}>Disciplinas</Button>
+                          <Button size="sm" variant="outline" onClick={() => acao(() => (p.professor.status === "ativo" ? professorService.desativar(p.professor.id) : professorService.ativar(p.professor.id)), "Não foi possível alterar o estado.")}>
+                            {p.professor.status === "ativo" ? "Desativar" : "Ativar"}
                           </Button>
                           <Button size="sm" variant="danger" onClick={() => setAEliminar(p)}>Excluir</Button>
                         </div>
@@ -266,10 +248,9 @@ export default function ProfessoresPageContent() {
         )}
       </div>
 
-      {/* Novo professor */}
-      <Modal isOpen={modalNovo} onClose={() => setModalNovo(false)} className="max-w-[720px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
-        <form onSubmit={criar} className="space-y-4">
-          <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Novo professor</h4>
+      {/* Novo professor (subtela) */}
+      <Subtela isOpen={novoAberto} onClose={() => setNovoAberto(false)} titulo="Novo professor" voltarPara="professores">
+        <form onSubmit={criar} className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label>Nome completo *</Label>
@@ -277,7 +258,7 @@ export default function ProfessoresPageContent() {
             </div>
             <div>
               <Label>Género *</Label>
-              <select className={CLASSE_SELECT} value={form.genero} onChange={(e) => setForm({ ...form, genero: e.target.value as Formulario['genero'] })}>
+              <select className={CLASSE_SELECT} value={form.genero} onChange={(e) => setForm({ ...form, genero: e.target.value as Formulario["genero"] })}>
                 <option value="masculino">Masculino</option>
                 <option value="feminino">Feminino</option>
               </select>
@@ -287,88 +268,95 @@ export default function ProfessoresPageContent() {
               <InputField type="date" value={form.data_nascimento} onChange={(e) => setForm({ ...form, data_nascimento: e.target.value })} />
             </div>
             <div>
-              <Label>Telefone * (recebe as credenciais por SMS)</Label>
+              <Label>Telefone * {emDemonstracao ? "" : "(recebe as credenciais por SMS)"}</Label>
               <InputField value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} inputMode="tel" placeholder="923456789" />
             </div>
             <div>
-              <Label>E-mail (opcional)</Label>
+              <Label>E-mail {emDemonstracao ? "*" : "(opcional)"}</Label>
               <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={emDemonstracao ? "Obrigatório na demonstração gratuita: as credenciais são enviadas por e-mail, não por SMS." : undefined} />
             </div>
           </div>
 
-          <div className="space-y-3">
-            <h5 className="text-sm font-semibold text-gray-800 dark:text-white/90">Vínculos (opcional)</h5>
-            {vinculosNovos.map((v, i) => (
-              <div key={i} className="flex items-start gap-2">
-                <div className="flex-1">
-                  <SeletorVinculo turmas={turmas} materias={materias} valor={v} onChange={(nv) => setVinculosNovos(vinculosNovos.map((x, j) => (j === i ? nv : x)))} />
-                </div>
-                <Button size="sm" variant="outline" type="button" onClick={() => setVinculosNovos(vinculosNovos.filter((_, j) => j !== i))}>Remover</Button>
-              </div>
-            ))}
-            <Button size="sm" variant="outline" type="button" onClick={() => setVinculosNovos([...vinculosNovos, { codigo_turma: '', materia_id: '' }])}>Adicionar turma e matéria</Button>
+          <div className="space-y-2">
+            <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Disciplinas * <span className="font-normal text-gray-500">(ao menos uma)</span></h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Marque os anos acadêmicos em que o professor pode lecionar cada matéria. As turmas são atribuídas depois, na gestão de turma.
+            </p>
+            <SeletorDisciplinas materias={materias} valor={disciplinasNovas} onChange={setDisciplinasNovas} nomeDoCurso={nomeDoCurso} />
           </div>
 
-          {erroForm && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erroForm}</p>}
+          {erroForm && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400">{erroForm}</p>}
           <div className="flex justify-end gap-3">
-            <Button size="sm" variant="outline" type="button" onClick={() => setModalNovo(false)} disabled={salvando}>Cancelar</Button>
-            <Button size="sm" type="submit" disabled={salvando}>{salvando ? 'Criando…' : 'Criar professor'}</Button>
+            <Button size="sm" variant="outline" type="button" onClick={() => setNovoAberto(false)} disabled={salvando}>Cancelar</Button>
+            <Button size="sm" type="submit" disabled={salvando}>{salvando ? "Criando…" : "Criar professor"}</Button>
           </div>
         </form>
-      </Modal>
+      </Subtela>
 
-      {/* Vínculos de um professor */}
-      <Modal isOpen={gerindo !== null} onClose={() => { setGerindo(null); setReatribuindo(null); }} className="max-w-[720px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
+      {/* Disciplinas de um professor (subtela) */}
+      <Subtela isOpen={gerindo !== null} onClose={() => setGerindoId(null)} titulo={gerindo ? `Disciplinas de ${gerindo.professor.nome}` : undefined} voltarPara="professores">
         {gerindo && (
-          <div className="space-y-4">
-            <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Vínculos de {gerindo.professor.nome}</h4>
-            {gerindo.vinculos.length === 0 ? (
-              <p className="text-sm text-gray-500">Sem vínculos.</p>
-            ) : (
-              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-                {gerindo.vinculos.map((v) => (
-                  <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <span className="text-gray-800 dark:text-white/90">Turma {v.codigo_turma} · {nomeMateria.get(v.materia_id) ?? v.materia_id}</span>
-                    <span className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setReatribuindo({ vinculoId: v.id, para: '' })}>Reatribuir</Button>
-                      <Button size="sm" variant="outline" onClick={() => removerVinculo(v.id)}>Remover</Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {reatribuindo && (
-              <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-                <Label>Passar este par para o professor</Label>
-                <select className={CLASSE_SELECT} value={reatribuindo.para} onChange={(e) => setReatribuindo({ ...reatribuindo, para: e.target.value })}>
-                  <option value="">Escolha…</option>
-                  {outrosAtivos(gerindo.professor.id).map((o) => (
-                    <option key={o.professor.id} value={o.professor.id}>{o.professor.nome} ({o.professor.codigo})</option>
+          <div className="space-y-6">
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Disciplinas atuais</h3>
+              {(gerindo.disciplinas ?? []).length === 0 ? (
+                <p className="text-sm text-gray-500">Sem disciplinas.</p>
+              ) : (
+                <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+                  {gerindo.disciplinas.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                      <span className="text-gray-800 dark:text-white/90">{nomeMateria.get(d.materia_id) ?? d.materia_id} · {rotuloDoAno(d.ano_academico)}</span>
+                      <Button size="sm" variant="outline" disabled={ocupado} onClick={() => removerDisciplina(d.id)}>Remover</Button>
+                    </li>
                   ))}
-                </select>
-                <div className="mt-2 flex gap-2">
-                  <Button size="sm" onClick={confirmarReatribuicao} disabled={!reatribuindo.para}>Confirmar</Button>
-                  <Button size="sm" variant="outline" onClick={() => setReatribuindo(null)}>Cancelar</Button>
-                </div>
-              </div>
-            )}
+                </ul>
+              )}
+            </section>
 
-            <div className="space-y-2 border-t border-gray-100 pt-4 dark:border-gray-800">
-              <h5 className="text-sm font-semibold text-gray-800 dark:text-white/90">Novo vínculo</h5>
-              <SeletorVinculo turmas={turmas} materias={materias} valor={novoVinculo} onChange={setNovoVinculo} />
-              <Button size="sm" onClick={adicionarVinculo} disabled={!novoVinculo.codigo_turma || !novoVinculo.materia_id}>Atribuir</Button>
-            </div>
-            {erroVinculo && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erroVinculo}</p>}
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Turmas em que leciona</h3>
+              {gerindo.vinculos.length === 0 ? (
+                <p className="text-sm text-gray-500">Ainda não foi escolhido para nenhuma turma.</p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {gerindo.vinculos.map((v) => (
+                    <li key={v.id} className="rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-700 dark:border-gray-700 dark:text-gray-300">
+                      Turma {v.codigo_turma} · {nomeMateria.get(v.materia_id) ?? v.materia_id}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                O professor da turma escolhe-se em <Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>. Para retirar uma disciplina que ele ainda leciona, troque antes o professor dessa turma.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Adicionar disciplinas</h3>
+              <SeletorDisciplinas
+                materias={materias}
+                valor={acrescentar}
+                onChange={setAcrescentar}
+                jaTem={(gerindo.disciplinas ?? []).map((d) => ({ materia_id: d.materia_id, ano_academico: d.ano_academico }))}
+                nomeDoCurso={nomeDoCurso}
+              />
+              {erroDisciplina && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-400">{erroDisciplina}</p>}
+              <div className="flex justify-end">
+                <Button size="sm" onClick={adicionarDisciplinas} disabled={acrescentar.length === 0 || ocupado}>
+                  {ocupado ? "Salvando…" : `Adicionar ${acrescentar.length || ""} disciplina(s)`.replace("  ", " ")}
+                </Button>
+              </div>
+            </section>
           </div>
         )}
-      </Modal>
+      </Subtela>
 
+      {/* Confirmação simples (sem campos): continua modal */}
       <Modal isOpen={aEliminar !== null} onClose={() => setAEliminar(null)} className="max-w-[480px] p-6 lg:p-8">
         <div className="space-y-4">
           <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Excluir professor</h4>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            {aEliminar?.professor.nome} deixa de poder entrar e os seus vínculos terminam. O histórico fica registado.
+            {aEliminar?.professor.nome} deixa de poder entrar e as suas disciplinas e turmas terminam. O histórico fica registado.
           </p>
           <div className="flex justify-end gap-3">
             <Button size="sm" variant="outline" onClick={() => setAEliminar(null)}>Cancelar</Button>
@@ -378,7 +366,7 @@ export default function ProfessoresPageContent() {
               onClick={async () => {
                 const alvo = aEliminar;
                 setAEliminar(null);
-                if (alvo) await acao(() => professorService.eliminar(alvo.professor.id), 'Não foi possível excluir o professor.', 'Professor excluído.');
+                if (alvo) await acao(() => professorService.eliminar(alvo.professor.id), "Não foi possível excluir o professor.", "Professor excluído.");
               }}
             >
               Eliminar

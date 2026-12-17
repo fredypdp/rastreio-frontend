@@ -19,8 +19,9 @@ export {
   financeiroService,
 } from './services';
 
-export { secretarioService, professorService, professorAreaService, encarregadoService } from './contas-service';
+export { secretarioService, professorService, professorAreaService, encarregadoService, turmaProfessoresService } from './contas-service';
 export { modulosService, assinaturaService, modulosAdminService } from './modulos-service';
+export { solicitacoesCadastroService } from './solicitacoes-cadastro-service';
 export { guiaAvaliacaoFinalService, guiasAvaliacaoFinalAdminService, credenciaisPendentesService } from './guias-credenciais-service';
 export { facturacaoService, facturacaoSpuriService, reciboService } from './facturacao-service';
 

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
+import CaixaDeSelecao from '@/components/form/input/CaixaDeSelecao';
 import type { PermissaoCatalogo } from '@/types/contas';
 
 interface Props {
@@ -25,9 +26,10 @@ export function expandirImplicadas(catalogo: PermissaoCatalogo[], chaves: string
 }
 
 /**
- * Seleção das permissões do secretário, agrupada. Marcar "gerir" marca "ver" e
- * trava-o enquanto "gerir" estiver marcado. O servidor valida de novo: chave
- * fora do catálogo é recusada.
+ * Seleção das permissões do secretário, agrupada por área, com caixas de seleção em cartão
+ * (Tarefa 53): a linha inteira é clicável, cada grupo tem "marcar o grupo todo" e um contador, e
+ * marcar "gerir" marca "ver" e o trava enquanto "gerir" estiver marcado. O servidor valida de
+ * novo: chave fora do catálogo é recusada.
  */
 export default function PermissoesPicker({ catalogo, valor, onChange, disabled }: Props) {
   const grupos = useMemo(() => {
@@ -53,41 +55,67 @@ export default function PermissoesPicker({ catalogo, valor, onChange, disabled }
     onChange(expandirImplicadas(catalogo, Array.from(proximas)));
   };
 
-  const todas = valor.length === catalogo.length;
+  const alternarGrupo = (itens: PermissaoCatalogo[], marcar: boolean) => {
+    const proximas = new Set(valor);
+    itens.forEach((p) => (marcar ? proximas.add(p.chave) : proximas.delete(p.chave)));
+    // Ao desmarcar, o que ainda é implicado por outra permissão marcada volta pelo fecho.
+    onChange(expandirImplicadas(catalogo, Array.from(proximas)));
+  };
+
+  const todas = valor.length === catalogo.length && catalogo.length > 0;
 
   return (
     <div className="space-y-4">
-      <label className="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-white/90">
-        <input
-          type="checkbox"
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <CaixaDeSelecao
           checked={todas}
           disabled={disabled}
           onChange={() => onChange(todas ? [] : catalogo.map((p) => p.chave))}
+          rotulo="Todas as permissões"
+          descricao="O secretário faz tudo o que a academia pode fazer, menos gerir outros secretários."
+          className="sm:max-w-md"
         />
-        Todas as permissões
-      </label>
-      {grupos.map(([grupo, itens]) => (
-        <fieldset key={grupo} className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-          <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{grupo}</legend>
-          <div className="space-y-2">
-            {itens.map((p) => (
-              <label key={p.chave} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={marcadas.has(p.chave)}
-                  disabled={disabled || travadas.has(p.chave)}
-                  onChange={() => alternar(p.chave)}
-                />
-                <span>
-                  <span className="font-medium">{p.rotulo}</span>
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">{p.descricao}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+        <span className="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
+          {valor.length} de {catalogo.length} permissões
+        </span>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {grupos.map(([grupo, itens]) => {
+          const marcadasNoGrupo = itens.filter((p) => marcadas.has(p.chave)).length;
+          const completo = marcadasNoGrupo === itens.length;
+          return (
+            <fieldset key={grupo} className="rounded-xl border border-gray-200 p-3 dark:border-gray-800">
+              <legend className="sr-only">{grupo}</legend>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  {grupo} <span className="font-normal normal-case">({marcadasNoGrupo}/{itens.length})</span>
+                </h5>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => alternarGrupo(itens, !completo)}
+                  className="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-400"
+                >
+                  {completo ? "Limpar o grupo" : "Marcar o grupo"}
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {itens.map((p) => (
+                  <CaixaDeSelecao
+                    key={p.chave}
+                    compacta
+                    checked={marcadas.has(p.chave)}
+                    disabled={disabled || travadas.has(p.chave)}
+                    onChange={() => alternar(p.chave)}
+                    rotulo={p.rotulo}
+                    descricao={travadas.has(p.chave) ? `${p.descricao} (incluída por outra permissão marcada)` : p.descricao}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
     </div>
   );
 }

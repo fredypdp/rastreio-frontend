@@ -97,9 +97,20 @@ export interface VinculoProfessor {
   atribuido_em: string;
 }
 
+/** Disciplina do professor (Tarefa 150 do back-end): o que ele pode lecionar = matéria + ano acadêmico. O curso vem da matéria. */
+export interface DisciplinaProfessor {
+  id: string;
+  professor_id: string;
+  materia_id: string;
+  ano_academico: string;
+  atribuido_em: string;
+}
+
 export interface ProfessorComVinculos {
   professor: ContaPessoaResumo;
+  /** Turmas em que o professor leciona (o vínculo é feito na gestão de turma). */
   vinculos: VinculoProfessor[];
+  disciplinas: DisciplinaProfessor[];
 }
 
 export interface ListaProfessoresResponse {
@@ -107,13 +118,35 @@ export interface ListaProfessoresResponse {
   total: number;
 }
 
-export interface NovoVinculoProfessor {
-  codigo_turma: string;
+export interface NovaDisciplinaProfessor {
   materia_id: string;
+  ano_academico: string;
 }
 
 export interface CriarProfessorRequest extends DadosPessoaisNovaConta {
-  vinculos?: NovoVinculoProfessor[];
+  /** Obrigatório: ao menos uma. O vínculo com turmas NÃO se faz no cadastro (gestão de turma). */
+  disciplinas: NovaDisciplinaProfessor[];
+}
+
+/** GET /academia/turma/:codigo/professores */
+export interface ProfessorCandidatoDaTurma {
+  id: string;
+  codigo: string;
+  nome: string;
+}
+
+export interface MateriaDaTurmaComProfessor {
+  materia_id: string;
+  materia: string;
+  professor: { id: string; codigo: string; nome: string; vinculo_id: string } | null;
+  candidatos: ProfessorCandidatoDaTurma[];
+}
+
+export interface ProfessoresDaTurmaResponse {
+  data: {
+    turma: { codigo_turma: string; nivel: string; curso_id?: string | null; status: string };
+    materias: MateriaDaTurmaComProfessor[];
+  };
 }
 
 /** GET /professor/vinculos */

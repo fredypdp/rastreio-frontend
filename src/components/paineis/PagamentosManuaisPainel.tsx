@@ -10,7 +10,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
@@ -37,7 +37,7 @@ type Alvo = { tipo: "cobranca"; pedido: PedidoFPP } | { tipo: "atribuicao" };
 const SELECT = "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 /**
- * /configuracoes/pagamentos-manuais — pagamento manual de cobranças do Spuri
+ * /modulos/pagamentos-manuais — pagamento manual de cobranças do Spuri
  * (Parte 11). Só o FPP: marca como paga, fora do sistema, a cobrança de um
  * pedido (módulo ou excedente) ou atribui um módulo que a academia pagou por
  * fora. Os dois passos são sempre: preencher e pedir o código por e-mail;
@@ -198,7 +198,7 @@ export default function PagamentosManuaisPainel() {
         </section>
       )}
 
-      <Modal isOpen={!!alvo} onClose={fechar} className="max-w-[600px] p-6">
+      <Subtela isOpen={!!alvo} onClose={fechar} className="max-w-[600px] p-6">
         {alvo && (
           <div className="max-h-[80vh] space-y-4 overflow-y-auto">
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{alvo.tipo === "cobranca" ? "Marcar cobrança como paga" : "Atribuir módulo pago por fora"}</h3>
@@ -268,7 +268,7 @@ export default function PagamentosManuaisPainel() {
             )}
           </div>
         )}
-      </Modal>
+      </Subtela>
     </div>
   );
 }

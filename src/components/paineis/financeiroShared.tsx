@@ -1,4 +1,8 @@
 "use client";
+import BotaoVoltar from "@/components/common/BotaoVoltar";
+import { Subtela } from "@/components/ui/subtela";
+import AvisoRegrasEmRevisao from "@/components/paineis/AvisoRegrasEmRevisao";
+import { ACOES_DE_COBRANCA_ATIVAS, AVISO_REGRAS_EM_REVISAO } from "@/lib/regras-em-revisao";
 import { FacturaDaCobranca, ReciboDoPagamento } from "@/components/paineis/ReciboDoPagamento";
 import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
@@ -563,8 +567,8 @@ export function PromptDialog({
     }
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
+    <Subtela isOpen onClose={onClose}>
+      <div className="max-w-xl">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{title}</h3>
         {description && <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{description}</p>}
         <div className="mb-4">
@@ -572,7 +576,7 @@ export function PromptDialog({
           <Input value={valor} onChange={(e) => setValor(e.target.value)} placeholder={placeholder} disabled={loading} />
         </div>
         <div className="flex gap-3 justify-end">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Voltar</Button>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancelar</Button>
           <button
             onClick={handle}
             disabled={loading}
@@ -582,7 +586,7 @@ export function PromptDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Subtela>
   );
 }
 
@@ -708,8 +712,8 @@ export function PagamentoExternoDialog({ valor, onConfirm, onClose }: {
     }
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4 max-h-[90vh] overflow-y-auto">
+    <Subtela isOpen onClose={onClose}>
+      <div className="max-w-xl">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Marcar como pago fora da plataforma</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
           Confirme apenas se os {valor} já foram recebidos fora do sistema (ex.: numerário, depósito, transferência). O pagamento será registado como confirmado e seguirá o mesmo processo de um pagamento feito na plataforma.
@@ -722,7 +726,7 @@ export function PagamentoExternoDialog({ valor, onConfirm, onClose }: {
           <CamposPagamentoManual valor={campos} onChange={setCampos} disabled={loading} />
         </div>
         <div className="flex gap-3 justify-end">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Voltar</Button>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancelar</Button>
           <button
             onClick={handle}
             disabled={loading}
@@ -732,7 +736,7 @@ export function PagamentoExternoDialog({ valor, onConfirm, onClose }: {
           </button>
         </div>
       </div>
-    </div>
+    </Subtela>
   );
 }
 
@@ -797,7 +801,7 @@ export function SubtelaPanel({ title, icon, onVoltar, children }: { title: strin
   const handleVoltar = typeof onVoltar === "string" ? () => router.push(onVoltar) : onVoltar;
   return (
     <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
-      <Button variant="outline" size="sm" onClick={handleVoltar} startIcon={<Icon icon="mdi:arrow-left" width={16} />}>Voltar</Button>
+      <BotaoVoltar onClick={handleVoltar} />
       <div className="flex items-center gap-2">
         {icon && <Icon icon={icon} width={22} className="text-gray-800 dark:text-white/90" />}
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">{title}</h2>
@@ -881,6 +885,7 @@ export function CobrancasTable({ rows, onOpen, onCancelar }: {
 
   return (
     <div className="space-y-2">
+      {onCancelar && !ACOES_DE_COBRANCA_ATIVAS && <AvisoRegrasEmRevisao />}
       {erro && <p className="text-sm text-error-500 dark:text-error-400">{erro}</p>}
       <div className="overflow-x-auto">
         <Table className="w-full text-left">
@@ -928,14 +933,17 @@ export function CobrancasTable({ rows, onOpen, onCancelar }: {
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => onOpen(r)}>Ver detalhes</Button>
                     {onCancelar && cancelavel(r) && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={cancelandoId === r.id}
-                        onClick={() => { setErro(null); setCobrancaParaCancelar(r); }}
-                      >
-                        Cancelar
-                      </Button>
+                      // Tarefa 53: regras em revisão — sem clique enquanto ACOES_DE_COBRANCA_ATIVAS for false.
+                      <span title={ACOES_DE_COBRANCA_ATIVAS ? undefined : AVISO_REGRAS_EM_REVISAO}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!ACOES_DE_COBRANCA_ATIVAS || cancelandoId === r.id}
+                          onClick={() => { if (!ACOES_DE_COBRANCA_ATIVAS) return; setErro(null); setCobrancaParaCancelar(r); }}
+                        >
+                          Cancelar
+                        </Button>
+                      </span>
                     )}
                   </div>
                 </TableCell>

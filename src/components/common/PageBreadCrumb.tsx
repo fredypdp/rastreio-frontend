@@ -1,11 +1,19 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import React from "react";
+import { NOME_DO_MODULO, moduloDaRota } from "@/lib/modulos/rotas";
 
 interface BreadcrumbProps {
   pageTitle: string;
 }
 
 const PageBreadcrumb: React.FC<BreadcrumbProps> = ({ pageTitle }) => {
+  // Tarefa 53: a página de um módulo mostra o módulo no caminho ("Home > Gestão Académica > Estudantes"),
+  // para a navegação ser contextualizada.
+  const pathname = usePathname();
+  const modulo = pathname ? moduloDaRota(pathname) : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
       <h2
@@ -40,6 +48,14 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({ pageTitle }) => {
               </svg>
             </Link>
           </li>
+          {modulo && (
+            <li className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+              {NOME_DO_MODULO[modulo]}
+              <svg className="stroke-current" width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M6.0765 12.667L10.2432 8.50033L6.0765 4.33366" stroke="" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </li>
+          )}
           <li className="text-sm text-gray-800 dark:text-white/90">
             {pageTitle}
           </li>

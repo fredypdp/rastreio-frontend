@@ -11,7 +11,7 @@ import {
   EventContentArg,
 } from "@fullcalendar/core";
 import { useModal } from "@/hooks/useModal";
-import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 
 interface CalendarEvent extends EventInput {
   extendedProps: {
@@ -145,7 +145,7 @@ const Calendar: React.FC = () => {
           }}
         />
       </div>
-      <Modal
+      <Subtela
         isOpen={isOpen}
         onClose={closeModal}
         className="max-w-[700px] p-6 lg:p-10"
@@ -262,7 +262,7 @@ const Calendar: React.FC = () => {
             </button>
           </div>
         </div>
-      </Modal>
+      </Subtela>
     </div>
   );
 };

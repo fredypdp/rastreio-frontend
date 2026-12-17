@@ -1,5 +1,6 @@
 // src/components/faltas/FaltasAcademia.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useApi, academiaService, consultasService, tokenStorage } from "@/lib/api";
@@ -12,6 +13,7 @@ import Icon from "@/components/ui/Icon";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import Label from "@/components/form/Label";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import Input from "@/components/form/input/InputField";
@@ -310,7 +312,7 @@ function ModalCorrigirFalta({ falta, isOpen, onClose, onConfirm, onDesvincular }
 
   if (!isOpen || !falta) return null;
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[520px] p-5 lg:p-8">
+    <Subtela isOpen={isOpen} onClose={onClose} className="max-w-[520px] p-5 lg:p-8">
       <form onSubmit={handleSubmit} className="space-y-4">
         <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Corrigir Falta</h4>
         {error && <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">{error}</div>}
@@ -320,7 +322,7 @@ function ModalCorrigirFalta({ falta, isOpen, onClose, onConfirm, onDesvincular }
         <div><Label>Motivo da correção *</Label><Input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Explique o motivo" /></div>
         <div className="flex gap-3 justify-end"><Button variant="outline" onClick={onClose} disabled={loading}>Cancelar</Button><Button disabled={loading}>{loading ? "Corrigindo..." : "Corrigir"}</Button></div>
       </form>
-    </Modal>
+    </Subtela>
   );
 }
 
@@ -694,9 +696,7 @@ export default function FaltasAcademia() {
 
     if (detalheFaltas) return (
       <div className="space-y-5">
-        <button type="button" onClick={() => setDetalheFaltas(null)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-          <Icon icon="mdi:arrow-left" width={18} /> Voltar para a turma
-        </button>
+        <BotaoVoltar onClick={() => setDetalheFaltas(null)} destino="a turma" />
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
           <p className="text-sm text-gray-500 dark:text-gray-400">{subtitulo}</p>
           <h2 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Faltas de {detalheFaltas.nome ?? detalheFaltas.codigo.toUpperCase()}</h2>
@@ -804,15 +804,8 @@ export default function FaltasAcademia() {
   function renderLayer() {
     const crumbs = buildCrumbs();
 
-    const BotaoVoltar = canGoBack() ? (
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300 mb-4"
-      >
-        <Icon icon="mdi:arrow-left" width={18} />
-        Voltar
-      </button>
+    const botaoVoltarNav = canGoBack() ? (
+      <BotaoVoltar onClick={goBack} />
     ) : null;
 
     if (loadingTurmas || loadingEstud || carregandoFaltas || carregandoEstudantesTurma) return (
@@ -829,7 +822,7 @@ export default function FaltasAcademia() {
     // ── modo misto ────────────────────────────────────────────────────────────
     if (layer.mode === "misto" && layer.type === "choose") return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{anoLetivoSelecionado ? "Faltas" : "Anos Letivos"}</h2>
           <p className="text-sm text-gray-500 mt-1">{anoLetivoSelecionado ? "Selecione o nível de ensino" : "Selecione o ano letivo"}</p>
@@ -858,7 +851,7 @@ export default function FaltasAcademia() {
     // ── fundamental: anos letivos ────────────────────────────────────────────
     if (layer.mode === "fund" && layer.type === "anos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
           {anoLetivoSelecionado ? "Anos Académicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
@@ -906,7 +899,7 @@ export default function FaltasAcademia() {
       const ts = turmasPorNivel(layer.nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(layer.nivel)}</h2>
           {ts.length === 0 ? (
@@ -944,7 +937,7 @@ export default function FaltasAcademia() {
       const { nivel, turma } = layer;
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {turma.codigo_turma}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">{labelNivel(nivel)}</p>
@@ -962,7 +955,7 @@ export default function FaltasAcademia() {
       const { nivel, turma, periodo } = layer;
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           {renderFaltasLayer(nivel, turma, periodo)}
         </div>
@@ -972,7 +965,7 @@ export default function FaltasAcademia() {
     // ── superior: cursos ─────────────────────────────────────────────────────
     if (layer.mode === "sup" && layer.type === "cursos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{anoLetivoSelecionado ? "Cursos" : "Anos Letivos"}</h2>
         {!anoLetivoSelecionado ? (
@@ -1012,7 +1005,7 @@ export default function FaltasAcademia() {
       const anos      = anosDosCurso(curso);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
             {anoLetivoSelecionado ? "Anos Académicos" : curso.nome}
@@ -1058,7 +1051,7 @@ export default function FaltasAcademia() {
       const ts               = turmasPorCurso(curso.id, nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(nivel)}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">{curso.nome}</p>
@@ -1098,7 +1091,7 @@ export default function FaltasAcademia() {
       const periodos = curso.periodos?.length ? curso.periodos.map((v: string) => ({ value: v, label: PERIODOS_LABEL[v] ?? v })) : (curso.type === "superior" ? PERIODOS_SUPERIOR : PERIODOS_ESCOLA);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {turma.codigo_turma}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">{labelNivel(nivel)} · {curso.nome}</p>
@@ -1116,7 +1109,7 @@ export default function FaltasAcademia() {
       const { curso, nivel, turma, periodo } = layer as any;
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           {renderFaltasLayer(nivel, turma, periodo, curso.nome, curso)}
         </div>

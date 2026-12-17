@@ -1,5 +1,6 @@
 // src/app/(painel)/academias/PageContent.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { formatApiError } from '@/lib/api/client';
 import { useUserCookie } from "@/hooks/useUserCookie";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import Label from "@/components/form/Label";
 import { useModal } from "@/hooks/useModal";
 import { Provincias, AcademiaDetalhada, ConsultarAcademiasResponse, formatAnoAcademico } from '@/types/api';
@@ -181,7 +183,7 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
   };
 
   return <div className="space-y-5">
-    <Button variant="outline" size="sm" onClick={onVoltar} startIcon={<Icon icon="mdi:arrow-left" width={16} />}>Voltar para academias</Button>
+    <BotaoVoltar onClick={onVoltar} destino="academias" />
     <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Credenciais de acesso</h3>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
@@ -1505,7 +1507,7 @@ export default function Academias() {
         )}
 
         {/* Modal Desativar individual */}
-        <Modal isOpen={isDeletarOpen} onClose={closeDeletarModal} className="max-w-[520px] p-5 lg:p-10">
+        <Subtela isOpen={isDeletarOpen} onClose={closeDeletarModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDeletar}>
             <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Deletar academia</h4>
             {academiaParaDeletar && (
@@ -1547,10 +1549,10 @@ export default function Academias() {
               </Button>
             </div>
           </form>
-        </Modal>
+        </Subtela>
 
         {/* Modal Desativar individual */}
-        <Modal isOpen={isDesativarOpen} onClose={closeDesativarModal} className="max-w-[520px] p-5 lg:p-10">
+        <Subtela isOpen={isDesativarOpen} onClose={closeDesativarModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDesativar}>
             <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Desativar academia</h4>
             {academiaParaDesativar && (
@@ -1589,10 +1591,10 @@ export default function Academias() {
               </Button>
             </div>
           </form>
-        </Modal>
+        </Subtela>
 
         {/* Modal Desativar em Lote */}
-        <Modal isOpen={isDesativarLoteOpen} onClose={closeDesativarLoteModal} className="max-w-[520px] p-5 lg:p-10">
+        <Subtela isOpen={isDesativarLoteOpen} onClose={closeDesativarLoteModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDesativarLote}>
             <h4 className="mb-4 text-lg font-medium text-gray-800 dark:text-white/90">
               Desativar academias selecionadas
@@ -1639,7 +1641,7 @@ export default function Academias() {
               </Button>
             </div>
           </form>
-        </Modal>
+        </Subtela>
 
         {/* Modal Resultado Lote */}
         <ModalResultadoLote

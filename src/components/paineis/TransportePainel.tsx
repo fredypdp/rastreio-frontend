@@ -9,7 +9,7 @@ import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Checkbox from "@/components/form/input/Checkbox";
 import Input from "@/components/form/input/InputField";
-import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import { PageDescription, PageHeading, Section, SectionDescription, SectionTitle } from "@/components/ui/typography/Typography";
 import { LoadingState, ValorKzInput } from "@/components/paineis/financeiroShared";
 import { MetodosPagamentoCheckboxes, useMetodosDoProvedor } from "@/components/paineis/financeiroNivelShared";
@@ -229,7 +229,7 @@ export default function TransportePainel() {
         </div>
       </Section>
 
-      <Modal isOpen={!!rota} onClose={() => setRota(null)} className="max-w-xl p-6">
+      <Subtela isOpen={!!rota} onClose={() => setRota(null)} className="max-w-xl p-6">
         {rota && (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">{rota.id ? "Editar rota" : "Nova rota"}</h2>
@@ -263,7 +263,7 @@ export default function TransportePainel() {
             </div>
           </div>
         )}
-      </Modal>
+      </Subtela>
     </div>
   );
 }

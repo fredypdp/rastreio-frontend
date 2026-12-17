@@ -1,5 +1,6 @@
 // src/components/avaliacoes/AvaliacoesFinaisEstudante.tsx
 "use client";
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import { useApi, estudanteService, tokenStorage } from "@/lib/api";
 import type { MeuPerfilResponse, AvaliacaoFinal } from "@/types/api";
@@ -265,14 +266,7 @@ export default function AvaliacoesFinaisEstudante() {
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Avaliações Finais</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Ano letivo {anoSel.replace("_", "/")} · secções por nível de ensino</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setAnoSel("")}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-          >
-            <Icon icon="mdi:arrow-left" width={16} />
-            Alterar ano letivo
-          </button>
+          <BotaoVoltar onClick={() => setAnoSel("")} destino="a escolha do ano letivo" />
         </div>
 
         {ciclosPresentes.length === 0 ? (

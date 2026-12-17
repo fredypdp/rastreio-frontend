@@ -34,6 +34,11 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
     allowedTypes: 'public',
   },
   {
+    // Tarefa 53: cadastro independente de academia (endereço enviado direto aos clientes; sem link na plataforma).
+    path: '/cadastro-academia',
+    allowedTypes: 'public',
+  },
+  {
     // Link do e-mail de recuperação: /recuperar-senha/<token>. Pública e, ao
     // contrário de /login, não redireciona quem já está autenticado.
     path: '/recuperar-senha/[token]',
@@ -121,6 +126,19 @@ export const ROUTE_PERMISSIONS: RouteConfig[] = [
   {
     path: '/configuracoes/seguranca',
     allowedTypes: ['admin', 'academia', 'estudante'],
+    redirectIfUnauthorized: '/',
+  },
+  {
+    // Tarefa 53: solicitações de cadastro de academia — administradores (a decisão exige o FPP, o servidor confere).
+    path: '/academias/solicitacoes-cadastro',
+    allowedTypes: ['admin'],
+    redirectIfUnauthorized: '/',
+  },
+  {
+    // Tarefa 53: gerenciamento dos módulos (preços e pagamentos manuais) no escopo /modulos. A rota é de
+    // admin; as ações exigem o FPP (o servidor decide). As páginas antigas em /configuracoes só redirecionam.
+    path: '/modulos',
+    allowedTypes: ['admin'],
     redirectIfUnauthorized: '/',
   },
   {

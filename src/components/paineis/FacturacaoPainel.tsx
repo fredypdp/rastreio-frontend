@@ -19,7 +19,7 @@ import UnauthorizedAccess from "@/components/guards/UnauthorizedAccess";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -354,7 +354,7 @@ function NotaCreditoModal({ documento, servico, onClose, onFeito }: { documento:
   }
 
   return (
-    <Modal isOpen onClose={onClose} className="max-w-lg p-6">
+    <Subtela isOpen onClose={onClose} className="max-w-lg p-6">
       <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Nota de crédito</h3>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         Sobre {NOME_TIPO[documento.tipo]} {documento.numero} ({money(documento.valor)}). Ainda se pode creditar {money(restante)}. Um documento emitido nunca se edita: corrige-se com uma nota de crédito.
@@ -381,7 +381,7 @@ function NotaCreditoModal({ documento, servico, onClose, onFeito }: { documento:
           <Button acao onClick={enviar} disabled={enviando}>{enviando ? "Emitindo..." : "Emitir nota de crédito"}</Button>
         </div>
       </div>
-    </Modal>
+    </Subtela>
   );
 }
 

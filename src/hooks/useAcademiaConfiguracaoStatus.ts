@@ -66,7 +66,7 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
       "Anexe o PDF que explica como a instituição faz a avaliação final (provas parcelares, exame final, recurso e o funcionamento das cadeiras).",
       "/avaliacoes/avaliacoes-finais",
       Boolean(s?.["guia-avaliacao-final"]?.completed),
-      versao > 0 ? `Guia enviado (versão ${versao}).` : "Nenhum guia enviado. O documento é só para leitura e não altera o cálculo das notas.",
+      versao > 0 ? "Guia enviado." : "Nenhum guia enviado. O documento é só para leitura e não altera o cálculo das notas.",
     ));
   }
   if (needsCourses) steps.push(base("cursos", "Criar cursos", "Cadastre os cursos da sua instituição", "/gerenciamento/cursos", cursosTotalAtivos > 0, `${cursosTotalAtivos} curso(s) ativo(s).`));

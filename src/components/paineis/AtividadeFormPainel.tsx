@@ -190,7 +190,7 @@ export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: str
 
         <div className="flex gap-2">
           <Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar atividade"}</Button>
-          <Button variant="outline" onClick={() => router.push("/servicos-extras/atividades")}>Voltar</Button>
+          <Button variant="outline" onClick={() => router.push("/servicos-extras/atividades")}>Cancelar</Button>
         </div>
 
         {atividade && atividade.coletiva && (

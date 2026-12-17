@@ -129,17 +129,15 @@ export type CadastroAcademiaPublicaRequest = (CriarEscolaRequest | CriarUniversi
   senha: string;
 };
 
+/**
+ * Resposta de POST /academia/cadastro (Tarefa 150 do back-end): o pedido NÃO cria a conta na hora.
+ * Fica como solicitação pendente; um administrador FPP a aprova ou reprova.
+ */
 export interface CadastroAcademiaPublicaResponse {
   message: string;
-  codigo_academia: string;
   data: {
     id: string;
-    nome: string;
-    nif: string;
-    type: AcademiaType;
-    provincia: string;
-    codigo_academia: string;
-    status: string;
+    status: 'pendente';
   };
 }
 

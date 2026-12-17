@@ -4,6 +4,8 @@ import { useUserType } from "@/hooks/useRoutePermission";
 import UnauthorizedAccess from "@/components/guards/UnauthorizedAccess";
 import { LoadingState, SubtelasMenu } from "@/components/paineis/financeiroShared";
 import { ManualDeFuncionamento } from "@/components/paineis/financeiroNivelShared";
+import AvisoRegrasEmRevisao from "@/components/paineis/AvisoRegrasEmRevisao";
+import { ACOES_DE_COBRANCA_ATIVAS } from "@/lib/regras-em-revisao";
 
 /**
  * /financas/gestao-cobrancas (Tarefa 11). Antes tinha um único card ("Anular
@@ -22,6 +24,7 @@ export default function GestaoCobrancasPainel() {
 
   return (
     <div className="space-y-6">
+      {!ACOES_DE_COBRANCA_ATIVAS && <AvisoRegrasEmRevisao />}
       <ManualDeFuncionamento>
         <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
           <li>Aqui você atua sobre <b>cobranças pontuais</b> de um estudante específico — diferente das configurações de valor em Finanças &gt; Configurações, que valem para todos.</li>
@@ -32,9 +35,9 @@ export default function GestaoCobrancasPainel() {
       </ManualDeFuncionamento>
       <SubtelasMenu
         opcoes={[
-          { id: "anular-mensalidade", icon: "mdi:close-circle-outline", label: "Anular obrigação", descricao: "Anular uma mensalidade pontual de um estudante específico.", href: "/financas/gestao-cobrancas/anular-mensalidade" },
-          { id: "reativar-mensalidade", icon: "mdi:reload", label: "Reativar obrigação", descricao: "Reativar uma obrigação de mensalidade anulada anteriormente.", href: "/financas/gestao-cobrancas/reativar-mensalidade" },
-          { id: "cancelar-cobranca", icon: "mdi:receipt-text-remove-outline", label: "Cancelar cobrança", descricao: "Cancelar uma cobrança já gerada de um estudante específico.", href: "/financas/gestao-cobrancas/cancelar-cobranca" },
+          { id: "anular-mensalidade", icon: "mdi:close-circle-outline", label: "Anular obrigação", descricao: "Anular uma mensalidade pontual de um estudante específico.", href: "/financas/gestao-cobrancas/anular-mensalidade", disabled: !ACOES_DE_COBRANCA_ATIVAS },
+          { id: "reativar-mensalidade", icon: "mdi:reload", label: "Reativar obrigação", descricao: "Reativar uma obrigação de mensalidade anulada anteriormente.", href: "/financas/gestao-cobrancas/reativar-mensalidade", disabled: !ACOES_DE_COBRANCA_ATIVAS },
+          { id: "cancelar-cobranca", icon: "mdi:receipt-text-remove-outline", label: "Cancelar cobrança", descricao: "Cancelar uma cobrança já gerada de um estudante específico.", href: "/financas/gestao-cobrancas/cancelar-cobranca", disabled: !ACOES_DE_COBRANCA_ATIVAS },
         ]}
       />
     </div>

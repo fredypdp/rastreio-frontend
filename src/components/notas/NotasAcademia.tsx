@@ -1,5 +1,6 @@
 // src/components/notas/NotasAcademia.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useApi, academiaService, consultasService, tokenStorage } from "@/lib/api";
@@ -12,6 +13,7 @@ import Icon from "@/components/ui/Icon";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import { useModal } from "@/hooks/useModal";
@@ -474,7 +476,7 @@ function ModalGestao({
   if (!isOpen) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[560px] p-5 lg:p-8">
+    <Subtela isOpen={isOpen} onClose={onClose} className="max-w-[560px] p-5 lg:p-8">
       {error && (
         <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
           {error}
@@ -508,7 +510,7 @@ function ModalGestao({
           <button type="submit" className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium bg-brand-500 text-white hover:bg-brand-600 transition-colors">Criar</button>
         </div>
       </form>
-    </Modal>
+    </Subtela>
   );
 }
 
@@ -546,7 +548,7 @@ function ModalCorrigirNota({ nota, isOpen, onClose, onConfirm }: { nota: Nota | 
 
   if (!isOpen || !nota) return null;
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[520px] p-5 lg:p-8">
+    <Subtela isOpen={isOpen} onClose={onClose} className="max-w-[520px] p-5 lg:p-8">
       <form onSubmit={handleSubmit} className="space-y-4">
         <h4 className="font-semibold text-gray-900 dark:text-white">Corrigir Nota</h4>
         {error && <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">{error}</div>}
@@ -555,7 +557,7 @@ function ModalCorrigirNota({ nota, isOpen, onClose, onConfirm }: { nota: Nota | 
         <div><Label>Motivo da correção *</Label><Input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Explique o motivo" /></div>
         <div className="flex gap-2 justify-end"><Button variant="outline" onClick={onClose} disabled={loading}>Cancelar</Button><Button disabled={loading}>{loading ? "Corrigindo..." : "Corrigir"}</Button></div>
       </form>
-    </Modal>
+    </Subtela>
   );
 }
 
@@ -1062,15 +1064,8 @@ export default function NotasAcademia() {
   function renderLayer() {
     const crumbs = buildCrumbs();
 
-    const BotaoVoltar = canGoBack() ? (
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300 mb-4"
-      >
-        <Icon icon="mdi:arrow-left" width={18} />
-        Voltar
-      </button>
+    const botaoVoltarNav = canGoBack() ? (
+      <BotaoVoltar onClick={goBack} />
     ) : null;
 
     if (loadingTurmas || loadingEstud || carregandoNotas || carregandoEstudantesTurma) return (
@@ -1087,7 +1082,7 @@ export default function NotasAcademia() {
     // ── modo misto: escolha de nível ──────────────────────────────────────────
     if (layer.mode === "misto" && layer.type === "choose") return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{anoLetivoSelecionado ? "Notas" : "Anos Letivos"}</h2>
           <p className="text-sm text-gray-500 mt-1">{anoLetivoSelecionado ? "Selecione o nível de ensino" : "Selecione o ano letivo"}</p>
@@ -1116,7 +1111,7 @@ export default function NotasAcademia() {
     // ── fundamental: anos ────────────────────────────────────────────────────
     if (layer.mode === "fund" && layer.type === "anos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
           {anoLetivoSelecionado ? "Anos Académicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
@@ -1168,7 +1163,7 @@ export default function NotasAcademia() {
       const ts = turmasPorNivel(layer.nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(layer.nivel)}</h2>
           {ts.length === 0 ? (
@@ -1201,7 +1196,7 @@ export default function NotasAcademia() {
       const { nivel, turma } = layer;
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {turma.codigo_turma}</h2>
           <p className="text-sm text-gray-500">{labelNivel(nivel)}</p>
@@ -1228,7 +1223,7 @@ export default function NotasAcademia() {
       const { nivel, turma, periodo } = layer;
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           {renderNotasLayer(nivel, turma, periodo, false)}
         </div>
@@ -1238,7 +1233,7 @@ export default function NotasAcademia() {
     // ── superior: cursos ─────────────────────────────────────────────────────
     if (layer.mode === "sup" && layer.type === "cursos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{anoLetivoSelecionado ? "Cursos" : "Anos Letivos"}</h2>
         {!anoLetivoSelecionado ? (
@@ -1280,7 +1275,7 @@ export default function NotasAcademia() {
       const anos      = anosDosCurso(curso);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
             {anoLetivoSelecionado ? "Anos Académicos" : curso.nome}
@@ -1330,7 +1325,7 @@ export default function NotasAcademia() {
       const ts               = turmasPorCurso(curso.id).filter(t => t.nivel === nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(nivel)}</h2>
           {ts.length === 0 ? (
@@ -1366,7 +1361,7 @@ export default function NotasAcademia() {
         : (curso.type === "superior" ? PERIODOS_SUPERIOR : PERIODOS_ESCOLA);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Turma {turma.codigo_turma}</h2>
           <p className="text-sm text-gray-500">{labelNivel(nivel)} · {curso.nome}</p>
@@ -1393,7 +1388,7 @@ export default function NotasAcademia() {
       const { curso, nivel, turma, periodo } = layer as { mode: "sup"; type: "notas"; curso: Curso; nivel: string; turma: Turma; periodo: string };
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           {renderNotasLayer(nivel, turma, periodo, curso.type === "superior", curso.nome)}
         </div>

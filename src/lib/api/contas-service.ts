@@ -19,7 +19,8 @@ import type {
   MeuVinculoProfessor,
   MinhaTurmaProfessor,
   NotaConsultaProfessor,
-  NovoVinculoProfessor,
+  NovaDisciplinaProfessor,
+  ProfessoresDaTurmaResponse,
   PermissaoCatalogo,
   ProfessorComVinculos,
   RelacaoEncarregado,
@@ -81,15 +82,28 @@ export const professorService = {
   eliminar: (professorId: string, motivo?: string, token?: string) =>
     api.delete<{ message: string }, { motivo?: string }>(`/academia/professores/${id(professorId)}`, motivo ? { motivo } : undefined, opcoes(token)),
 
-  atribuirVinculo: (professorId: string, data: NovoVinculoProfessor, token?: string) =>
-    api.post<{ message: string; data: VinculoProfessor }, NovoVinculoProfessor>(`/academia/professores/${id(professorId)}/vinculos`, data, opcoes(token)),
+  /** POST /academia/professores/:id/disciplinas — habilita o professor a lecionar a matéria naquele ano acadêmico. */
+  atribuirDisciplina: (professorId: string, data: NovaDisciplinaProfessor, token?: string) =>
+    api.post<{ message: string; data: { id: string; professor_id: string; materia_id: string; ano_academico: string } }, NovaDisciplinaProfessor>(
+      `/academia/professores/${id(professorId)}/disciplinas`, data, opcoes(token)),
+
+  /** DELETE /academia/professores/:id/disciplinas/:disciplina_id — 409 enquanto ele ainda leciona a matéria naquele ano. */
+  removerDisciplina: (professorId: string, disciplinaId: string, token?: string) =>
+    api.delete<{ message: string }>(`/academia/professores/${id(professorId)}/disciplinas/${id(disciplinaId)}`, opcoes(token)),
 
   removerVinculo: (professorId: string, vinculoId: string, token?: string) =>
     api.delete<{ message: string }>(`/academia/professores/${id(professorId)}/vinculos/${id(vinculoId)}`, opcoes(token)),
+};
 
-  /** PUT /academia/vinculos-professor/:vinculo_id/reatribuir — passa o par turma+matéria a outro professor ativo. */
-  reatribuirVinculo: (vinculoId: string, professorId: string, token?: string) =>
-    api.put<{ message: string }, { professor_id: string }>(`/academia/vinculos-professor/${id(vinculoId)}/reatribuir`, { professor_id: professorId }, opcoes(token)),
+/** Professores da turma (gestão de turma, Tarefa 150 do back-end): quem leciona cada matéria da turma. */
+export const turmaProfessoresService = {
+  listar: (codigoTurma: string, token?: string) =>
+    api.get<ProfessoresDaTurmaResponse>(`/academia/turma/${id(codigoTurma)}/professores`, opcoes(token)),
+
+  /** `professorId` nulo tira o professor da matéria nesta turma. */
+  definir: (codigoTurma: string, materiaId: string, professorId: string | null, token?: string) =>
+    api.put<{ message: string }, { professor_id: string | null }>(
+      `/academia/turma/${id(codigoTurma)}/professores/${id(materiaId)}`, { professor_id: professorId }, opcoes(token)),
 };
 
 /** Área do professor: só consulta, já filtrada pelos vínculos ativos. */

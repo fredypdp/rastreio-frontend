@@ -1,4 +1,5 @@
 "use client";
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useEffect, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -164,9 +165,7 @@ export default function PageContent() {
       <div>
         <PageBreadcrumb pageTitle="Configurações de matrícula" />
         <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-          <Button className="mb-5" variant="outline" size="sm" onClick={voltarParaLista} disabled={saving} startIcon={<Icon icon="mdi:arrow-left" width={16} />}>
-            Voltar
-          </Button>
+          <BotaoVoltar onClick={voltarParaLista} disabled={saving} />
           <PageHeading>{editing ? "Editar documento" : "Novo documento"}</PageHeading>
           <PageDescription>Configure o documento adicional exigido — ou apenas oferecido — no cadastro e na matrícula.</PageDescription>
           {erro && <Alert variant="error" title="Configurações de matrícula" message={erro} />}
@@ -242,7 +241,7 @@ export default function PageContent() {
           </div>
 
           <div className="mt-6 flex justify-start gap-3">
-            <Button variant="outline" onClick={voltarParaLista} disabled={saving}>Voltar</Button>
+            <Button variant="outline" onClick={voltarParaLista} disabled={saving}>Cancelar</Button>
             <Button onClick={salvar} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
           </div>
         </div>

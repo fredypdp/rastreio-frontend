@@ -1,4 +1,6 @@
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
+import ProfessoresDaTurma from "@/components/contas/ProfessoresDaTurma";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useApi, academiaService, consultasService, tokenStorage } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
@@ -780,10 +782,7 @@ export default function TurmasPainel() {
     <div className="space-y-5">
       {estudantesSemTurmaEmFoco ? (
         <div className="space-y-4">
-          <button onClick={() => setEstudantesSemTurmaEmFoco(null)} className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-brand-500 transition-colors">
-            <Icon icon="mdi:arrow-left" width={18} />
-            Voltar para {estudantesSemTurmaEmFoco.grupo ? "grupos" : "turmas"}
-          </button>
+          <BotaoVoltar onClick={() => setEstudantesSemTurmaEmFoco(null)} destino={estudantesSemTurmaEmFoco.grupo ? "grupos" : "turmas"} />
           <div>
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{estudantesSemTurmaEmFoco.titulo}</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">{estudantesSemTurmaEmFoco.subtitulo}</p>
@@ -792,10 +791,7 @@ export default function TurmasPainel() {
         </div>
       ) : turmaEmFoco ? (
         <div className="space-y-4">
-          <button onClick={() => setTurmaEmFoco(null)} className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-brand-500 transition-colors">
-            <Icon icon="mdi:arrow-left" width={18} />
-            Voltar para {ehGrupo(turmaEmFoco.nivel) ? "grupos" : "turmas"}
-          </button>
+          <BotaoVoltar onClick={() => setTurmaEmFoco(null)} destino={ehGrupo(turmaEmFoco.nivel) ? "grupos" : "turmas"} />
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
@@ -815,6 +811,10 @@ export default function TurmasPainel() {
               )
             )}
           </div>
+
+          {!ehGrupo(turmaEmFoco.nivel) && turmaEmFoco.status !== "deletado" && (
+            <ProfessoresDaTurma codigoTurma={turmaEmFoco.codigo_turma} ativa={turmaEmFoco.status === "ativo"} />
+          )}
 
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
             <table className="w-full text-sm min-w-[800px]">

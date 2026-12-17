@@ -7,6 +7,7 @@ import Alert from '@/components/ui/alert/Alert';
 import Badge from '@/components/ui/badge/Badge';
 import Button from '@/components/ui/button/Button';
 import { Modal } from '@/components/ui/modal';
+import { Subtela } from '@/components/ui/subtela';
 import InputField from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
 import AvisoCredenciaisConta from '@/components/contas/AvisoCredenciaisConta';
@@ -223,7 +224,7 @@ export default function SecretariosPageContent() {
         )}
       </div>
 
-      <Modal isOpen={modalAberto} onClose={() => setModalAberto(false)} className="max-w-[760px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
+      <Subtela isOpen={modalAberto} onClose={() => setModalAberto(false)} className="max-w-[760px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
         <form onSubmit={salvar} className="space-y-4">
           <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">{editando ? 'Editar secretário' : 'Novo secretário'}</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -263,7 +264,7 @@ export default function SecretariosPageContent() {
             <Button size="sm" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </form>
-      </Modal>
+      </Subtela>
 
       <Modal isOpen={aEliminar !== null} onClose={() => setAEliminar(null)} className="max-w-[480px] p-6 lg:p-8">
         <div className="space-y-4">

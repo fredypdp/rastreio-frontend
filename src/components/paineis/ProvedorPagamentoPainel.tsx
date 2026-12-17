@@ -1,5 +1,6 @@
 "use client";
 
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ApiError, consultasService, financeiroService, useApi } from "@/lib/api";
@@ -386,9 +387,7 @@ export default function ProvedorPagamentoPainel() {
           onClose={() => setProvedorParaAtivar(null)}
         />
       )}
-      <Link href="/financas/configuracoes" className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300">
-        <Icon icon="mdi:arrow-left" width={16} /> Voltar
-      </Link>
+      <BotaoVoltar href="/financas/configuracoes" />
       <ManualDeFuncionamento>
         <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
           <li>Cada contexto (cada academia, e o Spuri) usa <b>um único provedor de pagamento</b> de cada vez — não há provedor padrão nem reserva. As <b>cobranças novas</b> são sempre geradas pelo provedor definido.</li>
@@ -549,7 +548,7 @@ export default function ProvedorPagamentoPainel() {
 
       {formOpen && (
         <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
-          <Button variant="outline" size="sm" onClick={closeForm} disabled={saving} startIcon={<Icon icon="mdi:arrow-left" width={16} />}>Voltar</Button>
+          <BotaoVoltar onClick={closeForm} disabled={saving} />
           <div>
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{editing ? "Atualizar credencial" : "Configurar credenciais"}</h3>
             {formErrors.contexto && <p className="mt-1 text-xs text-error-500 dark:text-error-400">{formErrors.contexto}</p>}

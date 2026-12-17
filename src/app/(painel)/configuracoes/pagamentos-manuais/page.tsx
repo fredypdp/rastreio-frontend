@@ -1,5 +1,6 @@
-import PagamentosManuaisPainel from "@/components/paineis/PagamentosManuaisPainel";
+import { redirect } from "next/navigation";
 
+// Tarefa 53: ver /configuracoes/modulos-precos.
 export default function Page() {
-  return <PagamentosManuaisPainel />;
+  redirect("/modulos/pagamentos-manuais");
 }

@@ -6,7 +6,7 @@ import PageBreadcrumb from '@/components/common/PageBreadCrumb';
 import Alert from '@/components/ui/alert/Alert';
 import Badge from '@/components/ui/badge/Badge';
 import Button from '@/components/ui/button/Button';
-import { Modal } from '@/components/ui/modal';
+import { Subtela } from '@/components/ui/subtela';
 import InputField from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
 import { encarregadoService } from '@/lib/api';
@@ -130,7 +130,7 @@ export default function EncarregadoPageContent() {
         )}
       </div>
 
-      <Modal isOpen={editando !== null} onClose={() => setEditando(null)} className="max-w-[480px] p-6 lg:p-8">
+      <Subtela isOpen={editando !== null} onClose={() => setEditando(null)} className="max-w-[480px] p-6 lg:p-8">
         <div className="space-y-4">
           <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Relação com {editando?.nome}</h4>
           <div>
@@ -152,7 +152,7 @@ export default function EncarregadoPageContent() {
             <Button size="sm" onClick={salvarRelacao} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </div>
-      </Modal>
+      </Subtela>
     </div>
   );
 }

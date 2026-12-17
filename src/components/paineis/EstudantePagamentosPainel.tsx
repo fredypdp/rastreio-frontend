@@ -438,7 +438,7 @@ export default function EstudantePagamentosPainel() {
             {metodoCheckout === "GPO_QR" && <Qr value={resultado.qrCodeArr} />}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => { void recarregarPendentes(); void recarregarHistorico(); }}>Verificar status</Button>
-              <Button size="sm" variant="outline" onClick={fecharCheckout}>Voltar</Button>
+              <Button size="sm" variant="outline" onClick={fecharCheckout}>Fechar</Button>
             </div>
           </div>
         ) : (

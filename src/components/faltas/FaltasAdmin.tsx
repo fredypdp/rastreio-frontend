@@ -1,5 +1,6 @@
 // src/components/faltas/FaltasAdmin.tsx
 "use client"
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import { useApi, consultasService, academiaService, tokenStorage } from "@/lib/api";
 import { listarTodasAcademias, listarTodosEstudantes } from "@/lib/api/pagination";
@@ -589,9 +590,7 @@ export default function FaltasAdmin() {
 
     if (detalheFaltas) return (
       <div className="space-y-5">
-        <button type="button" onClick={() => setDetalheFaltas(null)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-          <Icon icon="mdi:arrow-left" width={18} /> Voltar para a turma
-        </button>
+        <BotaoVoltar onClick={() => setDetalheFaltas(null)} destino="a turma" />
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
           <p className="text-sm text-gray-500 dark:text-gray-400">{subtitulo}</p>
           <h2 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Faltas de {detalheFaltas.nome ?? detalheFaltas.codigo.toUpperCase()}</h2>
@@ -690,19 +689,13 @@ export default function FaltasAdmin() {
 
   function renderAcadLayer() {
     const crumbs = buildCrumbs();
-    const BotaoVoltar = canGoBack() ? (
-      <button
-        type="button"
-        onClick={goBack}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300 mb-4"
-      >
-        <Icon icon="mdi:arrow-left" width={18} /> Voltar
-      </button>
+    const botaoVoltarNav = canGoBack() ? (
+      <BotaoVoltar onClick={goBack} />
     ) : null;
 
     if (loadingEstud || carregandoFaltas || carregandoEstudantesTurma) return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <LoadingSpinner message={carregandoFaltas ? "Carregando faltas..." : "Carregando estudantes..."} />
       </div>
@@ -713,7 +706,7 @@ export default function FaltasAdmin() {
     // misto
     if (al.mode === "misto" && al.type === "choose") return (
       <div className="space-y-6">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Faltas</h2>
@@ -729,7 +722,7 @@ export default function FaltasAdmin() {
     // fundamental: anos letivos
     if (al.mode === "fund" && al.type === "anos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
           {anoLetivoSelecionado ? "Anos Académicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
@@ -776,7 +769,7 @@ export default function FaltasAdmin() {
       const ts = turmasPorNivel(al.nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(al.nivel)}</h2>
           {loadingTurmas ? <LoadingSpinner message="Carregando turmas..." /> :
@@ -802,7 +795,7 @@ export default function FaltasAdmin() {
     // fundamental: faltas
     if (al.mode === "fund" && al.type === "faltas") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         {renderFaltasLayer(al.nivel, al.turma)}
       </div>
@@ -811,7 +804,7 @@ export default function FaltasAdmin() {
     // superior: cursos
     if (al.mode === "sup" && al.type === "cursos") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Cursos</h2>
         {loadingCursos ? <LoadingSpinner message="Carregando cursos..." /> :
@@ -839,7 +832,7 @@ export default function FaltasAdmin() {
       const anos      = anosDosCurso(curso);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
             {anoLetivoSelecionado ? "Anos Académicos" : curso.nome}
@@ -881,7 +874,7 @@ export default function FaltasAdmin() {
       const ts = turmasPorCurso(curso.id).filter(t => t.nivel === nivel);
       return (
         <div className="space-y-4">
-          {BotaoVoltar}
+          {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{labelNivel(nivel)}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400">{curso.nome}</p>
@@ -908,7 +901,7 @@ export default function FaltasAdmin() {
     // superior: faltas
     if (al.mode === "sup" && al.type === "faltas") return (
       <div className="space-y-4">
-        {BotaoVoltar}
+        {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         {renderFaltasLayer(al.nivel, al.turma, al.curso.nome, al.curso)}
       </div>
@@ -957,13 +950,7 @@ export default function FaltasAdmin() {
     return (
       <div className="space-y-6">
         {alert && <Alert variant={alert.variant} title={alert.variant === "success" ? "Sucesso" : "Erro"} message={alert.message} />}
-        <button
-          type="button"
-          onClick={() => setNavLayer({ type: "provincias" })}
-          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300"
-        >
-          <Icon icon="mdi:arrow-left" width={18} /> Voltar
-        </button>
+        <BotaoVoltar onClick={() => setNavLayer({ type: "provincias" })} />
         <Breadcrumb crumbs={buildCrumbs()} />
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">

@@ -1,5 +1,6 @@
 "use client";
 
+import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState } from "react";
 import Link from "next/link";
 import Alert from "@/components/ui/alert/Alert";
@@ -28,9 +29,7 @@ export default function MensalidadeListaPainel() {
   return (
     <FinanceiroAcessoGuard ctx={ctx}>
       <div className="space-y-6">
-        <Link href="/financas/configuracoes" className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300">
-          <Icon icon="mdi:arrow-left" width={16} /> Voltar
-        </Link>
+        <BotaoVoltar href="/financas/configuracoes" />
         <ManualDeFuncionamento>
           <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
             <li>Cada configuração enviada cria uma <b>nova versão vigente a partir de agora</b> — não edita nem apaga versões passadas. Meses já vencidos continuam usando o valor que estava vigente na época em que venceram.</li>

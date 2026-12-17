@@ -5,10 +5,9 @@
 // para poder ser reutilizado:
 //   1. O fluxo administrativo (admin autenticado, role fpp), que chama
 //      adminService.registrarAcademia (o uso atual).
-//   2. O cadastro público (sem autenticação, academiaPublicaService.cadastrar):
-//      DESABILITADO no front-end (Tarefa 50). A página foi removida e o processo
-//      de adesão passa pelo pedido de demonstração por e-mail. A prop
-//      `showSenhaField` e o serviço ficam para o caso de o cadastro público voltar.
+//   2. O cadastro independente (sem autenticação, academiaPublicaService.cadastrar), com
+//      `showSenhaField`: quem pede define a própria senha. Não aparece em nenhum menu nem na
+//      landing: o endereço (/cadastro-academia) é enviado diretamente aos clientes (Tarefa 53).
 //
 // Este componente é só o formulário: campos, validação client-side e
 // montagem do payload. Ele NÃO decide qual serviço chamar, não sabe o
@@ -106,7 +105,7 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
     if (!provinciaCodigo) erros.push('Selecione a província');
     if (!endereco.trim()) erros.push('Informe o endereço');
     if (!numeroTelefone.trim()) erros.push('Número de telefone é obrigatório');
-    else if (!/^9\d{8}$/.test(onlyDigits(numeroTelefone))) erros.push('Informe um telefone móvel com 9 dígitos, começando por 9 (ele recebe as credenciais por SMS)');
+    else if (!/^9\d{8}$/.test(onlyDigits(numeroTelefone))) erros.push('Informe um telefone móvel com 9 dígitos, começando por 9');
     if (!email.trim()) erros.push('E-mail é obrigatório');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) erros.push('Informe um e-mail válido');
     if (website.trim()) { try { new URL(website.trim()); } catch { erros.push('Informe o site completo, começando com http:// ou https://'); } }
