@@ -26,9 +26,11 @@ const BOTAO =
 
 export default function AvisoModuloInativo() {
   const pathname = usePathname();
-  const { aplicavel, carregando, inativo, estado, podeContratar } = useModulos();
+  const { aplicavel, carregando, inativo, estado, podeContratar, situacaoDoModulo } = useModulos();
   const modulo = moduloDaRota(pathname);
   if (!aplicavel || carregando || !modulo) return null;
+  // Módulo nunca usado: a página inteira é substituída pelo bloqueio genérico (BloqueioDeAcoes).
+  if (situacaoDoModulo(modulo) === "oculto") return null;
 
   const nome = NOME_DO_MODULO[modulo];
   if (inativo(modulo)) {

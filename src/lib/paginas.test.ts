@@ -1,0 +1,207 @@
+// Testes-guarda do manifesto único de páginas (Parte 14 do Plano de Atualizações 2).
+import { describe, it, expect } from 'vitest';
+import { readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import contrato from './permissoes-contrato.json';
+import { PAGINAS, ITENS_DA_BARRA, montarBarra, visivelNaBarra, paginaDe, moduloDaPagina, permissaoDaPaginaManifesto, secretarioPodeAbrirPagina, type ContextoDaBarra } from './paginas';
+import { checkRoutePermission } from './route-guards';
+import type { UserType } from '@/types/api';
+
+function paginasDoApp(dir: string, out: string[] = []): string[] {
+  for (const f of readdirSync(dir)) {
+    const full = path.join(dir, f);
+    if (statSync(full).isDirectory()) paginasDoApp(full, out);
+    else if (f === 'page.tsx') out.push(full);
+  }
+  return out;
+}
+
+// /…/(grupo)/x/page.tsx → /x ; src/app/page.tsx → /
+const rotasDoApp = paginasDoApp('src/app').map((f) => f.replace(/^src\/app/, '').replace(/\/page\.tsx$/, '').replace(/\/\([^/]*\)/g, '') || '/');
+
+const PERMISSOES_TODAS = contrato.chaves;
+
+describe('manifesto de páginas: cobertura', () => {
+  it('todo page.tsx tem entrada no manifesto', () => {
+    const semEntrada = rotasDoApp.filter((r) => !PAGINAS.some((p) => p.path === r));
+    expect(semEntrada).toEqual([]);
+  });
+
+  it('não há caminho repetido', () => {
+    const vistos = new Set<string>();
+    const repetidos = PAGINAS.map((p) => p.path).filter((p) => (vistos.has(p) ? true : (vistos.add(p), false)));
+    expect(repetidos).toEqual([]);
+  });
+
+  it('toda permissão citada existe no catálogo de permissões do back-end', () => {
+    const inexistentes = PAGINAS.filter((p) => p.permissao && !PERMISSOES_TODAS.includes(p.permissao)).map((p) => `${p.path}: ${p.permissao}`);
+    expect(inexistentes).toEqual([]);
+  });
+
+  it('todo item da barra citado existe e as páginas de um item não misturam link direto e subitens', () => {
+    const nomes = new Set(ITENS_DA_BARRA.map((i) => i.nome));
+    const desconhecidos = PAGINAS.filter((p) => p.barra && !nomes.has(p.barra.item)).map((p) => p.path);
+    expect(desconhecidos).toEqual([]);
+    for (const item of ITENS_DA_BARRA) {
+      const doItem = PAGINAS.filter((p) => p.barra?.item === item.nome);
+      const comSub = doItem.filter((p) => p.barra?.subitem).length;
+      expect(comSub === 0 || comSub === doItem.length, `item ${item.nome} mistura link direto e subitens`).toBe(true);
+    }
+  });
+});
+
+// ─────────────────────────── perfis de teste ───────────────────────────
+
+interface Perfil extends ContextoDaBarra { nome: string }
+const base = { emTestes: false } as const;
+const academia = (nivel: string, nivelEscolar: string | null) => ({ nivel, nivelEscolar });
+const PERFIS: Perfil[] = [
+  { nome: 'admin fpp', tipo: 'admin', tipoReal: 'admin', papelAdmin: 'fpp', ...base },
+  { nome: 'admin adm', tipo: 'admin', tipoReal: 'admin', papelAdmin: 'adm', ...base },
+  { nome: 'admin gerente', tipo: 'admin', tipoReal: 'admin', papelAdmin: 'gerente', ...base },
+  { nome: 'academia superior', tipo: 'academia', tipoReal: 'academia', ...academia('superior', null), ...base },
+  { nome: 'academia fundamental', tipo: 'academia', tipoReal: 'academia', ...academia('escola', 'fundamental'), ...base },
+  { nome: 'academia misto', tipo: 'academia', tipoReal: 'academia', ...academia('escola', 'misto'), ...base },
+  { nome: 'secretário com tudo', tipo: 'academia', tipoReal: 'secretario', permissoes: PERMISSOES_TODAS, ...academia('superior', null), ...base },
+  { nome: 'secretário sem nada', tipo: 'academia', tipoReal: 'secretario', permissoes: [], ...academia('superior', null), ...base },
+  { nome: 'estudante', tipo: 'estudante', tipoReal: 'estudante', ...academia('superior', null), ...base },
+  { nome: 'encarregado com educando', tipo: 'estudante', tipoReal: 'encarregado', ...academia('escola', 'medio'), ...base },
+  { nome: 'encarregado sem educando', tipo: 'encarregado', tipoReal: 'encarregado', ...base },
+  { nome: 'professor', tipo: 'professor', tipoReal: 'professor', ...base },
+];
+
+const concreto = (p: string) => p.replace(/\[[^\]]+\]/g, 'abc');
+const caminhosDaBarra = (ctx: ContextoDaBarra) => montarBarra(ctx).flatMap((i) => (i.subItems ? i.subItems.map((s) => s.path) : i.path ? [i.path] : []));
+
+describe('barra lateral e guard concordam', () => {
+  for (const perfil of PERFIS) {
+    it(`${perfil.nome}: nenhum item da barra leva a um bloqueio do guard`, () => {
+      const bloqueados = caminhosDaBarra(perfil).filter(
+        (caminho) => !checkRoutePermission(caminho, perfil.tipo as UserType, true, false, { tipoReal: perfil.tipoReal, permissoes: perfil.permissoes }).allowed
+      );
+      expect(bloqueados).toEqual([]);
+    });
+  }
+
+  it('o secretário só vê na barra o que a permissão dele abre', () => {
+    const sem = caminhosDaBarra(PERFIS.find((p) => p.nome === 'secretário sem nada')!);
+    expect(sem).not.toContain('/gerenciamento/materias-disciplinares');
+    expect(sem).not.toContain('/estudantes');
+    expect(sem).not.toContain('/assinatura');
+    expect(sem).not.toContain('/secretarios');
+    const com = caminhosDaBarra(PERFIS.find((p) => p.nome === 'secretário com tudo')!);
+    expect(com).toContain('/gerenciamento/materias-disciplinares');
+    expect(com).toContain('/estudantes');
+    expect(com).not.toContain('/assinatura'); // o secretário nunca contrata
+    expect(com).not.toContain('/secretarios');
+  });
+
+  it('professor e encarregado (sem educando) só veem a própria área, o perfil e a segurança', () => {
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'professor')!).sort()).toEqual(['/configuracoes/seguranca', '/perfil', '/professor']);
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'encarregado sem educando')!).sort()).toEqual(['/configuracoes/seguranca', '/encarregado', '/perfil']);
+  });
+
+  it('ensino fundamental não tem Cursos; só fundamental e misto têm Anos acadêmicos', () => {
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'academia fundamental')!)).not.toContain('/gerenciamento/cursos');
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'academia fundamental')!)).toContain('/configuracoes/anos-academicos');
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'academia superior')!)).toContain('/gerenciamento/cursos');
+    expect(caminhosDaBarra(PERFIS.find((p) => p.nome === 'academia superior')!)).not.toContain('/configuracoes/anos-academicos');
+  });
+
+  it('Auditoria e Configurações > Sistema respeitam o papel do administrador', () => {
+    const fpp = caminhosDaBarra(PERFIS[0]);
+    const adm = caminhosDaBarra(PERFIS[1]);
+    const gerente = caminhosDaBarra(PERFIS[2]);
+    expect(fpp).toContain('/auditoria');
+    expect(adm).toContain('/auditoria');
+    expect(gerente).not.toContain('/auditoria');
+    expect(adm).toContain('/configuracoes/sistema');
+    expect(gerente).not.toContain('/configuracoes/sistema');
+    expect(adm).not.toContain('/facturacao');
+    expect(fpp).toContain('/facturacao');
+  });
+
+  it('/testes só aparece em ambiente de teste', () => {
+    const ac = PERFIS.find((p) => p.nome === 'academia superior')!;
+    expect(caminhosDaBarra(ac)).not.toContain('/testes');
+    expect(caminhosDaBarra({ ...ac, emTestes: true })).toContain('/testes');
+  });
+});
+
+describe('estados do módulo na barra', () => {
+  const ac = PERFIS.find((p) => p.nome === 'academia superior')!;
+  const com = (situacao: Record<string, 'ativo' | 'consulta' | 'oculto'>) => (m: string) => situacao[m] as never;
+
+  it('módulo oculto some da barra; em consulta continua; ativo continua', () => {
+    const oculto = caminhosDaBarra({ ...ac, situacaoDoModulo: com({ gestao_academica: 'oculto', financas: 'consulta', facturacao: 'ativo' }) });
+    expect(oculto).not.toContain('/estudantes');
+    expect(oculto).not.toContain('/gerenciamento/turmas');
+    expect(oculto).toContain('/financas/pagamentos');
+    expect(oculto).toContain('/facturacao');
+    expect(oculto).toContain('/assinatura'); // a assinatura SEMPRE aparece
+    expect(oculto).toContain('/painel');
+  });
+
+  it('sem resposta do servidor (carregando ou erro) nada é escondido', () => {
+    const todos = caminhosDaBarra(ac);
+    const semResposta = caminhosDaBarra({ ...ac, situacaoDoModulo: () => undefined });
+    expect(semResposta).toEqual(todos);
+  });
+
+  it('administrador não é afetado pela situação dos módulos', () => {
+    const fpp = PERFIS[0];
+    const tudoOculto = caminhosDaBarra({ ...fpp, situacaoDoModulo: () => 'oculto' });
+    expect(tudoOculto).toEqual(caminhosDaBarra(fpp));
+  });
+});
+
+describe('regras herdadas pelas páginas filhas', () => {
+  it('módulo e permissão vêm da página-pai quando a filha não os define', () => {
+    expect(moduloDaPagina('/estudantes/qualquer-coisa')).toBe('gestao_academica');
+    expect(permissaoDaPaginaManifesto('/estudantes/qualquer-coisa')).toBe('estudantes.ver');
+    expect(permissaoDaPaginaManifesto('/estudantes/cadastrar')).toBe('estudantes.cadastrar');
+    expect(moduloDaPagina('/financas/pagamentos/mensalidades')).toBe('financas');
+    expect(moduloDaPagina('/servicos-extras/atividades/criar')).toBe('servicos');
+    expect(moduloDaPagina('/painel')).toBeNull();
+    expect(moduloDaPagina('/assinatura')).toBeNull();
+  });
+
+  it('lançar nota e falta é só do professor: nem o secretário com todas as permissões abre', () => {
+    expect(secretarioPodeAbrirPagina('/notas/lancar', PERMISSOES_TODAS)).toBe(false);
+    expect(secretarioPodeAbrirPagina('/faltas/lancar', PERMISSOES_TODAS)).toBe(false);
+    expect(secretarioPodeAbrirPagina('/assinatura/pedidos', PERMISSOES_TODAS)).toBe(false);
+    expect(secretarioPodeAbrirPagina('/financas/configuracoes/provedor', PERMISSOES_TODAS)).toBe(false);
+  });
+
+  it('rota dinâmica resolve para a entrada certa', () => {
+    expect(paginaDe('/servicos-extras/atividades/editar/123')?.path).toBe('/servicos-extras/atividades/editar/[id]');
+    expect(paginaDe('/assinatura/gestao_academica')?.path).toBe('/assinatura/[modulo]');
+    expect(paginaDe('/assinatura/excedente')?.path).toBe('/assinatura/excedente');
+  });
+});
+
+describe('guard: o que faltava', () => {
+  it('páginas que antes caíam em "qualquer autenticado" agora têm dono', () => {
+    const permitido = (p: string, t: UserType) => checkRoutePermission(p, t, true, false, { tipoReal: t }).allowed;
+    expect(permitido('/estudantes/cadastrar', 'estudante')).toBe(false);
+    expect(permitido('/administradores', 'academia')).toBe(false);
+    expect(permitido('/auditoria', 'estudante')).toBe(false);
+    expect(permitido('/gerenciamento/sumarios', 'estudante')).toBe(false);
+    expect(permitido('/modulos/precos', 'academia')).toBe(false);
+    expect(permitido('/servicos-extras/atividades/criar', 'estudante')).toBe(false);
+  });
+
+  it('o secretário sem permissão é barrado pelo guard (antes só a barra o escondia)', () => {
+    const r = checkRoutePermission('/estudantes', 'academia', true, false, { tipoReal: 'secretario', permissoes: [] });
+    expect(r.allowed).toBe(false);
+    expect(r.redirectTo).toBe('/painel');
+    expect(checkRoutePermission('/estudantes', 'academia', true, false, { tipoReal: 'secretario', permissoes: ['estudantes.ver'] }).allowed).toBe(true);
+  });
+
+  it('visivelNaBarra: página sem item na barra nunca aparece', () => {
+    const p = paginaDe('/estudantes/xyz');
+    expect(p).toBeNull();
+    expect(visivelNaBarra(paginaDe('/trocar-senha')!, { ...PERFIS[3] })).toBe(false);
+    expect(concreto('/a/[b]')).toBe('/a/abc');
+  });
+});

@@ -8,6 +8,7 @@ import Link from "next/link";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { useApi, consultasService, tokenStorage, academiaService, documentosService, estudanteService } from '@/lib/api';
 import { formatApiError } from '@/lib/api/client';
+import { AVISO_CREDENCIAIS_NA_DEMONSTRACAO, ehRecursoIndisponivel } from '@/lib/modulos/recursos';
 import Button from "@/components/ui/button/Button";
 import { Subtela } from "@/components/ui/subtela";
 import Label from "@/components/form/Label";
@@ -504,7 +505,10 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
         ? { tipo: 'ok', texto: 'Credenciais reenviadas por SMS.' }
         : { tipo: 'erro', texto: 'A senha foi redefinida, mas o SMS não foi enviado. Tente reenviar mais tarde.' });
     } catch (err) {
-      setFeedbackCredenciais({ tipo: 'erro', texto: formatApiError(err, 'Não foi possível reenviar as credenciais.') });
+      setFeedbackCredenciais({
+        tipo: 'erro',
+        texto: ehRecursoIndisponivel(err) ? AVISO_CREDENCIAIS_NA_DEMONSTRACAO : formatApiError(err, 'Não foi possível reenviar as credenciais.'),
+      });
     }
   };
 

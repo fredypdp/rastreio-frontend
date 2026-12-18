@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { modulosService } from "@/lib/api/modulos-service";
 import { tokenStorage } from "@/lib/api/client";
 import { useUserCookie } from "@/hooks/useUserCookie";
-import type { EstadoModulo, ModuloId } from "@/types/modulos";
+import type { EstadoModulo, ModuloId, SituacaoDoModulo } from "@/types/modulos";
 
 interface ModulosContextValue {
   /** Falso para administradores (não têm academia) e enquanto ainda não há usuário. */
@@ -23,6 +23,11 @@ interface ModulosContextValue {
   estado: (modulo: ModuloId) => EstadoModulo | undefined;
   /** Só é "inativo" quando já sabemos o estado: carregando/erro nunca bloqueiam. */
   inativo: (modulo: ModuloId) => boolean;
+  /**
+   * Situação do módulo (ativo, consulta, oculto). Indefinida enquanto carrega, em erro ou para
+   * quem não tem academia: nesses casos o front não esconde nem bloqueia nada.
+   */
+  situacaoDoModulo: (modulo: ModuloId) => SituacaoDoModulo | undefined;
   recarregar: () => Promise<void>;
 }
 
@@ -35,6 +40,7 @@ const VAZIO: ModulosContextValue = {
   emDemonstracao: false,
   estado: () => undefined,
   inativo: () => false,
+  situacaoDoModulo: () => undefined,
   recarregar: async () => {},
 };
 
@@ -103,6 +109,12 @@ export function ModulosProvider({ children }: { children: React.ReactNode }) {
         if (!aplicavel || carregando || erro) return false;
         const e = estado(modulo);
         return !!e && !e.ativo;
+      },
+      situacaoDoModulo: (modulo) => {
+        if (!aplicavel || carregando || erro) return undefined;
+        const e = estado(modulo);
+        if (!e) return undefined;
+        return e.situacao ?? (e.ativo ? "ativo" : "consulta");
       },
       recarregar,
     };

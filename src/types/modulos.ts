@@ -11,10 +11,18 @@ export type TipoPreco = 'por_limite' | 'por_estudante' | 'fixo_por_plano' | 'pac
 /** Recurso que um plano pode excluir. Hoje só a demonstração, que exclui o envio de credenciais (Tarefa 148 do `rastreio-backend`). */
 export type RecursoModulo = 'envio_credenciais_estudantes';
 
+/**
+ * Situação de um módulo para a academia (Parte 14 do Plano 2): `ativo` (tudo funciona), `consulta`
+ * (inativo, mas já contratado: só consultar) ou `oculto` (nunca usado: some e fica bloqueado).
+ */
+export type SituacaoDoModulo = 'ativo' | 'consulta' | 'oculto';
+
 /** Estado de um módulo para a academia, calculado pelas datas do período. */
 export interface EstadoModulo {
   modulo: ModuloId;
   ativo: boolean;
+  /** Vem do servidor; ausente em servidor antigo (então inativo = `consulta`, nada é escondido). */
+  situacao?: SituacaoDoModulo;
   plano?: PlanoId;
   origem?: OrigemPeriodo;
   inicio?: string;

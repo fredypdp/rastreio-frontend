@@ -104,7 +104,9 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
     if (!academiaType) erros.push('Escolha se é pública ou privada');
     if (!provinciaCodigo) erros.push('Selecione a província');
     if (!endereco.trim()) erros.push('Informe o endereço');
-    if (!numeroTelefone.trim()) erros.push('Número de telefone é obrigatório');
+    // No cadastro pelo FPP o telefone é opcional (a senha temporária segue por e-mail); no pedido
+    // independente (`showSenhaField`) continua obrigatório. Se preenchido, tem de ser válido.
+    if (!numeroTelefone.trim()) { if (showSenhaField) erros.push('Número de telefone é obrigatório'); }
     else if (!/^9\d{8}$/.test(onlyDigits(numeroTelefone))) erros.push('Informe um telefone móvel com 9 dígitos, começando por 9');
     if (!email.trim()) erros.push('E-mail é obrigatório');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) erros.push('Informe um e-mail válido');
@@ -129,7 +131,7 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
     const type = academiaType as AcademiaType;
     const nivel = nivelAcademia as 'escola' | 'superior';
     const senhaTrim = senha.trim();
-    const base = { type, nome: nomeAcademia.trim(), nif: nif.replace(/\D/g, ''), alvara: alvara ?? undefined, provincia: provinciaCodigo, endereco: endereco.trim(), telefone: onlyDigits(numeroTelefone), email: email.trim(), website: website.trim() || undefined, cursos: [] as string[], ...(showSenhaField ? { senha: senhaTrim } : {}) };
+    const base = { type, nome: nomeAcademia.trim(), nif: nif.replace(/\D/g, ''), alvara: alvara ?? undefined, provincia: provinciaCodigo, endereco: endereco.trim(), telefone: onlyDigits(numeroTelefone) || undefined, email: email.trim(), website: website.trim() || undefined, cursos: [] as string[], ...(showSenhaField ? { senha: senhaTrim } : {}) };
     const payload: AcademiaCadastroFormPayload = nivel === 'escola'
       ? { ...base, nivel: 'escola' as const, nivel_escolar: nivelEscolar as NivelEscolar, anos_academicos: (nivelEscolar === 'fundamental' || nivelEscolar === 'misto') ? anosAcademicosSelecionados : undefined }
       : { ...base, nivel: 'superior' as const };
@@ -146,7 +148,7 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
         <div className="col-span-2 sm:col-span-1"><Label>Natureza *</Label><SearchableSelect value={academiaType} onChange={(value) => setAcademiaType(value as AcademiaType | '')} options={NATUREZA_OPCOES.map((opcao) => ({ value: opcao.value, label: opcao.nome }))} placeholder="Pública ou Privada" searchable disabled={submitting} /></div>
         {nivelAcademia === 'escola' && <div className="col-span-2 sm:col-span-1"><Label>Nível escolar *</Label><SearchableSelect value={nivelEscolar} onChange={(value) => { setNivelEscolar(value as NivelEscolar | ''); setAnosAcademicosSelecionados([]); }} options={NIVEL_ESCOLAR_OPCOES.map((opcao) => ({ value: opcao.value, label: opcao.nome }))} placeholder="Primário, Secundário..." searchable disabled={submitting} /></div>}
         <div className="col-span-2 sm:col-span-1"><Label>Província *</Label><SearchableSelect value={provinciaCodigo} onChange={setProvinciaCodigo} options={Provincias.map((provincia) => ({ value: provincia.codigo, label: provincia.nome }))} searchable placeholder="Selecione a província" disabled={submitting} noOptionsMessage={() => 'Nenhuma província encontrada'} /></div>
-        <div className="col-span-2 sm:col-span-1"><Label>Telefone *</Label><Input type="tel" inputMode="numeric" placeholder="923 456 789" value={maskTelefoneAngola(numeroTelefone)} onChange={(e) => setNumeroTelefone(onlyDigits(e.target.value).slice(0, 9))} disabled={submitting} /><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Informe apenas os 9 dígitos locais, sem DDI.</p></div>
+        <div className="col-span-2 sm:col-span-1"><Label>{showSenhaField ? 'Telefone *' : 'Telefone (opcional)'}</Label><Input type="tel" inputMode="numeric" placeholder="923 456 789" value={maskTelefoneAngola(numeroTelefone)} onChange={(e) => setNumeroTelefone(onlyDigits(e.target.value).slice(0, 9))} disabled={submitting} /><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Informe apenas os 9 dígitos locais, sem DDI.</p></div>
         <div className="col-span-2 sm:col-span-1"><Label>E-mail *</Label><Input type="email" placeholder="email@academia.ao" value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} /></div>
         <div className="col-span-2 sm:col-span-1"><Label>Endereço *</Label><Input type="text" placeholder="Rua, Bairro, Município" value={endereco} onChange={(e) => setEndereco(e.target.value)} disabled={submitting} /></div>
         <div className="col-span-2 sm:col-span-1"><Label>Website (opcional)</Label><Input type="text" placeholder="https://academia.ao" value={website} onChange={(e) => setWebsite(e.target.value)} disabled={submitting} /></div>

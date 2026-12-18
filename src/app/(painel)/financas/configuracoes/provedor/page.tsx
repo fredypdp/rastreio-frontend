@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import ProvedorPagamentoPainel from "@/components/paineis/ProvedorPagamentoPainel";
 
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function ProvedorPagamentoPage() {
-  return <ProvedorPagamentoPainel />;
+  // `useSearchParams` (etapa do assistente) exige Suspense.
+  return (
+    <Suspense fallback={null}>
+      <ProvedorPagamentoPainel />
+    </Suspense>
+  );
 }

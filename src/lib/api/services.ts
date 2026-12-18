@@ -483,9 +483,9 @@ function buildSolicitacoesAlteracaoNIFAcademiaQuery(params?: ListarSolicitacoesA
 }
 
 // =====================
-// CADASTRO PÚBLICO DE ACADEMIA (rota pública, sem token)
-// Sem página que o use desde a Tarefa 50 (cadastro público desabilitado no
-// front-end). Mantido para o caso de a adesão pública voltar.
+// CADASTRO INDEPENDENTE DE ACADEMIA (rota pública, sem token)
+// Usado por /cadastro-academia (Tarefa 53): o pedido fica pendente até um administrador
+// do Spuri aprovar. Não aparece em menu nem na landing.
 // =====================
 
 export const academiaPublicaService = {

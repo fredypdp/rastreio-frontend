@@ -96,6 +96,10 @@ export default function SecretariosPageContent() {
       setErroForm('Preencha o nome, a data de nascimento e o telefone.');
       return;
     }
+    if (!/^(244)?9\d{8}$/.test(form.telefone.replace(/\D/g, ''))) {
+      setErroForm('Informe um telefone móvel com 9 dígitos, começando por 9 (ex.: 923456789).');
+      return;
+    }
     if (emDemonstracao && !editando && !form.email.trim()) {
       setErroForm('Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.');
       return;
@@ -224,9 +228,8 @@ export default function SecretariosPageContent() {
         )}
       </div>
 
-      <Subtela isOpen={modalAberto} onClose={() => setModalAberto(false)} className="max-w-[760px] max-h-[90vh] overflow-y-auto p-6 lg:p-8">
+      <Subtela isOpen={modalAberto} onClose={() => setModalAberto(false)} titulo={editando ? 'Editar secretário' : 'Novo secretário'} voltarPara="secretários">
         <form onSubmit={salvar} className="space-y-4">
-          <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">{editando ? 'Editar secretário' : 'Novo secretário'}</h4>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Label>Nome completo *</Label>
@@ -258,7 +261,7 @@ export default function SecretariosPageContent() {
             <PermissoesPicker catalogo={catalogo} valor={form.permissoes} onChange={(permissoes) => setForm({ ...form, permissoes })} disabled={salvando} />
           </div>
 
-          {erroForm && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erroForm}</p>}
+          {erroForm && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">{erroForm}</p>}
           <div className="flex justify-end gap-3">
             <Button size="sm" variant="outline" type="button" onClick={() => setModalAberto(false)} disabled={salvando}>Cancelar</Button>
             <Button size="sm" type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Button>

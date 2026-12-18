@@ -42,7 +42,12 @@ export default function RouteGuard({ children }: RouteGuardProps) {
     const userType = user?.tipo || null;
 
     const deveAlterarSenha = tokenStorage.deveAlterarSenha();
-    return checkRoutePermission(pathname, userType, isAuthenticated, deveAlterarSenha);
+    // O tipo REAL e as permissões entram no guard: o secretário (tipo efetivo `academia`) só abre o
+    // que a academia lhe concedeu, e professor e encarregado só a própria área (Parte 14 do Plano 2).
+    return checkRoutePermission(pathname, userType, isAuthenticated, deveAlterarSenha, {
+      tipoReal: user?.tipo_real ?? user?.tipo ?? null,
+      permissoes: user?.permissoes,
+    });
   }, [pathname, user]);
 
   // Resetar flag quando pathname muda

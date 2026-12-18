@@ -10,12 +10,17 @@
 import { usePathname } from "next/navigation";
 import { useModulos } from "@/context/ModulosContext";
 import { moduloDaRota, recursoDaRota } from "@/lib/modulos/rotas";
+import ModuloOcultoBloqueio from "@/components/modulos/ModuloOcultoBloqueio";
 
 export default function BloqueioDeAcoes({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { aplicavel, carregando, inativo, estado } = useModulos();
+  const { aplicavel, carregando, inativo, estado, situacaoDoModulo } = useModulos();
   const modulo = moduloDaRota(pathname);
   const recurso = recursoDaRota(pathname);
+
+  // Módulo nunca usado: nada da página é mostrado (nem para consulta); só o bloqueio genérico.
+  const oculto = aplicavel && !carregando && !!modulo && situacaoDoModulo(modulo) === "oculto";
+  if (oculto) return <ModuloOcultoBloqueio />;
 
   let bloqueado = false;
   if (aplicavel && !carregando && modulo) {

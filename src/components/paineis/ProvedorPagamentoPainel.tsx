@@ -2,6 +2,7 @@
 
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Assistente, { useEtapaNaUrl } from "@/components/common/Assistente";
 import Link from "next/link";
 import { ApiError, consultasService, financeiroService, useApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
@@ -44,6 +45,13 @@ type ContextoFinanceiro = { contexto_tipo: FinanceiroContextoTipo; codigo_academ
  */
 type CredencialFormData = Record<string, string>;
 type FormErrors = Record<string, string>;
+
+/** Etapas do formulário de credenciais (Parte 14 do Plano 2): preencher e, depois, conferir o webhook. */
+const ETAPAS_DA_CREDENCIAL = [
+  { id: "credenciais", titulo: "Credenciais" },
+  { id: "webhook", titulo: "Webhook e confirmação" },
+];
+const IDS_DAS_ETAPAS = ETAPAS_DA_CREDENCIAL.map((e) => e.id);
 
 const WEBHOOK_HEADER_NAME = "X-Spuri-Webhook-Secret";
 const PROVEDOR_APPYPAY = "APPYPAY";
@@ -126,6 +134,9 @@ export default function ProvedorPagamentoPainel() {
   const [codigoAcademia, setCodigoAcademia] = useState("");
   const [academias, setAcademias] = useState<AcademiaDetalhada[]>([]);
   const [formOpen, setFormOpen] = useState(false);
+  // A etapa vive na URL (`?etapa=`): o "voltar" do navegador volta uma etapa. Os valores digitados
+  // (inclusive segredos) ficam só em memória, nunca na URL.
+  const { etapa, mudar: mudarEtapa, reiniciar: reiniciarEtapa } = useEtapaNaUrl(IDS_DAS_ETAPAS, formOpen);
   const [editing, setEditing] = useState<FinanceiroCredencial | null>(null);
   const [formProvedor, setFormProvedor] = useState("");
   const [formData, setFormData] = useState<CredencialFormData>({});
@@ -224,6 +235,7 @@ export default function ProvedorPagamentoPainel() {
   };
 
   const closeForm = () => {
+    reiniciarEtapa();
     setFormOpen(false);
     setEditing(null);
     resetForm(undefined);
@@ -561,6 +573,17 @@ export default function ProvedorPagamentoPainel() {
           ) : (
             <Alert variant="info" title="Sem cobranças pendentes" message="Este provedor não tem cobranças pendentes: as credenciais atuais serão simplesmente substituídas pelas que preencher." />
           ))}
+          <Assistente
+            etapas={ETAPAS_DA_CREDENCIAL}
+            etapa={etapa}
+            onMudarEtapa={mudarEtapa}
+            podeAvancar={() => validate()}
+            desabilitado={saving}
+            cancelar={<Button variant="outline" size="sm" onClick={closeForm} disabled={saving}>Cancelar</Button>}
+            acaoFinal={<Button size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button>}
+          >
+            {etapa === 0 ? (
+              <div className="space-y-5">
           {!editing && provedorFormInfo && (
             <p className="text-sm text-gray-600 dark:text-gray-300">Provedor de pagamento: <b>{provedorFormInfo.nome}</b></p>
           )}
@@ -595,6 +618,10 @@ export default function ProvedorPagamentoPainel() {
               </Field>
             ))}
           </div>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <p className="text-sm text-gray-600 dark:text-gray-300">Credenciais de <b>{provedorFormInfo?.nome ?? "provedor"}</b> preenchidas. Os valores não são mostrados de novo por segurança.</p>
           {provedorFormInfo?.usa_segredo_webhook && (
             <div className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-white/[0.03] dark:text-gray-300">
               <p className="font-medium text-gray-800 dark:text-white/90">Sobre o webhook</p>
@@ -613,7 +640,9 @@ export default function ProvedorPagamentoPainel() {
           {!editing && !temProvedorAtivo && (
             <p className="text-xs text-gray-500 dark:text-gray-400">Como este contexto ainda não tem provedor de pagamento, o provedor configurado agora passa a ser o provedor ativo.</p>
           )}
-          <div className="flex justify-end gap-3"><Button variant="outline" size="sm" onClick={closeForm} disabled={saving}>Cancelar</Button><Button size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button></div>
+              </div>
+            )}
+          </Assistente>
         </div>
       )}
     </div>

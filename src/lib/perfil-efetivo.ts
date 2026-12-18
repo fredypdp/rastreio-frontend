@@ -39,16 +39,9 @@ export function temPermissao(user: MeuPerfilResponse | null | undefined, permiss
   return (user.permissoes ?? []).includes(permissao);
 }
 
-import {
-  PERMISSAO_DA_PAGINA,
-  ROTAS_NEGADAS_AO_SECRETARIO,
-  ROTAS_RESERVADAS_A_ACADEMIA,
-  permissaoDaPagina,
-  secretarioPodeAbrir,
-  rotaInicial,
-} from '@/lib/perfil-efetivo-regras';
+import { permissaoDaPagina, secretarioPodeAbrir, rotaInicial } from '@/lib/perfil-efetivo-regras';
 
-export { PERMISSAO_DA_PAGINA, ROTAS_NEGADAS_AO_SECRETARIO, ROTAS_RESERVADAS_A_ACADEMIA, permissaoDaPagina, secretarioPodeAbrir, rotaInicial };
+export { permissaoDaPagina, secretarioPodeAbrir, rotaInicial };
 
 /**
  * Transforma o /meu-perfil no perfil efetivo guardado no cookie "user".

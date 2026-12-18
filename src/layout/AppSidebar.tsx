@@ -1,6 +1,7 @@
 // src/layout/AppSidebar.tsx
 "use client";
-import { secretarioPodeAbrir } from "@/lib/perfil-efetivo-regras";
+import { montarBarra, type Secao } from "@/lib/paginas";
+import { useModulos } from "@/context/ModulosContext";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -15,223 +16,24 @@ import SidebarWidget from "./SidebarWidget";
 import { isTestesPageEnabled } from '@/lib/app-env';
 import { useUserCookie } from '@/hooks/useUserCookie';
 
-// Tarefa 53 — a barra lateral é dividida em SEÇÕES por módulo (o que cada módulo contratado
-// libera), para a navegação ser contextualizada. "Geral" e "Administração" não são de módulo.
-type Secao = "Geral" | "Gestão Académica" | "Finanças" | "Facturação" | "Serviços" | "Comunicação" | "Administração";
-
-const ORDEM_DAS_SECOES: Secao[] = ["Geral", "Gestão Académica", "Finanças", "Facturação", "Serviços", "Comunicação", "Administração"];
-
-// Seção de cada item (por nome). O que não está aqui fica em "Geral".
-const SECAO_DO_ITEM: Record<string, Secao> = {
-  Gerenciamento: "Gestão Académica",
-  Estudantes: "Gestão Académica",
-  Professores: "Gestão Académica",
-  "Notas & Faltas": "Gestão Académica",
-  Avaliações: "Gestão Académica",
-  Solicitações: "Gestão Académica",
-  Finanças: "Finanças",
-  Pagamentos: "Finanças",
-  Facturação: "Facturação",
-  Serviços: "Serviços",
-  Comunicação: "Comunicação",
-  Secretários: "Administração",
-  Academias: "Administração",
-  Módulos: "Administração",
-  Administradores: "Administração",
-  Auditoria: "Administração",
-  Armazenamento: "Administração",
-  Configurações: "Administração",
-  Testes: "Administração",
-};
-
-const secaoDe = (item: { name: string }): Secao => SECAO_DO_ITEM[item.name] ?? "Geral";
-
+// A barra lateral é DERIVADA do manifesto único de páginas (`lib/paginas.ts`, Parte 14 do Plano 2):
+// quais itens existem, a ordem, a seção por módulo e quem vê cada um moram lá. Aqui só se desenha.
+// Para criar ou restringir uma página, edite o manifesto; esta tela não repete regra nenhuma.
 type NavItem = {
   name: string;
+  secao: Secao;
   icon: React.ReactNode;
   path?: string;
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
 
-// A ordem deste array é a ordem exibida na barra lateral. Cada tipo de usuário
-// vê um subconjunto (filtrado em `filteredNavItems`), sempre nesta mesma ordem
-// relativa — por isso uma única sequência serve admin, academia e estudante.
-const navItemsBase: NavItem[] = [
-  {
-    icon: <Icon width="24px" icon="flowbite:grid-outline" />,
-    name: "Painel",
-    path: "/painel",
-  },
-  {
-    icon: <Icon width="24px" icon="ix:user-profile" />,
-    name: "Perfil",
-    path: "/perfil",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:cube-outline" />,
-    name: "Assinatura",
-    path: "/assinatura",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:credit-card-outline" />,
-    name: "Finanças",
-    subItems: [
-      { name: "Configurações", path: "/financas/configuracoes" },
-      { name: "Gestão de Cobranças", path: "/financas/gestao-cobrancas" },
-      { name: "Pagamentos", path: "/financas/pagamentos" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:file-document-outline" />,
-    name: "Facturação",
-    path: "/facturacao",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:cash-clock" />,
-    name: "Pagamentos",
-    path: "/pagamentos",
-  },
-  {
-    name: "Gerenciamento",
-    icon: <Icon width="24px" icon="eos-icons:cluster-management-outlined" />,
-    subItems: [
-      { name: "Cursos",               path: "/gerenciamento/cursos"               },
-      { name: "Matérias Disciplinares", path: "/gerenciamento/materias-disciplinares" },
-      { name: "Sumários",              path: "/gerenciamento/sumarios"              },
-      { name: "Turmas",               path: "/gerenciamento/turmas"               },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="fluent-emoji-high-contrast:school" />,
-    name: "Academias",
-    subItems: [
-      { name: "Listar",    path: "/academias"           },
-      { name: "Cadastrar", path: "/academias/cadastrar" },
-      { name: "Solicitações de NIF", path: "/solicitacoes-nif" },
-      { name: "Solicitações de cadastro", path: "/academias/solicitacoes-cadastro" },
-    ],
-  },
-  {
-    // Tarefa 53: o gerenciamento dos módulos saiu de Configurações.
-    icon: <Icon width="24px" icon="mdi:cube-outline" />,
-    name: "Módulos",
-    subItems: [
-      { name: "Visão geral", path: "/modulos" },
-      { name: "Preços dos módulos", path: "/modulos/precos" },
-      { name: "Pagamentos manuais", path: "/modulos/pagamentos-manuais" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:account-school" />,
-    name: "Estudantes",
-    subItems: [
-      { name: "Listar",    path: "/estudantes"           },
-      { name: "Cadastrar", path: "/estudantes/cadastrar" },
-      { name: "Credenciais", path: "/estudantes/credenciais" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:account-key-outline" />,
-    name: "Secretários",
-    path: "/secretarios",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:human-male-board" />,
-    name: "Professores",
-    path: "/professores",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:google-classroom" />,
-    name: "Minhas turmas",
-    path: "/professor",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:account-child-outline" />,
-    name: "Meus educandos",
-    path: "/encarregado",
-  },
-  {
-    name: "Notas & Faltas",
-    icon: <Icon width="24px" icon="vaadin:records" />,
-    subItems: [
-      { name: "Notas",  path: "/notas"  },
-      { name: "Faltas", path: "/faltas" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:file-document-edit-outline" />,
-    name: "Solicitações",
-    path: "/solicitacoes",
-  },
-  {
-    name: "Serviços",
-    icon: <Icon width="24px" icon="mdi:package-variant-closed-plus" />,
-    subItems: [
-      { name: "Catálogo", path: "/servicos-extras/catalogo" },
-      { name: "Minhas Inscrições", path: "/servicos-extras/minhas-inscricoes" },
-      { name: "Transporte", path: "/servicos-extras/transporte" },
-      { name: "Atividades", path: "/servicos-extras/atividades" },
-      { name: "Inscrições", path: "/servicos-extras/inscricoes" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:message-text-outline" />,
-    name: "Comunicação",
-    path: "/comunicacao",
-  },
-  {
-    name: "Avaliações",
-    icon: <Icon width="24px" icon="mdi:clipboard-check-outline" />,
-    subItems: [
-      { name: "Avaliações Finais", path: "/avaliacoes/avaliacoes-finais" },
-      { name: "Guias de avaliação final", path: "/avaliacoes/guias-avaliacao-final" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:account-tie-outline" />,
-    name: "Administradores",
-    path: "/administradores",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:clipboard-search-outline" />,
-    name: "Auditoria",
-    path: "/auditoria",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:cloud-outline" />,
-    name: "Armazenamento",
-    path: "/armazenamento",
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:cog-outline" />,
-    name: "Configurações",
-    subItems: [
-      { name: "Personalizar", path: "/configuracoes/personalizar" },
-      { name: "Ano Letivo", path: "/configuracoes/ano-letivo" },
-      { name: "Anos acadêmicos", path: "/configuracoes/anos-academicos" },
-      { name: "Categorias de nota", path: "/configuracoes/categorias-nota" },
-      { name: "Matrícula", path: "/configuracoes/matricula" },
-      { name: "Regras de avaliação", path: "/configuracoes/regras-avaliacao-final" },
-      { name: "Segurança", path: "/configuracoes/seguranca" },
-      { name: "Sistema", path: "/configuracoes/sistema" },
-    ],
-  },
-  {
-    icon: <Icon width="24px" icon="mdi:flask-outline" />,
-    name: "Testes",
-    path: "/testes",
-  },
-];
-
-// A ordem de exibição é a das seções; dentro de cada seção vale a ordem de `navItemsBase`.
-const navItems: NavItem[] = [...navItemsBase].sort(
-  (a, b) => ORDEM_DAS_SECOES.indexOf(secaoDe(a)) - ORDEM_DAS_SECOES.indexOf(secaoDe(b)),
-);
+const secaoDe = (item: { secao: Secao }): Secao => item.secao;
 
 export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, closeMobileSidebar } = useSidebar();
   const pathname = usePathname();
   const { user, loading: loadingUser } = useUserCookie();
+  const { situacaoDoModulo } = useModulos();
 
   useEffect(() => {
     // Fecha a sidebar mobile sempre que a rota mudar (clique em qualquer
@@ -295,215 +97,29 @@ export default function AppSidebar() {
     };
   }, [isDesktop]);
 
-  // Filtrar navItems baseado no tipo de usuário e no ambiente atual
-  const filteredNavItems = useMemo(() => {
-    const environmentNavItems = isTestesPageEnabled()
-      ? navItems
-      : navItems.filter((item) => item.path !== "/testes");
-
-    // Enquanto o perfil do usuário ainda está carregando, não exibe
-    // nenhum item — evita mostrar por um instante opções que o tipo
-    // de usuário não deveria ver, antes de sabermos qual tipo é.
+  // Itens da barra para este usuário: derivados do manifesto (tipo, papel, nível da academia,
+  // permissões do secretário e situação do módulo para a academia).
+  const filteredNavItems = useMemo<NavItem[]>(() => {
+    // Enquanto o perfil do usuário ainda está carregando, não exibe nenhum item — evita mostrar por
+    // um instante opções que o tipo de usuário não deveria ver.
     if (loadingUser) return [];
-
-    /*
-     * user?.academia?.nivel distingue o tipo de instituição: 'escola' | 'superior'
-     * user?.academia?.type indica a natureza: 'public' | 'private'
-     */
-    const isFundamentalOrMixed =
-      user?.academia?.nivel === "escola" &&
-      ["fundamental", "misto"].includes(user?.academia?.nivel_escolar ?? "");
-    const isFundamental =
-      user?.academia?.nivel === "escola" &&
-      user?.academia?.nivel_escolar === "fundamental";
-
-    const isAdmin = user?.tipo === "admin";
-    const isFpp = isAdmin && user?.admin?.role === "fpp";
-    // Configurações do sistema: leitura para adm e fpp (só o fpp altera, dentro da página).
-    const canSeeSystemSettings = isAdmin && ["fpp", "adm"].includes(user?.admin?.role ?? "");
-
-    return environmentNavItems
-      .filter((item) => {
-        // Parte 4: professor e encarregado (sem educando) só têm a sua área, o perfil e a segurança.
-        if (user?.tipo === "professor" || user?.tipo === "encarregado") {
-          return (
-            item.path === (user.tipo === "professor" ? "/professor" : "/encarregado") ||
-            item.path === "/perfil" ||
-            item.name === "Configurações"
-          );
-        }
-        // Secretários: só a conta da academia os gere; professores: academia (ou secretário com permissão).
-        if (item.path === "/secretarios") return user?.tipo === "academia" && user?.tipo_real !== "secretario";
-        if (item.path === "/professores") return user?.tipo === "academia";
-        if (item.path === "/professor") return false;
-        // Parte 9: Assinatura só para a conta da academia (o secretário não contrata).
-        if (item.path === "/assinatura") return user?.tipo === "academia" && user?.tipo_real !== "secretario";
-        // "Meus educandos": o encarregado com educando escolhido continua a vê-lo, para trocar.
-        if (item.path === "/encarregado") return user?.tipo_real === "encarregado";
-        if (user?.tipo) {
-          // Academias: apenas admin
-          if (item.name === "Academias") {
-            return user.tipo === "admin";
-          }
-          // Estudantes: admin ou academia
-          if (item.name === "Estudantes") {
-            return user.tipo === "admin" || user.tipo === "academia";
-          }
-          // Módulos (gerenciamento do Spuri): apenas admin
-          if (item.name === "Módulos") {
-            return user.tipo === "admin";
-          }
-          // Gerenciamento: apenas academia
-          if (item.name === "Gerenciamento") {
-            return user.tipo === "academia";
-          }
-          // Configurações: admin FPP, academia ou estudante (segurança)
-          if (item.name === "Configurações") {
-            return user.tipo === "admin" || user.tipo === "academia" || user.tipo === "estudante";
-          }
-          // Administradores: apenas admin
-          if (item.path === "/administradores") {
-            return user.tipo === "admin";
-          }
-          // Auditoria: admin FPP ou ADM
-          if (item.path === "/auditoria") {
-            return user.tipo === "admin" && ["fpp", "adm"].includes(user?.admin?.role ?? "");
-          }
-          // Armazenamento: apenas admin
-          if (item.path === "/armazenamento") {
-            return user.tipo === "admin";
-          }
-          // Finanças: qualquer admin ou academia; páginas internas bloqueiam admin não-FPP.
-          if (item.name === "Finanças") {
-            return user.tipo === "admin" || user.tipo === "academia";
-          }
-          if (item.path === "/pagamentos") {
-            return user.tipo === "estudante";
-          }
-          // Facturação (Parte 12): a academia (o secretário só com financeiro.ver, pelo guard de rota) e o FPP.
-          if (item.path === "/facturacao") {
-            return user.tipo === "academia" || (user.tipo === "admin" && user?.admin?.role === "fpp");
-          }
-          // Testes: apenas academia
-          if (item.path === "/testes") {
-            return user.tipo === "academia";
-          }
-          // Comunicação: qualquer administrador ou academia (a própria
-          // página decide o que mostrar a cada tipo — aviso de
-          // indisponibilidade para academia, gestão completa para admin)
-          if (item.path === "/comunicacao") {
-            return user.tipo === "admin" || user.tipo === "academia";
-          }
-        }
-        return true;
-      })
-      .map((item) => {
-        // Para academias do ensino fundamental, remover "Cursos" do submenu
-        if (item.name === "Gerenciamento" && item.subItems && isFundamental) {
-          return {
-            ...item,
-            subItems: item.subItems.filter(
-              (sub) => sub.path !== "/gerenciamento/cursos",
-            ),
-          };
-        }
-
-        // Academias: "Cadastrar" só para admin
-        if (item.name === "Academias" && item.subItems) {
-          return {
-            ...item,
-            subItems: item.subItems.filter(
-              (sub) => sub.path !== "/academias/cadastrar" || isAdmin,
-            ),
-          };
-        }
-
-        // Configurações: mostrar apenas páginas aplicáveis ao tipo de usuário
-        if (item.name === "Configurações" && item.subItems) {
-          const academiaSettingsPaths = [
-            "/configuracoes/personalizar",
-            "/configuracoes/ano-letivo",
-            ...(isFundamentalOrMixed ? ["/configuracoes/anos-academicos"] : []),
-            "/configuracoes/categorias-nota",
-            "/configuracoes/matricula",
-            "/configuracoes/regras-avaliacao-final",
-            "/configuracoes/seguranca",
-          ];
-          const visiblePaths = new Set(
-            user?.tipo === "professor" || user?.tipo === "encarregado"
-              ? ["/configuracoes/seguranca"]
-              : user?.tipo === "academia"
-              ? academiaSettingsPaths
-              : user?.tipo === "admin"
-                ? isFpp
-                  ? ["/configuracoes/personalizar", "/configuracoes/ano-letivo", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca", "/configuracoes/sistema", "/configuracoes/modulos-precos", "/configuracoes/pagamentos-manuais"]
-                  : canSeeSystemSettings
-                    ? ["/configuracoes/personalizar", "/configuracoes/sistema"]
-                    : ["/configuracoes/personalizar"]
-                : ["/configuracoes/personalizar", "/configuracoes/regras-avaliacao-final", "/configuracoes/seguranca"],
-          );
-          return {
-            ...item,
-            subItems: item.subItems.filter((sub) => visiblePaths.has(sub.path)),
-          };
-        }
-
-        // Estudantes: "Cadastrar" e "Credenciais" só para academia
-        if (item.name === "Estudantes" && item.subItems) {
-          return {
-            ...item,
-            subItems: item.subItems.filter(
-              (sub) =>
-                (sub.path !== "/estudantes/cadastrar" && sub.path !== "/estudantes/credenciais") || user?.tipo === "academia",
-            ),
-          };
-        }
-
-        // Avaliações: "Guias de avaliação final" só para administradores do Spuri (Tarefa 52)
-        if (item.name === "Avaliações" && item.subItems) {
-          return {
-            ...item,
-            subItems: item.subItems.filter(
-              (sub) => sub.path !== "/avaliacoes/guias-avaliacao-final" || isAdmin,
-            ),
-          };
-        }
-
-        // Serviços: catálogo/minhas inscrições são do estudante;
-        // Transporte, atividades e inscrições são da academia.
-        if (item.name === "Serviços" && item.subItems) {
-          const estudantePaths = ["/servicos-extras/catalogo", "/servicos-extras/minhas-inscricoes"];
-          const academiaPaths = ["/servicos-extras/transporte", "/servicos-extras/atividades", "/servicos-extras/inscricoes"];
-          return {
-            ...item,
-            subItems: item.subItems.filter((sub) => {
-              if (estudantePaths.includes(sub.path)) return user?.tipo === "estudante";
-              if (academiaPaths.includes(sub.path)) return user?.tipo === "academia";
-              return true;
-            }),
-          };
-        }
-
-        return item;
-      })
-      // Secretário: só vê o que a academia lhe concedeu (o servidor continua a decidir).
-      .map((item) => {
-        if (user?.tipo_real !== "secretario" || !item.subItems) return item;
-        return {
-          ...item,
-          subItems: item.subItems.filter((sub) => secretarioPodeAbrir(sub.path, user.permissoes)),
-        };
-      })
-      .filter(
-        (item) =>
-          user?.tipo_real !== "secretario" ||
-          !item.path ||
-          secretarioPodeAbrir(item.path, user.permissoes),
-      )
-      // Grupo sem nenhum subitem visível para este tipo de usuário não aparece
-      // (evita um botão que abre vazio, ex.: "Serviços" para admin).
-      .filter((item) => !item.subItems || item.subItems.length > 0);
-  }, [user, loadingUser]);
+    return montarBarra({
+      tipo: user?.tipo ?? null,
+      tipoReal: user?.tipo_real ?? user?.tipo ?? null,
+      papelAdmin: user?.admin?.role ?? null,
+      nivel: user?.academia?.nivel ?? null,
+      nivelEscolar: user?.academia?.nivel_escolar ?? null,
+      permissoes: user?.permissoes,
+      emTestes: isTestesPageEnabled(),
+      situacaoDoModulo,
+    }).map((item) => ({
+      name: item.nome,
+      secao: item.secao,
+      icon: <Icon width="24px" icon={item.icone} />,
+      path: item.path,
+      subItems: item.subItems,
+    }));
+  }, [user, loadingUser, situacaoDoModulo]);
 
   // Derive which submenu should be open based on current pathname
   const derivedOpenSubmenu = useMemo(() => {
