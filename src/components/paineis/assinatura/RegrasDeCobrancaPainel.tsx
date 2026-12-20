@@ -70,6 +70,7 @@ export default function RegrasDeCobrancaPainel() {
         <Secao titulo="Demonstração gratuita">
           <ul className="list-disc space-y-1 pl-5">
             <li>Dura <b>{DIAS_DA_DEMONSTRACAO} dias</b>, pode ser usada <b>uma única vez</b> e ativa a Gestão Académica e as Finanças sem pagar.</li>
+            <li>É <b>só para quem ainda não paga</b>: com um plano ou módulo pago em curso, ela não é oferecida. Plano vencido ou cancelado não impede, se a demonstração ainda não foi usada.</li>
             <li>Dá para cadastrar estudantes e encarregados, até <b>{LIMITE_ESTUDANTES_DEMONSTRACAO} estudantes</b>.</li>
             <li>As credenciais de estudantes e encarregados <b>não são enviadas</b> durante a demonstração: ficam pendentes e só podem ser enviadas depois de contratar a Gestão Académica (em Estudantes &gt; Credenciais). As de secretários e professores seguem por e-mail.</li>
             <li>Ao contratar um módulo pago, o plano pago substitui a demonstração desse módulo e começa já.</li>

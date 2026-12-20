@@ -15,6 +15,7 @@ import PermissoesPicker, { expandirImplicadas } from '@/components/contas/Permis
 import { secretarioService } from '@/lib/api';
 import { formatApiError } from '@/lib/api/client';
 import { useModulos } from '@/context/ModulosContext';
+import { canalPrevisto, feedbackDoReenvio, textoConfirmacaoReenvio, textoErroDoReenvio } from '@/lib/contas/reenvio-credenciais';
 import type { CredenciaisEnvio } from '@/types/api';
 import type { ContaPessoaResumo, CriarSecretarioRequest, PermissaoCatalogo } from '@/types/contas';
 
@@ -47,6 +48,7 @@ export default function SecretariosPageContent() {
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [credenciais, setCredenciais] = useState<{ nome: string; envio: CredenciaisEnvio } | null>(null);
   const [aEliminar, setAEliminar] = useState<ContaPessoaResumo | null>(null);
+  const [reenviandoId, setReenviandoId] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -153,6 +155,28 @@ export default function SecretariosPageContent() {
     }
   };
 
+  // Parte 28 (Tarefa 55 / back-end Tarefa 152): nova senha temporária, por e-mail se a conta tem e-mail, senão SMS.
+  // A falha do envio nunca apaga nem desativa a conta: o reenvio continua disponível.
+  const reenviar = async (s: ContaPessoaResumo) => {
+    if (!window.confirm(textoConfirmacaoReenvio(s.nome, canalPrevisto('secretario', s, emDemonstracao)))) return;
+    setErro(null);
+    setMensagem(null);
+    setCredenciais(null);
+    setReenviandoId(s.id);
+    try {
+      const res = await secretarioService.reenviarCredenciais(s.id);
+      const f = feedbackDoReenvio(res, s.nome);
+      // Recarrega ANTES de avisar: carregar() limpa o erro, e o aviso de "envio falhou" não pode sumir.
+      await carregar();
+      if (f.tipo === 'ok') setMensagem(f.texto);
+      else setErro(f.texto);
+    } catch (err) {
+      setErro(textoErroDoReenvio(err));
+    } finally {
+      setReenviandoId(null);
+    }
+  };
+
   const eliminar = async () => {
     if (!aEliminar) return;
     try {
@@ -209,13 +233,27 @@ export default function SecretariosPageContent() {
                     <td className="py-3 pr-4 font-medium text-gray-800 dark:text-white/90">{s.nome}</td>
                     <td className="py-3 pr-4">{s.codigo}</td>
                     <td className="py-3 pr-4">{s.telefone}</td>
-                    <td className="py-3 pr-4"><Badge color={s.status === 'ativo' ? 'success' : 'warning'}>{s.status}</Badge></td>
+                    <td className="py-3 pr-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge color={s.status === 'ativo' ? 'success' : 'warning'}>{s.status}</Badge>
+                        {s.deve_alterar_senha && (
+                          <span title="Ainda não trocou a senha temporária. Se não recebeu as credenciais, use Reenviar credenciais.">
+                            <Badge color="warning" size="sm">Credenciais pendentes</Badge>
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-3 pr-4" title={(s.permissoes ?? []).map((p) => rotuloPorChave.get(p) ?? p).join(', ')}>
                       {(s.permissoes ?? []).length} de {catalogo.length}
                     </td>
                     <td className="py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <Button size="sm" variant="outline" onClick={() => abrirEdicao(s)}>Editar</Button>
+                        {s.status === 'ativo' && (
+                          <Button size="sm" variant="outline" disabled={reenviandoId !== null} onClick={() => reenviar(s)}>
+                            {reenviandoId === s.id ? 'A reenviar...' : 'Reenviar credenciais'}
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" onClick={() => alternarEstado(s)}>{s.status === 'ativo' ? 'Desativar' : 'Ativar'}</Button>
                         <Button size="sm" variant="danger" onClick={() => setAEliminar(s)}>Excluir</Button>
                       </div>

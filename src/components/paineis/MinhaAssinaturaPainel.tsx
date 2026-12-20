@@ -4,7 +4,12 @@ import Link from "next/link";
 import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { NOME_DO_MODULO, ROTA_ASSINATURA, rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
-import { DIAS_DA_DEMONSTRACAO, LIMITE_ESTUDANTES_DEMONSTRACAO } from "@/lib/modulos/demonstracao";
+import {
+  DIAS_DA_DEMONSTRACAO,
+  LIMITE_ESTUDANTES_DEMONSTRACAO,
+  ehDemonstracaoIndisponivelComPlanoPago,
+  mostrarAvisoDemonstracaoJaUsada,
+} from "@/lib/modulos/demonstracao";
 import type { ModuloCatalogo } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
@@ -37,6 +42,9 @@ export default function MinhaAssinaturaPainel() {
       await Promise.all([carregar(), recarregar()]);
     } catch (e) {
       setErro(formatApiError(e, "Não foi possível ativar a demonstração gratuita."));
+      // Parte 30: a tela estava desatualizada (um pagamento foi confirmado depois de abri-la). O servidor recusa
+      // com a mensagem dele; recarregar faz o botão sumir.
+      if (ehDemonstracaoIndisponivelComPlanoPago(e)) await Promise.all([carregar(), recarregar()]);
     } finally {
       setAtivando(false);
     }
@@ -103,7 +111,7 @@ export default function MinhaAssinaturaPainel() {
               </Button>
             </section>
           )}
-          {!dados.demonstracao.disponivel && dados.demonstracao.usada && !dados.demonstracao.em_curso && (
+          {mostrarAvisoDemonstracaoJaUsada(dados.demonstracao) && (
             <p className="text-sm text-gray-500 dark:text-gray-400">A demonstração gratuita desta academia já foi usada.</p>
           )}
 

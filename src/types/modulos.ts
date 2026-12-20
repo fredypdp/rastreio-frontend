@@ -113,7 +113,18 @@ export interface AssinaturaResponse {
   data: {
     codigo_academia: string;
     limite: LimiteEstudantes;
-    demonstracao: { disponivel: boolean; usada: boolean; em_curso: boolean };
+    /**
+     * Parte 30 (back-end, Tarefa 152): `disponivel` é falso se a demonstração já foi usada OU se há plano/módulo
+     * PAGO em curso. `motivo_indisponivel` diz qual dos dois ('' quando disponível). Servidor anterior à 7.6.0
+     * não manda os dois últimos campos.
+     */
+    demonstracao: {
+      disponivel: boolean;
+      usada: boolean;
+      em_curso: boolean;
+      plano_pago_em_curso?: boolean;
+      motivo_indisponivel?: 'ja_usada' | 'plano_pago_em_curso' | '';
+    };
     estados: EstadoModulo[];
     periodos: PeriodoAssinatura[];
     modulos?: ModuloCatalogo[];

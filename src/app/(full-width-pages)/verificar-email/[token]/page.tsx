@@ -15,27 +15,26 @@ interface ErrorDetails {
   actionLink?: string;
 }
 
+const DETALHES_TOKEN_INVALIDO: ErrorDetails = {
+  title: 'Token Inválido',
+  message: 'O link de verificação está incompleto ou inválido.',
+  icon: 'error',
+  actionText: 'Voltar ao Painel',
+  actionLink: '/'
+};
+
 export default function VerificarEmailPage() {
   const params = useParams();
   const router = useRouter();
   const token = params.token as string;
   
-  const [status, setStatus] = useState<Status>('loading');
+  // Sem token o estado já nasce de erro (derivado, sem setState dentro do efeito).
+  const [status, setStatus] = useState<Status>(token ? 'loading' : 'error');
   const [message, setMessage] = useState('');
-  const [errorDetails, setErrorDetails] = useState<ErrorDetails | null>(null);
+  const [errorDetails, setErrorDetails] = useState<ErrorDetails | null>(token ? null : DETALHES_TOKEN_INVALIDO);
 
   useEffect(() => {
-    if (!token) {
-      setStatus('error');
-      setErrorDetails({
-        title: 'Token Inválido',
-        message: 'O link de verificação está incompleto ou inválido.',
-        icon: 'error',
-        actionText: 'Voltar ao Painel',
-        actionLink: '/'
-      });
-      return;
-    }
+    if (!token) return;
 
     const verificar = async () => {
       try {

@@ -1111,7 +1111,8 @@ export interface CredenciaisEnvio {
     | 'falha_envio'
     | 'em_fila'
     | 'telefone_invalido'
-    | 'canal_indisponivel';
+    | 'canal_indisponivel'
+    | 'canal_email_indisponivel';
 }
 
 /** POST /estudantes/:codigo/credenciais/reenviar e equivalentes de academia/admin. */

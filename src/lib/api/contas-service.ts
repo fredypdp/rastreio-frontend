@@ -28,6 +28,7 @@ import type {
   VinculoProfessor,
   ContaPessoaResumo,
 } from '@/types/contas';
+import type { ReenviarCredenciaisResponse } from '@/types/api';
 
 const opcoes = (token?: string) => ({ token: token || tokenStorage.get() || undefined });
 const id = encodeURIComponent;
@@ -58,6 +59,13 @@ export const secretarioService = {
 
   eliminar: (secretarioId: string, motivo?: string, token?: string) =>
     api.delete<{ message: string }, { motivo?: string }>(`/academia/secretarios/${id(secretarioId)}`, motivo ? { motivo } : undefined, opcoes(token)),
+
+  /**
+   * POST /secretarios/:id/credenciais/reenviar (Tarefa 152 do back-end) — só a academia (nunca outro secretário).
+   * Nova senha temporária por e-mail (se a conta tem e-mail) ou SMS; invalida as sessões; 429 dentro de 10 minutos.
+   */
+  reenviarCredenciais: (secretarioId: string, token?: string) =>
+    api.post<ReenviarCredenciaisResponse>(`/secretarios/${id(secretarioId)}/credenciais/reenviar`, undefined, opcoes(token)),
 };
 
 /** Professores: academia, ou secretário com professores.ver / professores.gerir. */
@@ -93,6 +101,13 @@ export const professorService = {
 
   removerVinculo: (professorId: string, vinculoId: string, token?: string) =>
     api.delete<{ message: string }>(`/academia/professores/${id(professorId)}/vinculos/${id(vinculoId)}`, opcoes(token)),
+
+  /**
+   * POST /professores/:id/credenciais/reenviar (Tarefa 152 do back-end) — a academia, ou o secretário com
+   * `professores.gerir`. Nova senha temporária por SMS (por e-mail na demonstração gratuita).
+   */
+  reenviarCredenciais: (professorId: string, token?: string) =>
+    api.post<ReenviarCredenciaisResponse>(`/professores/${id(professorId)}/credenciais/reenviar`, undefined, opcoes(token)),
 };
 
 /** Professores da turma (gestão de turma, Tarefa 150 do back-end): quem leciona cada matéria da turma. */
@@ -134,6 +149,15 @@ function consulta(filtros?: Record<string, string | undefined>): string {
 
 /** Encarregado: rotas da própria conta e rotas de academia/estudante ligadas a ele. */
 export const encarregadoService = {
+  /**
+   * POST /encarregados/:id/credenciais/reenviar (Tarefa 152 do back-end) — a academia (só se TODOS os educandos
+   * dele são dela), o secretário com `estudantes.credenciais`, ou adm/fpp (só encarregado sem educando em
+   * academia). `:id` é o `id` da conta. 403 `reenvio_indisponivel` = fora do alcance; SMS por conta do Spuri,
+   * barrado na demonstração (403 `recurso_indisponivel`). Ainda sem tela: entra na página Encarregados (Parte 15 do Plano 2).
+   */
+  reenviarCredenciais: (encarregadoId: string, token?: string) =>
+    api.post<ReenviarCredenciaisResponse>(`/encarregados/${id(encarregadoId)}/credenciais/reenviar`, undefined, opcoes(token)),
+
   /** GET /encarregado/educandos */
   listarEducandos: (token?: string) => api.get<ListaEducandosResponse>('/encarregado/educandos', opcoes(token)),
 

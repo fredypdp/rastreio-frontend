@@ -77,7 +77,6 @@ export default function SelecaoContextoMassa({ onModeloGerado, modoCadastro, onM
     setCursoId('');
     setAnoAcademico('');
     setCodigoTurma('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nivel]);
 
   useEffect(() => {
@@ -112,7 +111,6 @@ export default function SelecaoContextoMassa({ onModeloGerado, modoCadastro, onM
         .map((v) => ({ value: v, label: getAnoLabel(v) }));
     }
     return [];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nivel, cursoSelecionado, user?.academia?.anos_academicos]);
 
   const precisaCurso = nivel === 'medio' || nivel === 'superior';

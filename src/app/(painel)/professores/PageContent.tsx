@@ -25,6 +25,7 @@ import { rotuloDoAno } from "@/lib/anos-academicos";
 import { useModulos } from "@/context/ModulosContext";
 import { useUserCookie } from "@/hooks/useUserCookie";
 import { temPermissao } from "@/lib/perfil-efetivo";
+import { canalPrevisto, feedbackDoReenvio, textoConfirmacaoReenvio, textoErroDoReenvio } from "@/lib/contas/reenvio-credenciais";
 import type { CredenciaisEnvio, Curso, Materia } from "@/types/api";
 import type { NovaDisciplinaProfessor, ProfessorComVinculos } from "@/types/contas";
 
@@ -68,6 +69,7 @@ export default function ProfessoresPageContent() {
   const [ocupado, setOcupado] = useState(false);
 
   const [aEliminar, setAEliminar] = useState<ProfessorComVinculos | null>(null);
+  const [reenviandoId, setReenviandoId] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -150,6 +152,29 @@ export default function ProfessoresPageContent() {
     }
   };
 
+  // Parte 28 (Tarefa 55 / back-end Tarefa 152): nova senha temporária, por SMS (por e-mail na demonstração).
+  // A falha do envio nunca apaga nem desativa a conta: o reenvio continua disponível.
+  const reenviar = async (p: ProfessorComVinculos) => {
+    const conta = p.professor;
+    if (!window.confirm(textoConfirmacaoReenvio(conta.nome, canalPrevisto("professor", conta, emDemonstracao)))) return;
+    setErro(null);
+    setMensagem(null);
+    setCredenciais(null);
+    setReenviandoId(conta.id);
+    try {
+      const res = await professorService.reenviarCredenciais(conta.id);
+      const f = feedbackDoReenvio(res, conta.nome);
+      // Recarrega ANTES de avisar: carregar() limpa o erro, e o aviso de "envio falhou" não pode sumir.
+      await carregar();
+      if (f.tipo === "ok") setMensagem(f.texto);
+      else setErro(f.texto);
+    } catch (err) {
+      setErro(textoErroDoReenvio(err));
+    } finally {
+      setReenviandoId(null);
+    }
+  };
+
   const adicionarDisciplinas = async () => {
     if (!gerindo || acrescentar.length === 0) return;
     setErroDisciplina(null);
@@ -226,13 +251,27 @@ export default function ProfessoresPageContent() {
                     <td className="py-3 pr-4 font-medium text-gray-800 dark:text-white/90">{p.professor.nome}</td>
                     <td className="py-3 pr-4">{p.professor.codigo}</td>
                     <td className="py-3 pr-4">{p.professor.telefone}</td>
-                    <td className="py-3 pr-4"><Badge color={p.professor.status === "ativo" ? "success" : "warning"}>{p.professor.status}</Badge></td>
+                    <td className="py-3 pr-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge color={p.professor.status === "ativo" ? "success" : "warning"}>{p.professor.status}</Badge>
+                        {p.professor.deve_alterar_senha && (
+                          <span title="Ainda não trocou a senha temporária. Se não recebeu as credenciais, use Reenviar credenciais.">
+                            <Badge color="warning" size="sm">Credenciais pendentes</Badge>
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-3 pr-4">{p.disciplinas?.length ?? 0}</td>
                     <td className="py-3 pr-4">{p.vinculos.length}</td>
                     {podeGerir && (
                       <td className="py-3 text-right">
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="outline" onClick={() => { setErroDisciplina(null); setAcrescentar([]); setGerindoId(p.professor.id); }}>Disciplinas</Button>
+                          {p.professor.status === "ativo" && (
+                            <Button size="sm" variant="outline" disabled={reenviandoId !== null} onClick={() => reenviar(p)}>
+                              {reenviandoId === p.professor.id ? "A reenviar..." : "Reenviar credenciais"}
+                            </Button>
+                          )}
                           <Button size="sm" variant="outline" onClick={() => acao(() => (p.professor.status === "ativo" ? professorService.desativar(p.professor.id) : professorService.ativar(p.professor.id)), "Não foi possível alterar o estado.")}>
                             {p.professor.status === "ativo" ? "Desativar" : "Ativar"}
                           </Button>

@@ -38,9 +38,8 @@ export default function AppSidebar() {
   useEffect(() => {
     // Fecha a sidebar mobile sempre que a rota mudar (clique em qualquer
     // item de navegação, inclusive subitens, ou navegação programática).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     closeMobileSidebar();
-  }, [pathname]);
+  }, [pathname, closeMobileSidebar]);
 
   // A partir daqui: posicionamento real (não estimado) da sidebar no mobile.
   // Em vez de supor que o header sempre mede 4rem, medimos a posição real
@@ -50,7 +49,10 @@ export default function AppSidebar() {
   // começa logo abaixo do header e nunca invade a área coberta pelo
   // navegador, independente de aparelho, navegador ou altura real do header.
   const [isDesktop, setIsDesktop] = useState(false);
-  const [mobileBounds, setMobileBounds] = useState<{ top: number; height: number } | null>(null);
+  const [medidaMobile, setMedidaMobile] = useState<{ top: number; height: number } | null>(null);
+  // No desktop não há medição (as classes lg: cuidam do posicionamento): o valor é derivado, não guardado
+  // por um setState dentro do efeito.
+  const mobileBounds = isDesktop ? null : medidaMobile;
 
   useEffect(() => {
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
@@ -68,10 +70,7 @@ export default function AppSidebar() {
     // No desktop a sidebar não é um overlay sobre o header; as classes
     // Tailwind (lg:) já cuidam do posicionamento e nenhuma medição é
     // necessária.
-    if (isDesktop) {
-      setMobileBounds(null);
-      return;
-    }
+    if (isDesktop) return;
 
     const updateBounds = () => {
       const header = document.getElementById("app-header");
@@ -79,7 +78,7 @@ export default function AppSidebar() {
       const top = header ? header.getBoundingClientRect().bottom : 64;
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
 
-      setMobileBounds({ top, height: Math.max(viewportHeight - top, 0) });
+      setMedidaMobile({ top, height: Math.max(viewportHeight - top, 0) });
     };
 
     updateBounds();
