@@ -1581,7 +1581,15 @@ export default function PageContent() {
   };
 
   // ─── Gerar Notas ──────────────────────────────────────────────────────────────
+  // Plano 2, Parte 2: lançar nota e falta é só do professor (rotas /professor/...). Esta ferramenta entra com a
+  // conta da academia, que não pode mais lançar; semear notas e faltas exige entrar como professor com vínculo.
+  const NOTAS_E_FALTAS_SO_PROFESSOR = true;
+
   const gerarNotas = async () => {
+    if (NOTAS_E_FALTAS_SO_PROFESSOR) {
+      addLog("✗ Indisponível: a academia não lança notas. Entre como professor (com vínculo na turma e na matéria) e lance pela área do professor.", "err");
+      return;
+    }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
       addLog("Sem matérias ou estudantes — crie-os primeiro", "warn");
       return;
@@ -1749,7 +1757,7 @@ export default function PageContent() {
       const label = chunks.length > 1 ? `Notas ${ci + 1}/${chunks.length}` : "Notas";
       addLog(`  📦 Submetendo job ${ci + 1}/${chunks.length} — ${chunk.length} nota(s)...`, "info");
 
-      const { ok, data } = await callApi("POST", "/academia/notas-aluno/async", chunk, academia.token);
+      const { ok, data } = await callApi("POST", "/professor/notas/async", chunk, academia.token);
       if (!ok) {
         const errMsg = (data as any)?.message || (data as any)?.error || "Erro ao submeter";
         addLog(`  ✗ Erro no job ${ci + 1}: ${errMsg}`, "err");
@@ -1778,6 +1786,10 @@ export default function PageContent() {
 
   // ─── Gerar Faltas ─────────────────────────────────────────────────────────────
   const gerarFaltas = async () => {
+    if (NOTAS_E_FALTAS_SO_PROFESSOR) {
+      addLog("✗ Indisponível: a academia não lança faltas. Entre como professor (com vínculo na turma e na matéria) e lance pela área do professor.", "err");
+      return;
+    }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
       addLog("Sem matérias ou estudantes", "warn");
       return;
@@ -1888,7 +1900,7 @@ export default function PageContent() {
       const label = chunksFalta.length > 1 ? `Faltas ${ci + 1}/${chunksFalta.length}` : "Faltas";
       addLog(`  📦 Submetendo job ${ci + 1}/${chunksFalta.length} — ${chunk.length} falta(s)...`, "info");
 
-      const { ok, data } = await callApi("POST", "/academia/faltas-aluno/async", chunk, academia.token);
+      const { ok, data } = await callApi("POST", "/professor/faltas/async", chunk, academia.token);
       if (!ok) {
         const errMsg = (data as any)?.message || (data as any)?.error || "Erro ao submeter";
         addLog(`  ✗ Erro no job ${ci + 1}: ${errMsg}`, "err");
@@ -2111,7 +2123,7 @@ export default function PageContent() {
                 </div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-                {(academia.tipo === "superior" ? ["/academia/curso/async", "/academia/materia", "/academia/notas-aluno/async", "/academia/faltas-aluno/async"] : ["/academia/categorias-nota", "/academia/estudante/register/async", "/academia/turma/async", "/academia/notas-aluno/async"]).map(endpoint => (
+                {(academia.tipo === "superior" ? ["/academia/curso/async", "/academia/materia"] : ["/academia/categorias-nota", "/academia/estudante/register/async", "/academia/turma/async"]).map(endpoint => (
                   <span key={endpoint} style={{ border: "1px solid #334155", borderRadius: 999, padding: "4px 9px", color: "#cbd5e1", fontSize: 11, background: "#0a1929" }}>{endpoint}</span>
                 ))}
               </div>

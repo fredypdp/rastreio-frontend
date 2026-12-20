@@ -296,25 +296,6 @@ function ensureApiDate(value: string | undefined, fieldName: string): string | u
   return normalized;
 }
 
-function ensureQuantidadePositiva(value: number | undefined, fieldName: string): number | undefined {
-  if (value === undefined) return value;
-  if (!Number.isFinite(value) || value < 1) {
-    throw new Error(`${fieldName} deve ser maior ou igual a 1`);
-  }
-  return value;
-}
-
-function prepareRegistrarFalta(data: RegistrarFaltasRequest): RegistrarFaltasRequest {
-  return {
-    ...data,
-    codigo_estudante: data.codigo_estudante?.trim(),
-    materia_disciplinar_id: data.materia_disciplinar_id?.trim(),
-    data: ensureApiDate(data.data, 'Data da falta')!,
-    quantidade: ensureQuantidadePositiva(data.quantidade, 'Quantidade')!,
-    observacao: data.observacao?.trim() || undefined,
-  };
-}
-
 function appendMultiValueParam(qs: URLSearchParams, key: string, value?: string | string[]) {
   if (!value) return;
   if (Array.isArray(value)) {
@@ -1315,38 +1296,6 @@ export const academiaService = {
   baixarDocumentoEstudante: (codigoEstudante: string, campo: string, token?: string, params?: { nivel?: string; ano_academico?: string }) =>
     documentosService.baixarDocumentoEstudante(codigoEstudante, campo, token, params),
 
-  // ── Notas ──────────────────────────────────────────────────────────
-
-  registrarNota: (data: RegistrarNotasRequest, token?: string) =>
-    api.post<RegistrarNotaResponse>(
-      '/academia/notas-aluno',
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  corrigirNota: (id: string, data: CorrigirNotaRequest, token?: string) =>
-    api.patch<CorrigirNotaResponse, CorrigirNotaRequest>(
-      `/academia/notas-aluno/${id}`,
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  // ── Faltas ──────────────────────────────────────────────────────────
-
-  registrarFaltas: (data: RegistrarFaltasRequest, token?: string) =>
-    api.post<{ message: string; estudante: string; materia: string; quantidade: number; ano_academico: string }>(
-      '/academia/faltas-aluno',
-      prepareRegistrarFalta(data),
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  corrigirFalta: (id: string, data: CorrigirFaltaRequest, token?: string) =>
-    api.patch<CorrigirFaltaResponse, CorrigirFaltaRequest>(
-      `/academia/faltas-aluno/${id}`,
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
   /** GET /academia/faltas/configuracao — limite de faltas e reprovação por faltas da academia. */
   obterConfiguracaoFaltas: (token?: string) =>
     api.get<ConfiguracaoFaltasResponse>('/academia/faltas/configuracao', { token: token || tokenStorage.get() || undefined }),
@@ -1833,11 +1782,6 @@ export const academiaService = {
   deletarSumario: (id: string, token?: string) =>
     api.delete<{ message: string }>(`/academia/sumario/${id}`, { token: token || tokenStorage.get() || undefined }),
 
-  desvincularSumarioFalta: (faltaId: string, token?: string) =>
-    api.put<{ message: string; id: string }>(
-      `/academia/faltas-aluno/${faltaId}/desvincular-sumario`, {}, { token: token || tokenStorage.get() || undefined }
-    ),
-
   // ── Turmas ────────────────────────────────────────────────────────
 
   criarTurma: (data: CriarTurmaRequest, token?: string) =>
@@ -1937,25 +1881,6 @@ export const academiaService = {
         com_arquivo: false,
         estudantes: data.map(prepareCriarEstudante),
       },
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  // ── Async — notas ──────────────────────────────────────────────────
-
-  registrarNotaBatchAsync: (data: RegistrarNotasRequest[], token?: string) =>
-    api.post<AsyncBatchResponse>(
-      '/academia/notas-aluno/async',
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-
-  // ── Async — faltas ────────────────────────────────────────────────
-
-  registrarFaltasBatchAsync: (data: RegistrarFaltasRequest[], token?: string) =>
-    api.post<AsyncBatchResponse>(
-      '/academia/faltas-aluno/async',
-      data.map(prepareRegistrarFalta),
       { token: token || tokenStorage.get() || undefined }
     ),
 

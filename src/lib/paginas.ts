@@ -133,7 +133,9 @@ export const PAGINAS: Pagina[] = [
   { path: '/assinatura/historico', rotulo: 'Histórico de períodos', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true },
   { path: '/assinatura/pedidos', rotulo: 'Pedidos e pagamentos', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true },
   { path: '/assinatura/regras-de-cobranca', rotulo: 'Como funciona a cobrança', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true },
-  { path: '/professor', rotulo: 'Minhas turmas', tipos: ['professor'], redireciona: '/painel', modulo: 'gestao_academica', barra: { item: 'Minhas turmas' } },
+  { path: '/professor', rotulo: 'Minhas turmas', tipos: ['professor'], redireciona: '/painel', modulo: 'gestao_academica', barra: { item: 'Minhas turmas' } }, // aqui o professor lança, corrige e remove notas e faltas (Plano 2, Parte 2)
+  { path: '/professor/lancar-notas', rotulo: 'Lançar notas por planilha', tipos: ['professor'], redireciona: '/professor', modulo: 'gestao_academica' },
+  { path: '/professor/lancar-faltas', rotulo: 'Lançar faltas por planilha', tipos: ['professor'], redireciona: '/professor', modulo: 'gestao_academica' },
   { path: '/encarregado', rotulo: 'Meus educandos', tipos: ['encarregado', 'estudante'], redireciona: '/painel', tipoReal: 'encarregado', barra: { item: 'Meus educandos' } },
 
   // ───────────────────────── Gestão Académica ─────────────────────────
@@ -152,10 +154,8 @@ export const PAGINAS: Pagina[] = [
   { path: '/secretarios', rotulo: 'Secretários', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true, barra: { item: 'Secretários' } },
 
   { path: '/notas', rotulo: 'Notas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'notas.ver', barra: { item: 'Notas & Faltas', subitem: 'Notas' } },
-  { path: '/notas/lancar', rotulo: 'Lançar notas', tipos: ACADEMIA, redireciona: '/notas', negadaAoSecretario: true },
   { path: '/faltas', rotulo: 'Faltas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'faltas.ver', barra: { item: 'Notas & Faltas', subitem: 'Faltas' } },
   { path: '/faltas/configuracoes', rotulo: 'Limite de faltas', tipos: ACADEMIA, redireciona: '/faltas', permissao: 'faltas.configurar' },
-  { path: '/faltas/lancar', rotulo: 'Lançar faltas', tipos: ACADEMIA, redireciona: '/faltas', negadaAoSecretario: true },
 
   { path: '/avaliacoes', rotulo: 'Avaliações', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'avaliacoes.ver' },
   { path: '/avaliacoes/avaliacoes-finais', rotulo: 'Avaliações Finais', tipos: 'authenticated', redireciona: '/login', barra: { item: 'Avaliações', subitem: 'Avaliações Finais' } },

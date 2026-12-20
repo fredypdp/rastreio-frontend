@@ -1,17 +1,18 @@
-// src/app/(painel)/notas/lancar/UploadPlanilhaNotas.tsx
+// src/app/(painel)/professor/lancar-faltas/UploadPlanilhaFaltas.tsx
 "use client";
 import { useRef, useState } from 'react';
 import Icon from '@/components/ui/Icon';
 import { useUserCookie } from '@/hooks/useUserCookie';
-import { academiaService, consultasService, tokenStorage } from '@/lib/api';
-import type { ResultadoAnaliseNotas } from './notasTypes';
-import { analisarPlanilhaNotas } from './notasParser';
+import { professorAreaService, tokenStorage } from '@/lib/api';
+import type { Turma, EstudanteDetalhado } from '@/types/api';
+import type { ResultadoAnaliseFaltas } from './faltasTypes';
+import { analisarPlanilhaFaltas } from './faltasParser';
 
-interface UploadPlanilhaNotasProps {
-  onResultado: (resultado: ResultadoAnaliseNotas, nomeArquivo: string) => void;
+interface UploadPlanilhaFaltasProps {
+  onResultado: (resultado: ResultadoAnaliseFaltas, nomeArquivo: string) => void;
 }
 
-export default function UploadPlanilhaNotas({ onResultado }: UploadPlanilhaNotasProps) {
+export default function UploadPlanilhaFaltas({ onResultado }: UploadPlanilhaFaltasProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { user } = useUserCookie();
   const [analisando, setAnalisando] = useState(false);
@@ -25,22 +26,20 @@ export default function UploadPlanilhaNotas({ onResultado }: UploadPlanilhaNotas
     const token = tokenStorage.get() || undefined;
     try {
       // 1ª leitura: só para descobrir o codigo_turma do _meta do modelo.
-      const turmasResp = (await academiaService.listarTurmas(token)) as any;
-      const turmasAtivas = (turmasResp?.turmas ?? []).filter((t: any) => t.status === 'ativo');
-      const analisePrelim = await analisarPlanilhaNotas(file, user?.academia?.codigo_academia, turmasAtivas, []);
+      // As turmas e os estudantes vêm só dos vínculos do professor (o servidor também confere no envio).
+      const turmasResp = await professorAreaService.minhasTurmas(token);
+      const turmasAtivas = turmasResp.data.filter((t) => t.status === 'ativo') as unknown as Turma[];
+      const analisePrelim = await analisarPlanilhaFaltas(file, user?.codigo_academia, turmasAtivas, []);
 
       // 2ª leitura: agora com a lista atual de estudantes da turma, para
       // validar se os códigos da planilha ainda pertencem à turma.
-      let estudantesAtuais: any[] = [];
+      let estudantesAtuais: EstudanteDetalhado[] = [];
       if (analisePrelim.contexto) {
-        const estResp = (await consultasService.listarEstudantes({
-          token,
-          codigo_turma: analisePrelim.contexto.codigoTurma,
-        } as any)) as any;
-        estudantesAtuais = estResp?.estudantes ?? [];
+        const estResp = await professorAreaService.estudantesDaTurma(analisePrelim.contexto.codigoTurma, token);
+        estudantesAtuais = estResp.data as unknown as EstudanteDetalhado[];
       }
 
-      const analise = await analisarPlanilhaNotas(file, user?.academia?.codigo_academia, turmasAtivas, estudantesAtuais);
+      const analise = await analisarPlanilhaFaltas(file, user?.codigo_academia, turmasAtivas, estudantesAtuais);
       onResultado(analise, file.name);
     } catch (err: any) {
       setErroLeitura(

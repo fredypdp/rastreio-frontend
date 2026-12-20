@@ -79,7 +79,7 @@ const ANOS_COM_NOTAS_REGULARES = [
 ];
 const ANOS_COM_EXAME = ["6_ano_fundamental", "9_ano_fundamental", "3_ano_medio"];
 // Exportado para ser reaproveitado como fonte única de verdade pela tela de
-// lançamento de notas em massa (src/app/(painel)/notas/lancar), evitando que
+// lançamento de notas em massa (área do professor), evitando que
 // as duas listas de categorias fixas fiquem dessincronizadas com o tempo.
 export const CATEGORIAS_ESCOLAR = [
   { label: "Nota do professor", value: "nota_professor", anos_academicos: ANOS_COM_NOTAS_REGULARES },
@@ -281,13 +281,11 @@ function TabelaNotasEscolar({
   estudantes,
   codigosTurma,
   anoAcademico,
-  onCorrigir,
 }: {
   notas: Nota[];
   estudantes: EstudanteDetalhado[];
   codigosTurma: string[];
   anoAcademico: string;
-  onCorrigir: (nota: Nota) => void;
 }) {
   const categoriasOrdem = categoriasEscolaresDoAno(anoAcademico, notas);
 
@@ -347,9 +345,9 @@ function TabelaNotasEscolar({
                   return (
                     <td key={cat} className={`px-4 py-3 text-right font-bold ${notaCat ? corNota(notaCat.nota) : "text-gray-300 dark:text-gray-600"}`}>
                       {notaCat ? (
-                        <button type="button" onClick={() => onCorrigir(notaCat)} title={tituloCorrecaoNota(notaCat) ?? "Corrigir nota"} className="inline-flex items-center justify-end rounded px-1 py-0.5 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <span title={tituloCorrecaoNota(notaCat)} className="inline-flex items-center justify-end px-1 py-0.5">
                           {notaText(notaCat.nota)}<NotaCorrigidaBadge nota={notaCat} />
-                        </button>
+                        </span>
                       ) : ""}
                     </td>
                   );
@@ -370,14 +368,12 @@ function TabelaNotasSuperior({
   codigosTurma,
   anoAcademico,
   categorias,
-  onCorrigir,
 }: {
   notas: Nota[];
   estudantes: EstudanteDetalhado[];
   codigosTurma: string[];
   anoAcademico: string;
   categorias: CategoriaNotaItem[];
-  onCorrigir: (nota: Nota) => void;
 }) {
   const categoriasOrdem = categoriasSuperioresDoAno(anoAcademico, notas, categorias);
 
@@ -423,7 +419,7 @@ function TabelaNotasSuperior({
                 <td className="px-4 py-3 text-gray-500 dark:text-gray-400 font-mono text-xs">{exibirCodigoEstudante(codigo)}</td>
                 {categoriasOrdem.map((cat) => {
                   const notaCat = notasEst.find(n => n.categoria === cat);
-                  return <td key={cat} className={`px-4 py-3 text-right font-bold ${notaCat ? corNota(notaCat.nota) : "text-gray-300 dark:text-gray-600"}`}>{notaCat ? <button type="button" onClick={() => onCorrigir(notaCat)} title={tituloCorrecaoNota(notaCat) ?? "Corrigir nota"} className="inline-flex items-center justify-end rounded px-1 py-0.5 hover:bg-gray-100 dark:hover:bg-gray-700">{notaText(notaCat.nota)}<NotaCorrigidaBadge nota={notaCat} /></button> : ""}</td>;
+                  return <td key={cat} className={`px-4 py-3 text-right font-bold ${notaCat ? corNota(notaCat.nota) : "text-gray-300 dark:text-gray-600"}`}>{notaCat ? <span title={tituloCorrecaoNota(notaCat)} className="inline-flex items-center justify-end px-1 py-0.5">{notaText(notaCat.nota)}<NotaCorrigidaBadge nota={notaCat} /></span> : ""}</td>;
                 })}
               </tr>
             ))}
@@ -515,52 +511,6 @@ function ModalGestao({
 }
 
 
-function ModalCorrigirNota({ nota, isOpen, onClose, onConfirm }: { nota: Nota | null; isOpen: boolean; onClose: () => void; onConfirm: (id: string, data: { nota: number; observacao?: string; motivo: string }) => Promise<void>; }) {
-  const [valor, setValor] = useState<number | "">("");
-  const [observacao, setObservacao] = useState("");
-  const [motivo, setMotivo] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!nota || !isOpen) return;
-    setValor(nota.nota);
-    setObservacao(nota.observacao ?? "");
-    setMotivo("");
-    setError(null);
-  }, [nota, isOpen]);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!nota) return;
-    setError(null);
-    const n = Number(valor);
-    if (valor === "" || Number.isNaN(n) || n < 0 || n > 20) { setError("A nota deve estar entre 0 e 20."); return; }
-    if (!motivo.trim()) { setError("Informe o motivo da correção."); return; }
-    setLoading(true);
-    try {
-      await onConfirm(nota.id, { nota: n, observacao: observacao || undefined, motivo: motivo.trim() });
-      onClose();
-    } catch (err: any) {
-      setError(err?.message ?? "Não foi possível corrigir a nota.");
-    } finally { setLoading(false); }
-  }
-
-  if (!isOpen || !nota) return null;
-  return (
-    <Subtela isOpen={isOpen} onClose={onClose} className="max-w-[520px] p-5 lg:p-8">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <h4 className="font-semibold text-gray-900 dark:text-white">Corrigir Nota</h4>
-        {error && <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">{error}</div>}
-        <div><Label>Nota (0–20) *</Label><Input type="number" min="0" max="20" step={0.01} value={valor} onChange={e => setValor(e.target.value === "" ? "" : Number(e.target.value))} /></div>
-        <div><Label>Observação</Label><Input value={observacao} onChange={e => setObservacao(e.target.value)} placeholder="Opcional" /></div>
-        <div><Label>Motivo da correção *</Label><Input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Explique o motivo" /></div>
-        <div className="flex gap-2 justify-end"><Button variant="outline" onClick={onClose} disabled={loading}>Cancelar</Button><Button disabled={loading}>{loading ? "Corrigindo..." : "Corrigir"}</Button></div>
-      </form>
-    </Subtela>
-  );
-}
-
 // ─── componente principal ─────────────────────────────────────────────────────
 
 export default function NotasAcademia() {
@@ -604,8 +554,6 @@ export default function NotasAcademia() {
   const { data: dataAnosLetivosLista,                        execute: buscarAnosLetivos  } = useApi(academiaService.listarAnosLetivosLista);
 
   const { isOpen, openModal, closeModal } = useModal();
-  const { isOpen: isCorrigirOpen, openModal: openCorrigirModal, closeModal: closeCorrigirModal } = useModal();
-  const [notaSelecionada, setNotaSelecionada] = useState<Nota | null>(null);
 
   // A lista completa de estudantes da academia só é necessária dentro do
   // modal "Nova Nota"/"Categoria" (dropdown de estudante pesquisável). Por
@@ -847,16 +795,6 @@ export default function NotasAcademia() {
 
   // ─── handlers de escrita ────────────────────────────────────────────────────
 
-  async function handleCorrigirNota(id: string, data: { nota: number; observacao?: string; motivo: string }) {
-    await academiaService.corrigirNota(id, data, token);
-    showAlert("success", "Nota corrigida com sucesso.");
-    const turmaAtual = layer.type === "notas" ? (layer as any).turma : null;
-    if (turmaAtual) {
-      const l = layer as any;
-      await carregarNotasDosEstudantesDaTurma(turmaAtual, true, { nivel: l.nivel, periodo: l.periodo, superior: l.mode === "sup" });
-    }
-  }
-
   async function handleCriarCategoria(d: CriarCategoriaNotaRequest) {
     await academiaService.criarCategoriaNota(d, token);
     carregarCategorias(token);
@@ -1052,8 +990,8 @@ export default function NotasAcademia() {
         {/* Tabela */}
         {materiasDisponiveis.length > 0 && (
           usarTabelaSuperior
-            ? <TabelaNotasSuperior notas={notasFiltradas} estudantes={estudantes} codigosTurma={codigosTurma} anoAcademico={nivel} categorias={categorias} onCorrigir={(nota) => { setNotaSelecionada(nota); openCorrigirModal(); }} />
-            : <TabelaNotasEscolar  notas={notasFiltradas} estudantes={estudantes} codigosTurma={codigosTurma} anoAcademico={nivel} onCorrigir={(nota) => { setNotaSelecionada(nota); openCorrigirModal(); }} />
+            ? <TabelaNotasSuperior notas={notasFiltradas} estudantes={estudantes} codigosTurma={codigosTurma} anoAcademico={nivel} categorias={categorias} />
+            : <TabelaNotasEscolar  notas={notasFiltradas} estudantes={estudantes} codigosTurma={codigosTurma} anoAcademico={nivel} />
         )}
       </div>
     );
@@ -1412,11 +1350,6 @@ export default function NotasAcademia() {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/notas/lancar" className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-3 py-1.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600">
-              <Icon icon="mdi:upload" width={16} /> Lançar Notas
-            </Link>
-          </div>
           {turmas.length > 0 && (
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
               {turmasAtivas.length} turma(s) ativa(s){!loadingEstud && estudantes.length > 0 ? ` · ${estudantes.length} estudante(s)` : ""} · {todasNotas.length} nota(s)
@@ -1431,13 +1364,6 @@ export default function NotasAcademia() {
       </div>
 
       {renderLayer()}
-
-      <ModalCorrigirNota
-        nota={notaSelecionada}
-        isOpen={isCorrigirOpen}
-        onClose={closeCorrigirModal}
-        onConfirm={handleCorrigirNota}
-      />
 
       <ModalGestao
         isOpen={isOpen}

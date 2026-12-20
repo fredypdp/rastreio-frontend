@@ -166,9 +166,15 @@ describe('regras herdadas pelas páginas filhas', () => {
     expect(moduloDaPagina('/assinatura')).toBeNull();
   });
 
-  it('lançar nota e falta é só do professor: nem o secretário com todas as permissões abre', () => {
-    expect(secretarioPodeAbrirPagina('/notas/lancar', PERMISSOES_TODAS)).toBe(false);
-    expect(secretarioPodeAbrirPagina('/faltas/lancar', PERMISSOES_TODAS)).toBe(false);
+  it('lançar nota e falta é só do professor (Plano 2, Parte 2): a academia e o secretário não têm página de lançamento', () => {
+    // As páginas de lançamento da academia deixaram de existir; o professor lança em /professor.
+    expect(PAGINAS.some((p) => p.path === '/notas/lancar' || p.path === '/faltas/lancar')).toBe(false);
+    expect(paginaDe('/notas/lancar')).toBeNull();
+    expect(paginaDe('/faltas/lancar')).toBeNull();
+    expect(paginaDe('/professor')?.tipos).toEqual(['professor']);
+    // A planilha de lançamento em massa passou da academia para o professor.
+    expect(paginaDe('/professor/lancar-notas')?.tipos).toEqual(['professor']);
+    expect(paginaDe('/professor/lancar-faltas')?.tipos).toEqual(['professor']);
     expect(secretarioPodeAbrirPagina('/assinatura/pedidos', PERMISSOES_TODAS)).toBe(false);
     expect(secretarioPodeAbrirPagina('/financas/configuracoes/provedor', PERMISSOES_TODAS)).toBe(false);
   });

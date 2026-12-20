@@ -1,4 +1,4 @@
-// src/app/(painel)/faltas/lancar/PageContent.tsx
+// src/app/(painel)/professor/lancar-notas/PageContent.tsx
 "use client";
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import Link from 'next/link';
@@ -7,11 +7,11 @@ import Icon from '@/components/ui/Icon';
 import { useUserCookie } from '@/hooks/useUserCookie';
 import { useUserType } from '@/hooks/useRoutePermission';
 import UnauthorizedAccess from '@/components/guards/UnauthorizedAccess';
-import LancamentoFaltasForm from './LancamentoFaltasForm';
+import LancamentoNotasForm from './LancamentoNotasForm';
 
 export default function PageContent() {
   const { user, loading } = useUserCookie();
-  const { isAcademia } = useUserType();
+  const { isProfessor } = useUserType();
 
   if (loading) {
     return (
@@ -21,20 +21,20 @@ export default function PageContent() {
     );
   }
 
-  if (!user || !isAcademia) {
-    return <UnauthorizedAccess requiredTypes={['academia']} message="Esta página está disponível apenas para academias." />;
+  if (!user || !isProfessor) {
+    return <UnauthorizedAccess requiredTypes={['professor']} message="Esta página está disponível apenas para professores." />;
   }
 
   return (
     <div>
-      <PageBreadcrumb pageTitle="Lançar Faltas" />
+      <PageBreadcrumb pageTitle="Lançar Notas" />
 
       <div className="max-w-3xl">
         <div className="flex items-center gap-3 mb-6">
-          <BotaoVoltar href="/faltas" destino="faltas" />
+          <BotaoVoltar href="/professor" destino="minhas turmas" />
         </div>
 
-        <LancamentoFaltasForm />
+        <LancamentoNotasForm />
       </div>
     </div>
   );

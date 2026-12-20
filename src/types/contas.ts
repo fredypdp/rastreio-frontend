@@ -158,6 +158,18 @@ export interface MeuVinculoProfessor {
   nivel: string;
   turno: string;
   status_turma: string;
+  /** Período fixo da matéria (ensino superior: "1_semestre"/"2_semestre"); vazio na escola. */
+  materia_periodo: string;
+  /** "escolar" ou "superior". */
+  materia_tipo: string;
+}
+
+/** Categoria de nota que o professor pode usar (GET /professor/categorias-nota). */
+export interface CategoriaNotaProfessor {
+  codigo: string;
+  nome: string;
+  /** Vazio vale para todos os anos académicos. */
+  anos_academicos?: string[];
 }
 
 export interface MinhaTurmaProfessor {

@@ -4,9 +4,12 @@
 // (seção 27) e encarregados (seção 28 da Documentação da API).
 
 import { api, tokenStorage } from './client';
+import type { Sumario, CorrigirFaltaRequest, CorrigirNotaRequest, RegistrarFaltasRequest, RegistrarNotasRequest, RegistrarNotaResponse, CorrigirFaltaResponse, CorrigirNotaResponse } from '@/types/api';
+import type { AsyncBatchResponse } from './job-service';
 import type {
   BlocoEncarregado,
   BuscarEncarregadoResponse,
+  CategoriaNotaProfessor,
   CriarContaResponse,
   CriarProfessorRequest,
   CriarSecretarioRequest,
@@ -121,7 +124,27 @@ export const turmaProfessoresService = {
       `/academia/turma/${id(codigoTurma)}/professores/${id(materiaId)}`, { professor_id: professorId }, opcoes(token)),
 };
 
-/** Área do professor: só consulta, já filtrada pelos vínculos ativos. */
+const DATA_API = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Confere data AAAA-MM-DD e quantidade >= 1 antes de enviar a falta (o servidor confere de novo). */
+function prepararFalta(data: RegistrarFaltasRequest): RegistrarFaltasRequest {
+  const dia = data.data?.trim();
+  if (!dia || !DATA_API.test(dia)) throw new Error('Data da falta deve estar no formato AAAA-MM-DD');
+  if (!Number.isFinite(data.quantidade) || data.quantidade < 1) throw new Error('Quantidade deve ser maior ou igual a 1');
+  return {
+    ...data,
+    codigo_estudante: data.codigo_estudante?.trim(),
+    materia_disciplinar_id: data.materia_disciplinar_id?.trim(),
+    data: dia,
+    observacao: data.observacao?.trim() || undefined,
+  };
+}
+
+/**
+ * Área do professor. Consulta (filtrada pelos vínculos ativos) e, desde o Plano 2 (Parte 2), é aqui —
+ * e só aqui — que se lança, corrige e remove nota e falta: a academia e o secretário apenas consultam.
+ * O servidor exige vínculo ativo turma + matéria com o estudante; sem vínculo responde 403.
+ */
 export const professorAreaService = {
   meusVinculos: (token?: string) => api.get<{ data: MeuVinculoProfessor[]; total: number }>('/professor/vinculos', opcoes(token)),
 
@@ -135,6 +158,49 @@ export const professorAreaService = {
 
   faltasDaTurma: (codigoTurma: string, filtros?: { materia_id?: string; ano_lectivo?: string }, token?: string) =>
     api.get<{ data: FaltaConsultaProfessor[]; total: number }>(`/professor/turmas/${id(codigoTurma)}/faltas${consulta(filtros)}`, opcoes(token)),
+
+  /** Categorias de nota que o professor pode usar (fixas na escola; configuradas pela academia no superior). */
+  categoriasNota: (token?: string) =>
+    api.get<{ categorias: CategoriaNotaProfessor[]; total: number }>('/professor/categorias-nota', opcoes(token)),
+
+  /** GET /professor/sumarios — só de matérias a que ele tem vínculo (materia_id é obrigatório). */
+  sumarios: (filtros: { materia_id: string; periodo?: string; ano_academico?: string }, token?: string) =>
+    api.get<{ sumarios: Sumario[] }>(`/professor/sumarios${consulta(filtros)}`, opcoes(token)),
+
+  /** POST /professor/notas */
+  registrarNota: (data: RegistrarNotasRequest, token?: string) => api.post<RegistrarNotaResponse>('/professor/notas', data, opcoes(token)),
+
+  /** PATCH /professor/notas/:id — o motivo é obrigatório. */
+  corrigirNota: (notaId: string, data: CorrigirNotaRequest, token?: string) =>
+    api.patch<CorrigirNotaResponse, CorrigirNotaRequest>(`/professor/notas/${id(notaId)}`, data, opcoes(token)),
+
+  /** DELETE /professor/notas/:id — a nota sai da tela; o histórico fica no registro. O motivo é obrigatório. */
+  removerNota: (notaId: string, motivo: string, token?: string) =>
+    api.delete<{ message: string; id: string }, { motivo: string }>(`/professor/notas/${id(notaId)}`, { motivo }, opcoes(token)),
+
+  /** POST /professor/notas/async — lote; acompanhe pelo hook useAsyncBatch. */
+  registrarNotasEmLote: (data: RegistrarNotasRequest[], token?: string) =>
+    api.post<AsyncBatchResponse>('/professor/notas/async', data, opcoes(token)),
+
+  /** POST /professor/faltas */
+  registrarFalta: (data: RegistrarFaltasRequest, token?: string) =>
+    api.post<{ message: string; estudante: string; materia: string; quantidade: number; ano_academico: string }>('/professor/faltas', prepararFalta(data), opcoes(token)),
+
+  /** PATCH /professor/faltas/:id — o motivo é obrigatório. */
+  corrigirFalta: (faltaId: string, data: CorrigirFaltaRequest, token?: string) =>
+    api.patch<CorrigirFaltaResponse, CorrigirFaltaRequest>(`/professor/faltas/${id(faltaId)}`, data, opcoes(token)),
+
+  /** DELETE /professor/faltas/:id — a falta sai da tela; o histórico fica no registro. O motivo é obrigatório. */
+  removerFalta: (faltaId: string, motivo: string, token?: string) =>
+    api.delete<{ message: string; id: string }, { motivo: string }>(`/professor/faltas/${id(faltaId)}`, { motivo }, opcoes(token)),
+
+  /** PUT /professor/faltas/:id/desvincular-sumario */
+  desvincularSumarioFalta: (faltaId: string, token?: string) =>
+    api.put<{ message: string; id: string }>(`/professor/faltas/${id(faltaId)}/desvincular-sumario`, {}, opcoes(token)),
+
+  /** POST /professor/faltas/async — lote. */
+  registrarFaltasEmLote: (data: RegistrarFaltasRequest[], token?: string) =>
+    api.post<AsyncBatchResponse>('/professor/faltas/async', data.map(prepararFalta), opcoes(token)),
 };
 
 function consulta(filtros?: Record<string, string | undefined>): string {
