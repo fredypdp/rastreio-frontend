@@ -4,6 +4,7 @@ import { jobApiService, pollJob, tokenStorage } from "@/lib/api";
 import { resolveJobItemError } from "@/lib/api/job-service";
 import { getCookie } from "@/lib/utils/cookies";
 import type { ApiDate, MeuPerfilResponse } from "@/types/api";
+import { useTermos } from "@/hooks/useTermos";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -532,6 +533,7 @@ function CategoryCheckboxes({
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function PageContent() {
+  const termos = useTermos();
   const [currentUser, setCurrentUser] = useState<MeuPerfilResponse | null>(null);
   const [academia, setAcademia] = useState<AcademiaInfo | null>(null);
   const [authError, setAuthError] = useState<string>("");
@@ -728,7 +730,7 @@ export default function PageContent() {
     }
 
     addLog(
-      `Dados atualizados: ${cursosData.length} cursos, ${materiasData.length} matérias ativas, ` +
+      `Dados atualizados: ${cursosData.length} cursos, ${materiasData.length} ${termos.disciplinas} ativas, ` +
       `${turmasData.length} turmas, ${estudantesData.length} estudantes, ${categoriasApiData.length} categorias de nota` +
       (anoLetivoAtual ? `, ano letivo: ${anoLetivoAtual.replace("_", "/")}` : ""),
       "dim"
@@ -865,7 +867,7 @@ export default function PageContent() {
     const { tipo, qtd, cursoId } = materiaConfig;
 
     if (!tiposValidos.find(t => t.value === tipo)) {
-      addLog(`  ✗ Tipo de matéria "${tipo}" não é válido para esta academia (${academia.tipo}/${academia.nivel})`, "err");
+      addLog(`  ✗ Tipo de ${termos.disciplina} "${tipo}" não é válido para esta academia (${academia.tipo}/${academia.nivel})`, "err");
       return;
     }
 
@@ -879,7 +881,7 @@ export default function PageContent() {
       }
     }
 
-    addLog(`Gerando ${qtd} matéria(s) do tipo ${tipo}...`, "step");
+    addLog(`Gerando ${qtd} ${termos.disciplina}(s) do tipo ${tipo}...`, "step");
 
     const pool = tipo === "fundamental" ? MATERIAS_FUND : tipo === "medio" ? MATERIAS_MEDIO : MATERIAS_SUPERIOR;
     const cursoAlvo = (tipo === "medio" || tipo === "superior")
@@ -909,7 +911,7 @@ export default function PageContent() {
       .map(m => m.nome.toLowerCase());
     const poolFiltrado = pool.filter(n => !materiasExistentesNomes.includes(n.toLowerCase()));
     if (poolFiltrado.length === 0) {
-      addLog("  ✗ Todas as matérias do pool já existem para este tipo/curso", "warn");
+      addLog(`  ✗ Todas as ${termos.disciplinas} do pool já existem para este tipo/curso`, "warn");
       return;
     }
 
@@ -937,7 +939,7 @@ export default function PageContent() {
 
       const id = (data as any).data?.id;
       criadas++;
-      addLog(`  ✓ Matéria "${nome}" (${anoSelecionado}) ${cursoAlvo ? `→ ${cursoAlvo.nome}` : ""} criada`, "ok");
+      addLog(`  ✓ ${termos.Disciplina} "${nome}" (${anoSelecionado}) ${cursoAlvo ? `→ ${cursoAlvo.nome}` : ""} criada`, "ok");
 
       if (tipo === "superior" && id && cursoAlvo?.periodos?.length) {
         await sleep(300);
@@ -947,7 +949,7 @@ export default function PageContent() {
           addLog(`    ✓ Período "${periodo}" definido`, "dim");
           await sleep(300);
           const { ok: okA } = await callApi("PUT", `/academia/materia/${id}/ativar`, {}, academia.token);
-          if (okA) addLog(`    ✓ Matéria ativada`, "dim");
+          if (okA) addLog(`    ✓ ${termos.Disciplina} ativada`, "dim");
           else addLog(`    ! Falha ao ativar`, "warn");
         } else {
           const errP = (dataP as any)?.message || (dataP as any)?.error || "Erro";
@@ -963,7 +965,7 @@ export default function PageContent() {
 
     await sleep(3000);
     await refreshData();
-    addLog(`${criadas} matéria(s) gerada(s) ✓`, "ok");
+    addLog(`${criadas} ${termos.disciplina}(s) gerada(s) ✓`, "ok");
   };
 
   // ─── Gerar Turmas ─────────────────────────────────────────────────────────────
@@ -1587,11 +1589,11 @@ export default function PageContent() {
 
   const gerarNotas = async () => {
     if (NOTAS_E_FALTAS_SO_PROFESSOR) {
-      addLog("✗ Indisponível: a academia não lança notas. Entre como professor (com vínculo na turma e na matéria) e lance pela área do professor.", "err");
+      addLog(`✗ Indisponível: a academia não lança notas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
       return;
     }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
-      addLog("Sem matérias ou estudantes — crie-os primeiro", "warn");
+      addLog(`Sem ${termos.disciplinas} ou estudantes — crie-os primeiro`, "warn");
       return;
     }
     if (!academia.ano_letivo) { addLog("Academia sem ano letivo configurado", "err"); return; }
@@ -1629,7 +1631,7 @@ export default function PageContent() {
 
     const materiasTipo = materias.filter(m => tiposMateriasCompativeis.includes(m.type));
     if (materiasTipo.length === 0) {
-      addLog(`  ✗ Nenhuma matéria ativa compatível (tipos esperados: ${tiposMateriasCompativeis.join(", ")})`, "err");
+      addLog(`  ✗ Nenhuma ${termos.disciplina} ativa compatível (tipos esperados: ${tiposMateriasCompativeis.join(", ")})`, "err");
       return;
     }
 
@@ -1674,7 +1676,7 @@ export default function PageContent() {
             const cursoPeriodos = cursoMat?.periodos || [];
             periodos = cursoPeriodos.length > 0 ? [cursoPeriodos[0]] : ["1_semestre"];
             addLog(
-              `  ⚠ Matéria "${mat.nome}" sem período definido — usando "${periodos[0]}" como fallback`,
+              `  ⚠ ${termos.Disciplina} "${mat.nome}" sem período definido — usando "${periodos[0]}" como fallback`,
               "warn"
             );
           }
@@ -1729,7 +1731,7 @@ export default function PageContent() {
 
     if (batch.length === 0) {
       addLog(
-        "Nenhuma nota nova para registrar — todas já existem ou nenhuma matéria compatível encontrada",
+        `Nenhuma nota nova para registrar — todas já existem ou nenhuma ${termos.disciplina} compatível encontrada`,
         "info"
       );
       return;
@@ -1787,11 +1789,11 @@ export default function PageContent() {
   // ─── Gerar Faltas ─────────────────────────────────────────────────────────────
   const gerarFaltas = async () => {
     if (NOTAS_E_FALTAS_SO_PROFESSOR) {
-      addLog("✗ Indisponível: a academia não lança faltas. Entre como professor (com vínculo na turma e na matéria) e lance pela área do professor.", "err");
+      addLog(`✗ Indisponível: a academia não lança faltas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
       return;
     }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
-      addLog("Sem matérias ou estudantes", "warn");
+      addLog(`Sem ${termos.disciplinas} ou estudantes`, "warn");
       return;
     }
     if (!academia.ano_letivo) { addLog("Academia sem ano letivo configurado", "err"); return; }
@@ -1807,7 +1809,7 @@ export default function PageContent() {
     const materiasTipo = materias.filter(m => tiposMateriasCompativeisFalta.includes(m.type));
 
     if (materiasTipo.length === 0) {
-      addLog(`  ✗ Nenhuma matéria ativa compatível com esta academia (${academia.tipo}/${academia.nivel || "—"})`, "err");
+      addLog(`  ✗ Nenhuma ${termos.disciplina} ativa compatível com esta academia (${academia.tipo}/${academia.nivel || "—"})`, "err");
       return;
     }
 
@@ -2137,7 +2139,7 @@ export default function PageContent() {
             <Section title="Estado atual">
               {[
                 { label: "Cursos", val: cursos.length, icon: "📚" },
-                { label: "Matérias ativas", val: materias.length, icon: "📖" },
+                { label: `${termos.Disciplinas} ativas`, val: materias.length, icon: "📖" },
                 { label: "Turmas", val: turmas.length, icon: "🏫" },
                 { label: "Estudantes", val: estudantes.length, icon: "👥" },
                 { label: "Sem turma", val: estudantesSemTurma.length, icon: "⚠️", warn: estudantesSemTurma.length > 0 },
@@ -2220,9 +2222,9 @@ export default function PageContent() {
             )}
 
             {/* Matérias */}
-            <Section title="Matérias Disciplinares" badge={`${materias.length} ativas`}>
+            <Section title={termos.Disciplinas} badge={`${materias.length} ativas`}>
               {tiposMateriaDisp.length === 0 ? (
-                <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>Tipo de academia não suporta matérias nesta configuração.</p>
+                <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>Tipo de academia não suporta {termos.disciplinas} nesta configuração.</p>
               ) : (
                 <>
                   <Row>
@@ -2251,12 +2253,12 @@ export default function PageContent() {
                       color="#7c3aed"
                       disabled={(materiaConfig.tipo === "medio" || materiaConfig.tipo === "superior") && cursos.filter(c => c.type === materiaConfig.tipo && c.status === "ativo").length === 0}
                     >
-                      Gerar Matérias
+                      Gerar {termos.Disciplinas}
                     </Btn>
                   </Row>
                   {materiaConfig.tipo === "superior" && (
                     <p style={{ margin: "4px 0 0", fontSize: 11, color: "#facc15" }}>
-                      ⚠ Matérias superiores nascem inativas — período definido automaticamente antes de ativar
+                      ⚠ {termos.Disciplinas} superiores nascem inativas — período definido automaticamente antes de ativar
                     </p>
                   )}
                 </>
@@ -2597,7 +2599,7 @@ export default function PageContent() {
             )}
 
             {/* Notas */}
-            <Section title="Notas" badge={materiasParaNota.length === 0 ? "crie matérias primeiro" : `≈${estimativaNota} notas estimadas`}>
+            <Section title="Notas" badge={materiasParaNota.length === 0 ? `crie ${termos.disciplinas} primeiro` : `≈${estimativaNota} notas estimadas`}>
               <SubSection title={`Categorias — ${tipoNota === "escolar" ? "Escolar" : "Superior"}`}>
                 <CategoryCheckboxes
                   label="Registrar notas para"
@@ -2655,7 +2657,7 @@ export default function PageContent() {
             </Section>
 
             {/* Faltas */}
-            <Section title="Faltas" badge={materiasParaNota.length === 0 ? "crie matérias primeiro" : undefined}>
+            <Section title="Faltas" badge={materiasParaNota.length === 0 ? `crie ${termos.disciplinas} primeiro` : undefined}>
               <Row>
                 <NumberStepper
                   label="Nº estudantes (0 = todos)"

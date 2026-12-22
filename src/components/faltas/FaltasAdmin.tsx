@@ -8,6 +8,7 @@ import type { ApiDate, Falta, Turma, EstudanteDetalhado, Curso } from "@/types/a
 import { Provincias } from "@/types/api";
 import Icon from "@/components/ui/Icon";
 import Alert from "@/components/ui/alert/Alert";
+import { useTermos } from "@/hooks/useTermos";
 
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -244,6 +245,7 @@ function TabelaFaltas({
 // ─── componente principal ─────────────────────────────────────────────────────
 
 export default function FaltasAdmin() {
+  const termos = useTermos();
   const token = tokenStorage.get() ?? undefined;
 
   // navegação global
@@ -619,12 +621,12 @@ export default function FaltasAdmin() {
         {materiasDisponiveis.length === 0 ? (
           <div className="text-center py-10 text-gray-400">
             <Icon icon="mdi:book-outline" width={40} className="mx-auto mb-2 opacity-40" />
-            <p className="text-sm">Nenhuma matéria configurada para este nível.</p>
+            <p className="text-sm">Nenhuma {termos.disciplina} configurada para este nível.</p>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm font-semibold text-gray-900 dark:text-white">
-              {materiaSelecionada ? `Faltas de ${materiaSelecionada.nome}` : "Matérias"}
+              {materiaSelecionada ? `Faltas de ${materiaSelecionada.nome}` : termos.Disciplinas}
             </p>
             <div className="flex flex-wrap gap-2">
               {materiasDisponiveis.map(m => (

@@ -10,6 +10,7 @@ import Alert from "@/components/ui/alert/Alert";
 import Checkbox from "@/components/form/input/Checkbox";
 import { Modal } from "@/components/ui/modal";
 import { getCookie } from "@/lib/utils/cookies";
+import { useTermos } from "@/hooks/useTermos";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -109,6 +110,7 @@ function BarraLoteCursos({ selecionadas, cursosList, onLimpar, onAtivar, onDesat
 // ── Modal confirmar deleção ───────────────────────────────────────────────────
 
 function ModalConfirmarDeleteCurso({ curso, onConfirm, onClose }: { curso: Curso; onConfirm: () => Promise<void>; onClose: () => void }) {
+  const termos = useTermos();
   const [loading, setLoading] = useState(false);
   async function handle() { setLoading(true); try { await onConfirm(); onClose(); } finally { setLoading(false); } }
   return (
@@ -116,7 +118,7 @@ function ModalConfirmarDeleteCurso({ curso, onConfirm, onClose }: { curso: Curso
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Deletar Curso</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Tem certeza que deseja deletar <span className="font-medium text-gray-700 dark:text-gray-200">{curso.nome}</span>?</p>
-        <p className="text-xs text-amber-600 dark:text-amber-400 mb-4">⚠️ Matérias inativas e turmas inativas vinculadas também serão deletadas em cascata.</p>
+        <p className="text-xs text-amber-600 dark:text-amber-400 mb-4">⚠️ {termos.Disciplinas} inativas e turmas inativas vinculadas também serão deletadas em cascata.</p>
         <div className="flex gap-3 justify-end">
           <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancelar</Button>
           <button onClick={handle} disabled={loading} className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors">{loading ? "Deletando..." : "Deletar"}</button>
@@ -129,6 +131,7 @@ function ModalConfirmarDeleteCurso({ curso, onConfirm, onClose }: { curso: Curso
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export default function CursosPainel() {
+  const termos = useTermos();
   const [user] = useState<MeuPerfilResponse | null>(() => getUserFromCookie());
   const [showForm, setShowForm] = useState(false);
   const [editingCurso, setEditingCurso] = useState<Curso | null>(null);
@@ -263,7 +266,7 @@ export default function CursosPainel() {
       const res = await executarDeletarCurso(cursoId);
       let msg = "Curso deletado com sucesso";
       if (res?.turmas_deletadas?.length) msg += ` (${res.turmas_deletadas.length} turma(s) removida(s))`;
-      if (res?.materias_deletadas?.length) msg += ` e ${res.materias_deletadas.length} matéria(s)`;
+      if (res?.materias_deletadas?.length) msg += ` e ${res.materias_deletadas.length} ${termos.disciplina}(s)`;
       showAlert("success", msg);
       executarListarCursos();
     } catch (e: unknown) { showAlert("error", getApiErrorMessage(e, "Erro ao deletar curso")); }

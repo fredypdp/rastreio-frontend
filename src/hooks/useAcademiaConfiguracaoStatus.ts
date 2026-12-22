@@ -6,6 +6,7 @@ import { tokenStorage } from "@/lib/api";
 import { useUserType } from "@/hooks/useRoutePermission";
 import type { ConfiguracaoStatusResponse } from "@/types/api";
 
+import { aplicarTermos } from "@/lib/termos";
 export type ConfiguracaoGuiaStepId = "email-verificacao" | "ano-letivo" | "cursos" | "materias" | "guia-avaliacao-final" | "turmas" | "estudantes" | "estudantes-turmas";
 
 export interface ConfiguracaoGuiaStep {
@@ -33,7 +34,7 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
   const s = status?.steps;
   const needsCourses = nivel === "superior" || (nivel === "escola" && ["medio", "misto"].includes(nivelEscolar ?? ""));
 
-  const base = (id: ConfiguracaoGuiaStepId, title: string, description: string, href: string, completed: boolean, details: string): ConfiguracaoGuiaStep => ({ id, title, description, href, completed, details, unlocked: false, current: false });
+  const base = (id: ConfiguracaoGuiaStepId, title: string, description: string, href: string, completed: boolean, details: string): ConfiguracaoGuiaStep => ({ id, title: aplicarTermos(title, nivel), description: aplicarTermos(description, nivel), href, completed, details: aplicarTermos(details, nivel), unlocked: false, current: false });
 
   const anoLetivoCompleted = Boolean(s?.["ano-letivo"]?.completed);
   const cursosTotalAtivos = s?.cursos?.total_ativos ?? 0;
@@ -71,7 +72,7 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
   }
   if (needsCourses) steps.push(base("cursos", "Criar cursos", "Cadastre os cursos da sua instituição", "/gerenciamento/cursos", cursosTotalAtivos > 0, `${cursosTotalAtivos} curso(s) ativo(s).`));
   steps.push(
-    base("materias", "Criar matérias disciplinares", "Garanta matérias disciplinares para cada ano acadêmico ofertado.", "/gerenciamento/materias-disciplinares", materiasCompleted, "Cobertura exigida para cada ano ofertado e, no superior, para cada período (semestre) do curso."),
+    base("materias", "Criar matérias", "Garanta matérias para cada ano acadêmico ofertado.", "/gerenciamento/materias-disciplinares", materiasCompleted, "Cobertura exigida para cada ano ofertado e, no superior, para cada período (semestre) do curso."),
     base("turmas", "Criar turmas", "Crie turmas ativas para cada ano acadêmico ofertado, exceto o 4º ano médio.", "/gerenciamento/turmas", turmasCompleted, "Cobertura exigida para cada ano ofertado, exceto o 4º ano médio."),
     base("estudantes", "Cadastrar estudantes", "Tenha ao menos um estudante cadastrado em cada nível da instituição.", "/estudantes/cadastrar", estudantesCompleted, `${estudantesTotal} estudante(s) encontrado(s), sem filtro de status.`),
     base("estudantes-turmas", "Adicionar estudantes às turmas", "Para cada ano acadêmico da sua instituição, exceto o 4º ano médio, vincule pelo menos um estudante a uma turma.", "/gerenciamento/turmas", estudantesTurmasCompleted, "Cobertura exigida para cada ano ofertado, exceto o 4º ano médio."),

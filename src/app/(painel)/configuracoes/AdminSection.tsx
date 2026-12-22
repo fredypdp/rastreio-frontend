@@ -77,7 +77,7 @@ const PROJECTIONS: ProjectionMeta[] = [
   {
     name: "faltas",
     label: "Faltas",
-    description: "Registos de faltas por estudante, matéria e data.",
+    description: "Registos de faltas por estudante, disciplina/cadeira e data.",
     tier: 4,
   },
   {

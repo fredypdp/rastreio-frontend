@@ -33,7 +33,6 @@ export default function RegrasDeCobrancaPainel() {
 
         <Secao titulo="Planos e prazos">
           <p>Os planos são mensal, semestral e anual (a Facturação também tem trimestral). Para a cobrança, <b>um mês tem 30 dias</b>: mensal = 30 dias, trimestral = 90, semestral = 180 e anual = 360.</p>
-          <p>O preço do período fica <b>guardado no momento do pedido</b>. Se o preço mudar depois, o período já contratado não muda.</p>
         </Secao>
 
         <Secao titulo="Como o valor é calculado">

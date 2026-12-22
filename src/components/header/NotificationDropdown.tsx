@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { sanitizeApiMessageForCurrentUser } from "@/lib/api/client";
 
+import { useAplicarTermos } from "@/hooks/useTermos";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type NotifTone = "info" | "success" | "error" | "warning";
@@ -339,6 +340,7 @@ interface DetailModalProps {
 }
 
 function DetailModal({ notif, onClose, onRetryStarted, onHidden }: DetailModalProps) {
+  const aplicarTermos = useAplicarTermos();
   const [detail, setDetail]         = useState<JobDetail | null>(null);
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState<string | null>(null);
@@ -475,7 +477,7 @@ function DetailModal({ notif, onClose, onRetryStarted, onHidden }: DetailModalPr
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
               <span style={{ width: 10, height: 10, borderRadius: "50%", background: toneColor[notif.tone], display: "inline-block", flexShrink: 0 }} />
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#f1f5f9" }}>{notif.title}</h3>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#f1f5f9" }}>{aplicarTermos(notif.title)}</h3>
             </div>
             <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
               Job: <span style={{ color: "#94a3b8", fontFamily: "monospace" }}>{notif.jobId}</span>
@@ -685,6 +687,7 @@ function ProgressBar({ value }: { value: number }) {
 }
 
 function NotifItem({ notif, onClick }: { notif: UiNotification; onClick: () => void }) {
+  const aplicarTermos = useAplicarTermos();
   const config       = TONE_CONFIG[notif.tone];
   const isProcessing = notif.status === "processing" || notif.status === "pending";
   const isTerminal   = notif.status === "done" || notif.status === "failed";
@@ -706,7 +709,7 @@ function NotifItem({ notif, onClick }: { notif: UiNotification; onClick: () => v
             notif.tone === "warning" ? "text-orange-700 dark:text-orange-400" :
             "text-gray-800 dark:text-white/90"
           }`}>
-            {notif.title}
+            {aplicarTermos(notif.title)}
           </span>
           <span className="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap flex-shrink-0">
             {formatRelativeTime(notif.createdAt)}

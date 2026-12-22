@@ -16,6 +16,7 @@ import SidebarWidget from "./SidebarWidget";
 import { isTestesPageEnabled } from '@/lib/app-env';
 import { useUserCookie } from '@/hooks/useUserCookie';
 
+import { useAplicarTermos } from "@/hooks/useTermos";
 // A barra lateral é DERIVADA do manifesto único de páginas (`lib/paginas.ts`, Parte 14 do Plano 2):
 // quais itens existem, a ordem, a seção por módulo e quem vê cada um moram lá. Aqui só se desenha.
 // Para criar ou restringir uma página, edite o manifesto; esta tela não repete regra nenhuma.
@@ -30,6 +31,7 @@ type NavItem = {
 const secaoDe = (item: { secao: Secao }): Secao => item.secao;
 
 export default function AppSidebar() {
+  const aplicarTermos = useAplicarTermos();
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, closeMobileSidebar } = useSidebar();
   const pathname = usePathname();
   const { user, loading: loadingUser } = useUserCookie();
@@ -227,7 +229,7 @@ export default function AppSidebar() {
                 {nav.icon}
               </span>
               {(isExpanded || isHovered || isMobileOpen) && (
-                <span className="menu-item-text">{nav.name}</span>
+                <span className="menu-item-text">{aplicarTermos(nav.name)}</span>
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronDownIcon
@@ -255,7 +257,7 @@ export default function AppSidebar() {
                   {nav.icon}
                 </span>
                 {(isExpanded || isHovered || isMobileOpen) && (
-                  <span className="menu-item-text">{nav.name}</span>
+                  <span className="menu-item-text">{aplicarTermos(nav.name)}</span>
                 )}
               </Link>
             )
@@ -284,7 +286,7 @@ export default function AppSidebar() {
                           : "menu-dropdown-item-inactive"
                       }`}
                     >
-                      {subItem.name}
+                      {aplicarTermos(subItem.name)}
                       <span className="flex items-center gap-1 ml-auto">
                         {subItem.new && (
                           <span

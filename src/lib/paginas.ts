@@ -141,7 +141,7 @@ export const PAGINAS: Pagina[] = [
   // ───────────────────────── Gestão Académica ─────────────────────────
   { path: '/gerenciamento', rotulo: 'Gerenciamento', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica' },
   { path: '/gerenciamento/cursos', rotulo: 'Cursos', tipos: ACADEMIA, redireciona: '/', permissao: 'cursos.gerir', foraDoFundamental: true, barra: { item: 'Gerenciamento', subitem: 'Cursos' } },
-  { path: '/gerenciamento/materias-disciplinares', rotulo: 'Matérias Disciplinares', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver', barra: { item: 'Gerenciamento', subitem: 'Matérias Disciplinares' } },
+  { path: '/gerenciamento/materias-disciplinares', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver', barra: { item: 'Gerenciamento', subitem: 'Matérias' } },
   { path: '/gerenciamento/materias', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver' },
   { path: '/gerenciamento/sumarios', rotulo: 'Sumários', tipos: ACADEMIA, redireciona: '/', permissao: 'sumarios.ver', barra: { item: 'Gerenciamento', subitem: 'Sumários' } },
   { path: '/gerenciamento/turmas', rotulo: 'Turmas', tipos: ACADEMIA, redireciona: '/', permissao: 'turmas.ver', barra: { item: 'Gerenciamento', subitem: 'Turmas' } },

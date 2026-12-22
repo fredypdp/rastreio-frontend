@@ -8,13 +8,17 @@ import Button from "@/components/ui/button/Button";
 import Checkbox from "@/components/form/input/Checkbox";
 import { textosReprovacaoPorFaltas } from "@/lib/faltasConfiguracaoTextos";
 import { periodoComTipo, type TipoEnsinoAcademia } from "@/lib/periodo";
+import { useTermos } from "@/hooks/useTermos";
 
+import { useAplicarTermos } from "@/hooks/useTermos";
 const LIMITE_MIN = 1;
 const LIMITE_MAX = 500;
 
 type Salvo = { limite: number | null; reprovacao: boolean };
 
 export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEnsinoAcademia }) {
+  const aplicarTermos = useAplicarTermos();
+  const termos = useTermos();
   const { execute: carregar, loading: carregando } = useApi(academiaService.obterConfiguracaoFaltas);
   const { execute: salvar, loading: salvando } = useApi(academiaService.definirConfiguracaoFaltas);
 
@@ -83,14 +87,14 @@ export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEns
       <section className="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Limite de faltas por {periodoComTipo(tipoEnsino)}</h3>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Número máximo de faltas que um estudante pode ter numa matéria, em cada {periodoComTipo(tipoEnsino)}. O limite é ultrapassado quando o total de faltas é maior do que este número.
+          Número máximo de faltas que um estudante pode ter numa {termos.disciplina}, em cada {periodoComTipo(tipoEnsino)}. O limite é ultrapassado quando o total de faltas é maior do que este número.
         </p>
         <div className="mt-4 space-y-4">
           <Checkbox id="usar-limite-faltas" checked={usarLimite} onChange={alternarLimite} label="Definir limite de faltas" />
           {usarLimite && (
             <div>
               <label htmlFor="limite-faltas" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Máximo de faltas por matéria e {periodoComTipo(tipoEnsino)} *
+                Máximo de faltas por {termos.disciplina} e {periodoComTipo(tipoEnsino)} *
               </label>
               <input
                 id="limite-faltas"
@@ -114,7 +118,7 @@ export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEns
 
       <section className="rounded-xl border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Reprovação por faltas</h3>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{textosReprovacao.resumo}</p>
+        <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{aplicarTermos(textosReprovacao.resumo)}</p>
         <details className="mt-2 text-sm text-gray-500 dark:text-gray-400">
           <summary className="cursor-pointer select-none font-medium text-brand-600 dark:text-brand-400">Saber mais</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">

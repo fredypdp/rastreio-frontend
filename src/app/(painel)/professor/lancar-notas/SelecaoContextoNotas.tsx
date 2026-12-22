@@ -15,12 +15,14 @@ import type { CategoriaNotaProfessor, EstudanteDaTurmaProfessor, MeuVinculoProfe
 import { getAnoLabel, isAnoMedioValue } from '../../estudantes/cadastrar/massaHelpers';
 import { gerarModeloExcelNotas } from './notasTemplate';
 import type { ContextoModeloNotas } from './notasTypes';
+import { useTermos } from "@/hooks/useTermos";
 
 interface SelecaoContextoNotasProps {
   onModeloGerado: (contexto: ContextoModeloNotas) => void;
 }
 
 export default function SelecaoContextoNotas({ onModeloGerado }: SelecaoContextoNotasProps) {
+  const termos = useTermos();
   const { user } = useUserCookie();
   const token = tokenStorage.get() || undefined;
 
@@ -95,7 +97,7 @@ export default function SelecaoContextoNotas({ onModeloGerado }: SelecaoContexto
         <div>
           <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">1. Descarregar o modelo</h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Escolha a turma e a matéria que você leciona, o período e a categoria da nota — o modelo já vem preparado com os estudantes dessa turma, ordenados pelo nome.
+            Escolha a turma e a {termos.disciplina} que você leciona, o período e a categoria da nota — o modelo já vem preparado com os estudantes dessa turma, ordenados pelo nome.
           </p>
         </div>
       </div>
@@ -104,12 +106,12 @@ export default function SelecaoContextoNotas({ onModeloGerado }: SelecaoContexto
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label>Turma e matéria *</Label>
+          <Label>Turma e {termos.disciplina} *</Label>
           <SearchableSelect
             value={vinculoId}
             options={vinculos.map((v) => ({ value: v.id, label: `Turma ${v.codigo_turma} · ${v.materia_nome} (${getAnoLabel(v.nivel)})` }))}
             onChange={(v) => escolherVinculo(v || '')}
-            placeholder={vinculos.length ? 'Selecione a turma e a matéria' : 'Nenhum vínculo ativo encontrado'}
+            placeholder={vinculos.length ? `Selecione a turma e a ${termos.disciplina}` : 'Nenhum vínculo ativo encontrado'}
             isClearable={false}
             isDisabled={vinculos.length === 0}
           />

@@ -11,6 +11,7 @@ import Checkbox from "@/components/form/input/Checkbox";
 import { Modal } from "@/components/ui/modal";
 import { getCookie } from '@/lib/utils/cookies';
 import type { MeuPerfilResponse } from '@/types/api';
+import { useTermos } from "@/hooks/useTermos";
 
 interface MateriaFormData {
   nome: string;
@@ -97,6 +98,7 @@ function BarraLoteMaterias({ selecionadas, materiasList, onLimpar, onAtivar, onD
   selecionadas: Set<string>; materiasList: Materia[]; onLimpar: () => void;
   onAtivar: () => void; onDesativar: () => void; onDeletar: () => void; carregando: boolean;
 }) {
+  const termos = useTermos();
   if (selecionadas.size === 0) return null;
   const sel = materiasList.filter(m => selecionadas.has(m.id));
   const ativas = sel.filter(m => m.status === 'ativo').length;
@@ -106,7 +108,7 @@ function BarraLoteMaterias({ selecionadas, materiasList, onLimpar, onAtivar, onD
     <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 rounded-xl">
       <div className="flex items-center gap-2">
         <span className="flex items-center justify-center w-6 h-6 rounded-full bg-brand-500 text-white text-xs font-bold">{selecionadas.size}</span>
-        <span className="text-sm font-medium text-brand-700 dark:text-brand-300">matéria{selecionadas.size !== 1 ? 's' : ''} selecionada{selecionadas.size !== 1 ? 's' : ''}</span>
+        <span className="text-sm font-medium text-brand-700 dark:text-brand-300">{termos.disciplina}{selecionadas.size !== 1 ? 's' : ''} selecionada{selecionadas.size !== 1 ? 's' : ''}</span>
         {ativas > 0 && <span className="text-xs text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-full">{ativas} ativa{ativas !== 1 ? 's' : ''}</span>}
         {inativas > 0 && <span className="text-xs text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 rounded-full">{inativas} inativa{inativas !== 1 ? 's' : ''}</span>}
       </div>
@@ -123,12 +125,13 @@ function BarraLoteMaterias({ selecionadas, materiasList, onLimpar, onAtivar, onD
 // ── Modais ────────────────────────────────────────────────────────────────────
 
 function ModalConfirmarDelete({ materia, onConfirm, onClose }: { materia: Materia; onConfirm: () => Promise<void>; onClose: () => void }) {
+  const termos = useTermos();
   const [loading, setLoading] = useState(false);
   async function handle() { setLoading(true); try { await onConfirm(); onClose(); } finally { setLoading(false); } }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Deletar Matéria</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Deletar {termos.Disciplina}</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Tem certeza que deseja deletar <span className="font-medium text-gray-700 dark:text-gray-200">{materia.nome}</span>? O histórico é preservado.</p>
         <div className="flex gap-3 justify-end">
           <Button variant="outline" size="sm" onClick={onClose} disabled={loading}>Cancelar</Button>
@@ -241,6 +244,7 @@ function MateriasAgrupadas({ materias, getCursoNome, onEdit, onToggleStatus, onD
   onToggleSelecao: (id: string) => void; onToggleTodas: (lista: Materia[]) => void;
   agruparPorCurso?: boolean;
 }) {
+  const termos = useTermos();
   const [secaoAberta, setSecaoAberta] = useState<Record<string, boolean>>({});
 
   const grupos: Record<string, Materia[]> = {};
@@ -306,7 +310,7 @@ function MateriasAgrupadas({ materias, getCursoNome, onEdit, onToggleStatus, onD
                 <div className="flex items-center gap-3">
                   <Icon icon="mdi:school-outline" className="w-4 h-4 text-brand-500" />
                   <span className="font-semibold text-sm text-gray-800 dark:text-white">{heading}</span>
-                  <span className="text-xs bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 px-2 py-0.5 rounded-full">{lista.length} matéria{lista.length !== 1 ? "s" : ""}</span>
+                  <span className="text-xs bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 px-2 py-0.5 rounded-full">{lista.length} {termos.disciplina}{lista.length !== 1 ? "s" : ""}</span>
                 </div>
                 <Icon icon={aberta ? "mdi:chevron-up" : "mdi:chevron-down"} className="w-5 h-5 text-gray-400" />
               </button>
@@ -356,6 +360,7 @@ function buildMateriaPayload(formData: MateriaFormData, incluirType: boolean): C
 }
 
 export default function MateriaPainel() {
+  const termos = useTermos();
   const [showForm, setShowForm] = useState(false);
   const [editingMateria, setEditingMateria] = useState<Materia | null>(null);
   const [alert, setAlert] = useState<{ variant: "success" | "error" | "warning" | "info"; message: string } | null>(null);
@@ -444,19 +449,19 @@ export default function MateriaPainel() {
   const handleAtivarLote = () => {
     const sel = listaMaterias.filter(m => selecionadas.has(m.id) && m.status === 'inativo');
     if (!sel.length) return;
-    executarBatchSync(id => executarAtivarMateria(id), sel.map(m => m.id), `Ativar ${sel.length} matéria(s)`);
+    executarBatchSync(id => executarAtivarMateria(id), sel.map(m => m.id), `Ativar ${sel.length} ${termos.disciplina}(s)`);
   };
 
   const handleDesativarLote = () => {
     const sel = listaMaterias.filter(m => selecionadas.has(m.id) && m.status === 'ativo');
     if (!sel.length) return;
-    executarBatchSync(id => executarDesativarMateria(id), sel.map(m => m.id), `Desativar ${sel.length} matéria(s)`);
+    executarBatchSync(id => executarDesativarMateria(id), sel.map(m => m.id), `Desativar ${sel.length} ${termos.disciplina}(s)`);
   };
 
   const handleDeletarLote = () => {
     const sel = listaMaterias.filter(m => selecionadas.has(m.id) && m.status === 'inativo');
     if (!sel.length) return;
-    executarBatchSync(id => executarDeletarMateria(id), sel.map(m => m.id), `Deletar ${sel.length} matéria(s)`);
+    executarBatchSync(id => executarDeletarMateria(id), sel.map(m => m.id), `Deletar ${sel.length} ${termos.disciplina}(s)`);
   };
 
   const limparSelecao = () => setSelecionadas(new Set());
@@ -478,13 +483,13 @@ export default function MateriaPainel() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.nome.trim()) { showMsg("error", "Nome da matéria é obrigatório"); return; }
+    if (!formData.nome.trim()) { showMsg("error", `Nome da ${termos.disciplina} é obrigatório`); return; }
     if (!editingMateria) {
       if (formData.anos_academicos.length === 0) { showMsg("error", "Selecione pelo menos um ano ou nível"); return; }
-      if (formData.type === "medio" && formData.anos_academicos.includes("4_ano_medio")) { showMsg("error", "Matérias convencionais do Médio não podem usar o 4º Ano Médio."); return; }
-      if (formData.type === "superior" && formData.anos_academicos.length !== 1) { showMsg("error", "Selecione apenas um ano do curso para esta matéria superior."); return; }
-      if (formData.type !== "fundamental" && !formData.curso_id) { showMsg("error", `Selecione o curso desta matéria de ${formData.type === "medio" ? "Médio" : "Superior"}.`); return; }
-      if (formData.type === "superior" && !formData.periodo) { showMsg("error", "Selecione o semestre da matéria superior na criação."); return; }
+      if (formData.type === "medio" && formData.anos_academicos.includes("4_ano_medio")) { showMsg("error", `${termos.Disciplinas} convencionais do Médio não podem usar o 4º Ano Médio.`); return; }
+      if (formData.type === "superior" && formData.anos_academicos.length !== 1) { showMsg("error", `Selecione apenas um ano do curso para esta ${termos.disciplina} superior.`); return; }
+      if (formData.type !== "fundamental" && !formData.curso_id) { showMsg("error", `Selecione o curso desta ${termos.disciplina} de ${formData.type === "medio" ? "Médio" : "Superior"}.`); return; }
+      if (formData.type === "superior" && !formData.periodo) { showMsg("error", `Selecione o semestre da ${termos.disciplina} superior na criação.`); return; }
     }
     try {
       if (editingMateria) {
@@ -497,15 +502,15 @@ export default function MateriaPainel() {
             pendencia_nivel_conclusao: formData.pendencia_permitida ? formData.pendencia_nivel_conclusao : undefined,
           } : {}),
         });
-        showMsg("success", "Matéria atualizada com sucesso");
+        showMsg("success", `${termos.Disciplina} atualizada com sucesso`);
       }
       else {
         const payload = buildMateriaPayload(formData, isAcademiaMista());
         await executarCriarMateria(payload);
-        showMsg("success", "Matéria criada com sucesso");
+        showMsg("success", `${termos.Disciplina} criada com sucesso`);
       }
       resetForm(); carregarDados();
-    } catch (error: unknown) { showMsg("error", formatApiError(error, "Erro ao salvar matéria")); }
+    } catch (error: unknown) { showMsg("error", formatApiError(error, `Erro ao salvar ${termos.disciplina}`)); }
   };
 
   const handleEdit = (materia: Materia) => {
@@ -516,9 +521,9 @@ export default function MateriaPainel() {
 
   const handleToggleStatus = async (materia: Materia) => {
     try {
-      if (materia.status === "ativo") { await executarDesativarMateria(materia.id); showMsg("success", "Matéria desativada"); }
+      if (materia.status === "ativo") { await executarDesativarMateria(materia.id); showMsg("success", `${termos.Disciplina} desativada`); }
       else {
-        await executarAtivarMateria(materia.id); showMsg("success", "Matéria ativada");
+        await executarAtivarMateria(materia.id); showMsg("success", `${termos.Disciplina} ativada`);
       }
       const token = tokenStorage.get() ?? undefined;
       executarListarMaterias(token);
@@ -527,7 +532,7 @@ export default function MateriaPainel() {
 
   const handleDeletar = async (materiaId: string) => {
     await executarDeletarMateria(materiaId);
-    showMsg("success", "Matéria deletada");
+    showMsg("success", `${termos.Disciplina} deletada`);
     carregarDados();
   };
 
@@ -594,13 +599,13 @@ export default function MateriaPainel() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Matérias Disciplinares</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{`Gerencie as matérias da sua ${user?.academia?.nivel === "superior" ? "Universidade" : "Escola"}`}</p>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{termos.Disciplinas}</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{`Gerencie as ${termos.disciplinas} da sua ${user?.academia?.nivel === "superior" ? "Universidade" : "Escola"}`}</p>
         </div>
         {!showForm && (
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={carregarDados} disabled={ListandoMaterias || ListandoCursos}><Icon icon="mdi:refresh" width={16} />Carregar Matérias</Button>
-            <Button size="sm" onClick={() => setShowForm(true)}><Icon icon="mdi:plus" width={16} />Nova Matéria</Button>
+            <Button size="sm" variant="outline" onClick={carregarDados} disabled={ListandoMaterias || ListandoCursos}><Icon icon="mdi:refresh" width={16} />Carregar {termos.Disciplinas}</Button>
+            <Button size="sm" onClick={() => setShowForm(true)}><Icon icon="mdi:plus" width={16} />Nova {termos.Disciplina}</Button>
           </div>
         )}
       </div>
@@ -608,7 +613,7 @@ export default function MateriaPainel() {
       {/* Form */}
       {showForm && (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-theme-xs p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">{editingMateria ? `Editar: ${editingMateria.nome}` : "Nova Matéria"}</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">{editingMateria ? `Editar: ${editingMateria.nome}` : `Nova ${termos.Disciplina}`}</h3>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nome *</label>
@@ -630,7 +635,7 @@ export default function MateriaPainel() {
                     />
                   </div>
                 )}
-                {formData.type === "superior" && <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg"><p className="text-xs text-amber-700 dark:text-amber-300">⚠️ Matérias superiores exigem o período (semestre) no cadastro; ele deve pertencer aos períodos (semestres) do curso e não é editado depois.</p></div>}
+                {formData.type === "superior" && <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg"><p className="text-xs text-amber-700 dark:text-amber-300">⚠️ {termos.Disciplinas} superiores exigem o período (semestre) no cadastro; ele deve pertencer aos períodos (semestres) do curso e não é editado depois.</p></div>}
                 {formData.type !== "fundamental" && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Curso *</label>
@@ -645,7 +650,7 @@ export default function MateriaPainel() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{formData.type === "superior" ? "Ano do curso *" : "Anos/Níveis *"}</label>
                   {formData.type === "medio" && (
-                    <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Selecione um ou mais anos do curso. O 4º Ano Médio é reservado pela API e não pode ser usado em matérias convencionais.</p>
+                    <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Selecione um ou mais anos do curso. O 4º Ano Médio é reservado pela API e não pode ser usado em {termos.disciplinas} convencionais.</p>
                   )}
                   {formData.type !== "fundamental" && !formData.curso_id ? (
                     <p className="text-xs text-gray-500 dark:text-gray-400">Selecione o curso acima para ver os anos disponíveis.</p>
@@ -693,7 +698,7 @@ export default function MateriaPainel() {
               <div className="grid gap-3 md:grid-cols-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
                 <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                   <input type="checkbox" checked={formData.pendencia_permitida} onChange={e => setFormData({ ...formData, pendencia_permitida: e.target.checked, pendencia_nivel_conclusao: e.target.checked ? formData.pendencia_nivel_conclusao : undefined })} />
-                  Permitir que o estudante conclua esta matéria depois
+                  Permitir que o estudante conclua esta {termos.disciplina} depois
                 </label>
                 {formData.pendencia_permitida && (
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Até qual semestre
@@ -711,7 +716,7 @@ export default function MateriaPainel() {
             )}
             <div className="flex gap-3 pt-4">
               <button type="submit" className="flex-1 px-4 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors">
-                {editingMateria ? (atualizandoMateria ? "Atualizando..." : "Atualizar") : (criandoMateria ? "Criando..." : "Criar Matéria")}
+                {editingMateria ? (atualizandoMateria ? "Atualizando..." : "Atualizar") : (criandoMateria ? "Criando..." : `Criar ${termos.Disciplina}`)}
               </button>
               <button type="button" onClick={resetForm} className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">Cancelar</button>
             </div>
@@ -725,7 +730,7 @@ export default function MateriaPainel() {
         listaMaterias.length === 0 ? (
           <div className="text-center py-12 text-gray-500 dark:text-gray-400">
             <Icon icon="mdi:book-outline" width={48} className="mx-auto mb-3 opacity-30" />
-            <p>Nenhuma matéria cadastrada</p>
+            <p>Nenhuma {termos.disciplina} cadastrada</p>
           </div>
         ) : (
           <>
@@ -733,7 +738,7 @@ export default function MateriaPainel() {
               <div className="flex items-center">
                 <button onClick={() => setViewNivel(v => v === "fundamental" ? "medio" : "fundamental")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-brand-500 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors">
                   <Icon icon={viewNivel === "fundamental" ? "mdi:school" : "mdi:book-education"} width={16} />
-                  {viewNivel === "fundamental" ? "Ver Matérias do Ensino Médio" : "Ver Matérias do Ensino Primário e Iº Ciclo"}
+                  {viewNivel === "fundamental" ? `Ver ${termos.Disciplinas} do Ensino Médio` : `Ver ${termos.Disciplinas} do Ensino Primário e Iº Ciclo`}
                 </button>
               </div>
             )}

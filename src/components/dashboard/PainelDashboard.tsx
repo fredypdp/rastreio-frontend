@@ -19,6 +19,7 @@ import type {
   NotasEstudanteResponse,
   FaltasEstudanteResponse,
 } from "@/types/api";
+import { useTermos } from "@/hooks/useTermos";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -395,6 +396,7 @@ function DashboardAdmin({ user }: { user: MeuPerfilResponse }) {
 // ─── Visão ACADEMIA ───────────────────────────────────────────────────────────
 
 function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
+  const termos = useTermos();
   const token = tokenStorage.get() ?? undefined;
   const academia = user.academia!;
 
@@ -582,7 +584,7 @@ function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
             href="/gerenciamento"
             icon="mdi:clipboard-list-outline"
             label="Gerenciamento"
-            sub="Turmas, cursos e materias"
+            sub={`Turmas, cursos e ${termos.disciplinas}`}
           />
           <QuickLink
             href="/avaliacoes/avaliacoes-finais"
@@ -605,6 +607,7 @@ function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
 // ─── Visão ESTUDANTE ──────────────────────────────────────────────────────────
 
 function DashboardEstudante({ user }: { user: MeuPerfilResponse }) {
+  const termos = useTermos();
   const token = tokenStorage.get() ?? undefined;
   const estudante = user.estudante!;
 
@@ -777,7 +780,7 @@ function DashboardEstudante({ user }: { user: MeuPerfilResponse }) {
                 <div key={i} className="flex items-center gap-3 px-5 py-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate capitalize">
-                      {nota.materia_nome ?? "Matéria"}
+                      {nota.materia_nome ?? termos.Disciplina}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-gray-500">
                       {nota.periodo?.replace(/_/g, " ")} · {nota.categoria}

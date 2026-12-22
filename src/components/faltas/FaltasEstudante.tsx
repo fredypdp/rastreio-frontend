@@ -7,6 +7,7 @@ import type { ApiDate, MeuPerfilResponse, Falta, Turma } from "@/types/api";
 import Icon from "@/components/ui/Icon";
 import { getCookie } from "@/lib/utils/cookies";
 import { periodoComTipo, tipoEnsinoDoNivelTurma } from "@/lib/periodo";
+import { useTermos } from "@/hooks/useTermos";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -138,6 +139,7 @@ function LoadingSpinner({ message = "Carregando..." }: { message?: string }) {
 // ─── componente principal ────────────────────────────────────────────────────
 
 export default function FaltasEstudante() {
+  const termos = useTermos();
   const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
   const [layer, setLayer] = useState<Layer>({ type: "academias" });
   const [loadingLayer, setLoadingLayer] = useState(false);
@@ -495,7 +497,7 @@ export default function FaltasEstudante() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
           {periodosDisponiveis.map(p => (
-            <CardBtn key={p} icon="mdi:calendar-range" title={PERIODOS_LABEL[p] ?? p} subtitle="Ver matérias" onClick={() => navegar({ type: "materias", a: layer.a, anoLetivo: layer.anoLetivo, turma: layer.turma, periodo: p, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId })} />
+            <CardBtn key={p} icon="mdi:calendar-range" title={PERIODOS_LABEL[p] ?? p} subtitle={`Ver ${termos.disciplinas}`} onClick={() => navegar({ type: "materias", a: layer.a, anoLetivo: layer.anoLetivo, turma: layer.turma, periodo: p, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId })} />
           ))}
         </div>
       </div>
@@ -591,7 +593,7 @@ export default function FaltasEstudante() {
         ) : faltas.length === 0 ? (
           <div className="text-center py-12 text-gray-400">
             <Icon icon="mdi:check-circle" width={48} className="mx-auto mb-3 text-green-400 opacity-80" />
-            <p className="text-sm">Nenhuma falta nesta matéria.</p>
+            <p className="text-sm">Nenhuma falta nesta {termos.disciplina}.</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
@@ -641,7 +643,7 @@ export default function FaltasEstudante() {
               className="text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0"
             />
             <p className="text-sm text-red-700 dark:text-red-400">
-              Atenção: você acumulou <strong>{totalFaltas}</strong> faltas nesta matéria.
+              Atenção: você acumulou <strong>{totalFaltas}</strong> faltas nesta {termos.disciplina}.
               Tenha cuidado com a frequência!
             </p>
           </div>

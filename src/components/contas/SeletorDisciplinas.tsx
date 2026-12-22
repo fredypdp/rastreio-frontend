@@ -10,6 +10,7 @@ import CaixaDeSelecao from "@/components/form/input/CaixaDeSelecao";
 import { nivelDoAno, rotuloDoAno } from "@/lib/anos-academicos";
 import type { Materia } from "@/types/api";
 import type { NovaDisciplinaProfessor } from "@/types/contas";
+import { useTermos } from "@/hooks/useTermos";
 
 const NOME_DO_NIVEL: Record<string, string> = { fundamental: "Ensino fundamental", medio: "Ensino médio", superior: "Ensino superior" };
 const ORDEM_DO_NIVEL = ["fundamental", "medio", "superior"];
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export default function SeletorDisciplinas({ materias, valor, onChange, jaTem = [], nomeDoCurso }: Props) {
+  const termos = useTermos();
   const [busca, setBusca] = useState("");
   const escolhidas = useMemo(() => new Set(valor.map(chaveDaDisciplina)), [valor]);
   const existentes = useMemo(() => new Set(jaTem.map(chaveDaDisciplina)), [jaTem]);
@@ -56,8 +58,8 @@ export default function SeletorDisciplinas({ materias, valor, onChange, jaTem = 
           type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar matéria"
-          aria-label="Buscar matéria"
+          placeholder={`Buscar ${termos.disciplina}`}
+          aria-label={`Buscar ${termos.disciplina}`}
           className="h-10 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:text-white/90 sm:max-w-xs"
         />
         <span className="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">
@@ -67,10 +69,10 @@ export default function SeletorDisciplinas({ materias, valor, onChange, jaTem = 
 
       {materias.filter((m) => m.status === "ativo").length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 dark:border-gray-700">
-          Ainda não há matérias ativas. Crie as matérias em Gerenciamento antes de cadastrar professores.
+          Ainda não há {termos.disciplinas} ativas. Crie as {termos.disciplinas} em Gerenciamento antes de cadastrar professores.
         </p>
       ) : grupos.length === 0 ? (
-        <p className="text-sm text-gray-500">Nenhuma matéria encontrada.</p>
+        <p className="text-sm text-gray-500">Nenhuma {termos.disciplina} encontrada.</p>
       ) : (
         grupos.map((g) => (
           <fieldset key={g.nivel} className="space-y-2">

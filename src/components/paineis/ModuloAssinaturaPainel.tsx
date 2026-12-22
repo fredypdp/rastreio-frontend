@@ -282,11 +282,9 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
               <p className="text-sm text-gray-600 dark:text-gray-300">A compra de pacotes de SMS ainda não está disponível. Os preços acima são os de hoje.</p>
             </section>
           ) : (
-            !escolhido && (
+            !escolhido && abertoDoModulo && (
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {abertoDoModulo
-                  ? "Há um pedido em aberto para este módulo: pague-o ou cancele-o para escolher outro plano."
-                  : "O período que contratar guarda o preço do momento do pedido. Se já tem um período pago em curso, o novo soma-se ao fim dele."}
+                Há um pedido em aberto para este módulo: pague-o ou cancele-o para escolher outro plano.
               </p>
             )
           )}

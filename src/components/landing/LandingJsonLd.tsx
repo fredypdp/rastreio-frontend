@@ -22,7 +22,7 @@ export default function LandingJsonLd() {
         email: CONTACTO_EMAIL,
         sameAs: [INSTAGRAM_URL],
         description:
-          "Plataforma de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola.",
+          "Sistema de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola.",
         address: {
           "@type": "PostalAddress",
           streetAddress: MORADA.bairro,
@@ -51,7 +51,7 @@ export default function LandingJsonLd() {
         "@type": "SoftwareApplication",
         "@id": `${SITE_URL}/#software`,
         name: SITE_NAME,
-        alternateName: ["Spuri - Plataforma de Gestão Acadêmica", "Spuri Gestão Académica"],
+        alternateName: ["Spuri - Sistema de Gestão Acadêmica", "Spuri Gestão Académica"],
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "Sistema de gestão acadêmica",
         operatingSystem: "Web",

@@ -10,6 +10,7 @@ import type {
 import { Provincias } from "@/types/api";
 import Icon from "@/components/ui/Icon";
 import SearchableSelect from "@/components/form/SearchableSelect";
+import { useTermos } from "@/hooks/useTermos";
 
 
 const ITEMS_POR_PAGINA = 50;
@@ -182,10 +183,11 @@ function StatsBar({ avaliacoes }: { avaliacoes: AvaliacaoFinal[] }) {
 }
 
 function BadgeResultado({ aprovado, comPendencia }: { aprovado: boolean; comPendencia?: boolean }) {
+  const termos = useTermos();
   if (aprovado && comPendencia) {
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-        <Icon icon="mdi:alert-circle" width={12} />Aprovado com matéria por concluir
+        <Icon icon="mdi:alert-circle" width={12} />Aprovado com {termos.disciplina} por concluir
       </span>
     );
   }

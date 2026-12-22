@@ -6,7 +6,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 const PAGE_TITLES: Record<string, string> = {
   "/gerenciamento/cursos": "Gerenciamento de Cursos",
-  "/gerenciamento/materias-disciplinares": "Gerenciamento de Matérias Disciplinares",
+  "/gerenciamento/materias-disciplinares": "Gerenciamento de Disciplinas/Cadeiras",
   "/gerenciamento/turmas": "Gerenciamento de Turmas",
 };
 

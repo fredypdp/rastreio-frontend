@@ -19,6 +19,7 @@ import Input from "@/components/form/input/InputField";
 import { useModal } from "@/hooks/useModal";
 import { Dropdown } from "primereact/dropdown";
 import { getCookie } from "@/lib/utils/cookies";
+import { useTermos } from "@/hooks/useTermos";
 
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -514,6 +515,7 @@ function ModalGestao({
 // ─── componente principal ─────────────────────────────────────────────────────
 
 export default function NotasAcademia() {
+  const termos = useTermos();
   const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
   const token  = tokenStorage.get() ?? undefined;
 
@@ -955,17 +957,17 @@ export default function NotasAcademia() {
         {materiasDisponiveis.length === 0 && !carregandoMaterias ? (
           <div className="text-center py-10 text-gray-400">
             <Icon icon="mdi:book-outline" width={40} className="mx-auto mb-2 opacity-40" />
-            <p className="text-sm">Nenhuma matéria configurada para este contexto.</p>
+            <p className="text-sm">Nenhuma {termos.disciplina} configurada para este contexto.</p>
           </div>
         ) : (
           <div className="space-y-3">
             <div>
-              <p className="text-sm font-semibold text-gray-900 dark:text-white">Selecione uma matéria:</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">Selecione uma {termos.disciplina}:</p>
             </div>
             {carregandoMaterias && materiasDisponiveis.every(m => m.nome === m.id) ? (
               <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-brand-500" />
-                Carregando matérias...
+                Carregando {termos.disciplinas}...
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">

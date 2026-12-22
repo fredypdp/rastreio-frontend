@@ -15,11 +15,13 @@ import { formatApiError } from "@/lib/api/client";
 import { useUserCookie } from "@/hooks/useUserCookie";
 import { temPermissao } from "@/lib/perfil-efetivo";
 import type { MateriaDaTurmaComProfessor } from "@/types/contas";
+import { useTermos } from "@/hooks/useTermos";
 
 const CLASSE_SELECT =
   "h-10 w-full min-w-[12rem] rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma: string; ativa: boolean }) {
+  const termos = useTermos();
   const { user } = useUserCookie();
   const podeVer = temPermissao(user, "professores.ver");
   const podeGerir = temPermissao(user, "professores.gerir");
@@ -62,7 +64,7 @@ export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma
       <div>
         <h4 className="font-semibold text-gray-800 dark:text-white/90">Professores da turma</h4>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Escolha o professor de cada matéria. Só aparecem os professores que têm a disciplina (a matéria neste ano acadêmico); a disciplina atribui-se em{" "}
+          Escolha o professor de cada {termos.disciplina}. Só aparecem os professores que têm a disciplina (a {termos.disciplina} neste ano acadêmico); a disciplina atribui-se em{" "}
           <Link href="/professores" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Professores</Link>.
         </p>
       </div>
@@ -71,7 +73,7 @@ export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma
       {materias === null ? (
         <p className="text-sm text-gray-500">Carregando…</p>
       ) : materias.length === 0 ? (
-        <p className="text-sm text-gray-500">Esta turma ainda não tem matérias ativas para o seu ano acadêmico. Crie-as em Gerenciamento &gt; Matérias.</p>
+        <p className="text-sm text-gray-500">Esta turma ainda não tem {termos.disciplinas} ativas para o seu ano acadêmico. Crie-as em Gerenciamento &gt; {termos.Disciplinas}.</p>
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-800">
           {materias.map((m) => {

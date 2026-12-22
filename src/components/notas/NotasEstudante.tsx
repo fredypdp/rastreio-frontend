@@ -8,6 +8,7 @@ import type { CategoriaNotaItem, Materia, MeuPerfilResponse, Nota, Turma } from 
 import Icon from "@/components/ui/Icon";
 import { getCookie } from "@/lib/utils/cookies";
 import { periodoComTipo, tipoEnsinoDoNivelTurma } from "@/lib/periodo";
+import { useTermos } from "@/hooks/useTermos";
 
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -190,6 +191,7 @@ function StatsNotas({ notas }: { notas: Nota[] }) {
 }
 
 function TabelaNotasEscolarEstudante({ notas, categoriasMap, materias = [], anoAcademico }: { notas: Nota[]; categoriasMap: Record<string, string>; materias?: Materia[]; anoAcademico: string }) {
+  const termos = useTermos();
   const porMateria = new Map<string, { nome: string; notas: Nota[] }>();
   materias.forEach(m => porMateria.set(m.id, { nome: m.nome, notas: [] }));
   notas.forEach(n => {
@@ -206,7 +208,7 @@ function TabelaNotasEscolarEstudante({ notas, categoriasMap, materias = [], anoA
       <table className="w-full text-sm">
         <thead className="bg-gray-50 dark:bg-gray-800/70">
           <tr>
-            <th className="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-400">Matéria Disciplinar</th>
+            <th className="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-400">{termos.Disciplina}</th>
             {categoriasOrdem.map((cat) => (
               <th key={cat} className="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-400">{categoriasMap[cat] ?? formatCategoria(cat)}</th>
             ))}
@@ -257,6 +259,7 @@ function TabelaNotasEscolarEstudante({ notas, categoriasMap, materias = [], anoA
 }
 
 function TabelaNotasSuperiorEstudante({ notas, materias = [], anoAcademico, categorias }: { notas: Nota[]; materias?: Materia[]; anoAcademico: string; categorias: CategoriaNotaItem[] }) {
+  const termos = useTermos();
   const porMateria = new Map<string, { nome: string; notas: Nota[] }>();
   materias.forEach(m => porMateria.set(m.id, { nome: m.nome, notas: [] }));
   notas.forEach(n => {
@@ -272,7 +275,7 @@ function TabelaNotasSuperiorEstudante({ notas, materias = [], anoAcademico, cate
       <table className="w-full text-sm">
         <thead className="bg-gray-50 dark:bg-gray-800/70">
           <tr>
-            <th className="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-400">Matéria Disciplinar</th>
+            <th className="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-400">{termos.Disciplina}</th>
             {categoriasOrdem.map((cat) => (
               <th key={cat} className="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-400">{formatCategoria(cat)}</th>
             ))}

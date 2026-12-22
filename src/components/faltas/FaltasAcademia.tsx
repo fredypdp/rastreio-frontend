@@ -20,6 +20,7 @@ import Input from "@/components/form/input/InputField";
 import { useModal } from "@/hooks/useModal";
 import { Dropdown } from "primereact/dropdown";
 import { getCookie } from "@/lib/utils/cookies";
+import { useTermos } from "@/hooks/useTermos";
 
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -265,6 +266,7 @@ function TabelaFaltas({
 // ─── componente principal ─────────────────────────────────────────────────────
 
 export default function FaltasAcademia() {
+  const termos = useTermos();
   const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
   const token  = tokenStorage.get() ?? undefined;
 
@@ -646,13 +648,13 @@ export default function FaltasAcademia() {
         {materiasDisponiveis.length === 0 ? (
           <div className="text-center py-10 text-gray-400">
             <Icon icon="mdi:book-outline" width={40} className="mx-auto mb-2 opacity-40" />
-            <p className="text-sm">Nenhuma matéria configurada para este nível.</p>
+            <p className="text-sm">Nenhuma {termos.disciplina} configurada para este nível.</p>
           </div>
         ) : (
           <div className="space-y-3">
             <div>
               <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                {materiaSelecionada ? `Faltas de ${materiaSelecionada.nome}` : "Matérias"}
+                {materiaSelecionada ? `Faltas de ${materiaSelecionada.nome}` : termos.Disciplinas}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

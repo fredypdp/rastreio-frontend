@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 // Imagem de pré-visualização quando o link do Spuri é partilhado
 // (WhatsApp, LinkedIn, Facebook, X...). Gerada no build.
-export const alt = "Spuri — Plataforma de Gestão Acadêmica para escolas e universidades em Angola";
+export const alt = "Spuri — Sistema de Gestão Acadêmica para escolas e universidades em Angola";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -22,7 +22,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, textTransform: "uppercase", opacity: 0.85 }}>
-          Plataforma de Gestão Acadêmica
+          Sistema de Gestão Acadêmica
         </div>
         <div style={{ display: "flex", fontSize: 156, fontWeight: 700, marginTop: 12 }}>Spuri</div>
         <div style={{ display: "flex", fontSize: 44, lineHeight: 1.25, marginTop: 8, maxWidth: 940 }}>

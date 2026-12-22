@@ -8,9 +8,9 @@ import type { Materia } from '@/types/api';
 const materia = (o: Partial<Materia> & { id: string; nome: string }) => ({ status: 'ativo', type: 'superior', anos_academicos: ['1_ano_superior'], ...o }) as unknown as Materia;
 
 describe('SeletorDisciplinas', () => {
-  it('sem matérias ativas orienta a criar matérias antes', () => {
+  it('sem disciplinas ativas orienta a criá-las antes', () => {
     render(<SeletorDisciplinas materias={[materia({ id: 'm1', nome: 'Cálculo', status: 'inativo' })]} valor={[]} onChange={() => {}} />);
-    expect(screen.getByText(/Ainda não há matérias ativas/)).toBeTruthy();
+    expect(screen.getByText(/Ainda não há disciplinas\/cadeiras ativas/)).toBeTruthy();
   });
 
   it('marca uma disciplina (matéria + ano) e avisa quantas foram escolhidas', async () => {
@@ -30,10 +30,10 @@ describe('SeletorDisciplinas', () => {
     expect(screen.getByText('Já tem')).toBeTruthy();
   });
 
-  it('a busca filtra as matérias', async () => {
+  it('a busca filtra as disciplinas', async () => {
     const u = userEvent.setup();
     render(<SeletorDisciplinas materias={[materia({ id: 'm1', nome: 'Cálculo' }), materia({ id: 'm2', nome: 'Física' })]} valor={[]} onChange={() => {}} />);
-    await u.type(screen.getByLabelText('Buscar matéria'), 'fís');
+    await u.type(screen.getByLabelText('Buscar disciplina/cadeira'), 'fís');
     expect(screen.queryByText('Cálculo')).toBeNull();
     expect(screen.getByText('Física')).toBeTruthy();
   });

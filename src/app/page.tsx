@@ -4,7 +4,7 @@ import RedirecionarSeAutenticado from "@/components/landing/RedirecionarSeAutent
 import { DEMONSTRACAO_DIAS, SITE_LOCALE, SITE_NAME } from "@/lib/site";
 
 const TITULO = "Spuri | Sistema de Gestão Acadêmica em Angola";
-const DESCRICAO = `Plataforma de gestão acadêmica para escolas e universidades em Angola: notas, faltas, propinas e SMS num só sistema. Demonstração gratuita de ${DEMONSTRACAO_DIAS} dias.`;
+const DESCRICAO = `Sistema de gestão acadêmica para escolas e universidades em Angola: notas, faltas, propinas e SMS num só sistema. Demonstração gratuita de ${DEMONSTRACAO_DIAS} dias.`;
 
 export const metadata: Metadata = {
   title: { absolute: TITULO },
@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     "sistema de gestão",
     "sistema de gestão acadêmica",
     "sistema de gestão académica",
-    "plataforma de gestão acadêmica",
+    "sistema de gestão acadêmica",
     "sistema de gestão Angola",
     "sistema de gestão angolano",
     "sistema de gestão acadêmica Angola",
     "sistema de gestão acadêmica angolano",
-    "plataforma de gestão acadêmica Angola",
-    "plataforma de gestão acadêmica angolana",
+    "sistema de gestão acadêmica Angola",
+    "sistema de gestão acadêmica angolana",
     "sistema de gestão escolar Angola",
     "gestão universitária Angola",
     "software para escolas e universidades",

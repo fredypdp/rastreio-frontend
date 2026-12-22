@@ -17,6 +17,7 @@ import type {
   MinhaTurmaProfessor,
   NotaConsultaProfessor,
 } from '@/types/contas';
+import { useTermos } from "@/hooks/useTermos";
 
 type Aba = 'estudantes' | 'notas' | 'faltas';
 
@@ -33,6 +34,7 @@ type Subtela =
  * aceita onde há vínculo ativo turma + matéria com o estudante e recalcula a avaliação final a cada mudança.
  */
 export default function ProfessorPageContent() {
+  const termos = useTermos();
   const [turmas, setTurmas] = useState<MinhaTurmaProfessor[]>([]);
   const [vinculos, setVinculos] = useState<MeuVinculoProfessor[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -182,7 +184,7 @@ export default function ProfessorPageContent() {
                       value={materiaFiltro}
                       onChange={(e) => setMateriaFiltro(e.target.value)}
                     >
-                      <option value="">Todas as minhas matérias</option>
+                      <option value="">Todas as minhas {termos.disciplinas}</option>
                       {materiasDaTurma.map((m) => <option key={m.materia_id} value={m.materia_id}>{m.materia_nome}</option>)}
                     </select>
                   )}
@@ -203,7 +205,7 @@ export default function ProfessorPageContent() {
                   </ul>
                 ) : aba === 'notas' ? (
                   <TabelaSimples
-                    cabecalho={['Estudante', 'Matéria', 'Período', 'Categoria', 'Nota']}
+                    cabecalho={['Estudante', termos.Disciplina, 'Período', 'Categoria', 'Nota']}
                     linhas={notas.map((n) => [rotuloEstudante(n.codigo_estudante), nomeMateria.get(n.materia_id) ?? '', `${n.ano_lectivo} · ${n.periodo}`, n.categoria, String(n.nota)])}
                     acao={(i) => (
                       <Button size="sm" variant="outline" acao onClick={() => { setSucesso(null); setSubtela({ tipo: 'corrigir', alvo: { tipo: 'nota', registro: notas[i], estudante: rotuloEstudante(notas[i].codigo_estudante), materia: nomeMateria.get(notas[i].materia_id) ?? '' } }); }}>Corrigir</Button>
@@ -212,7 +214,7 @@ export default function ProfessorPageContent() {
                   />
                 ) : (
                   <TabelaSimples
-                    cabecalho={['Estudante', 'Matéria', 'Data', 'Faltas', 'Sumário']}
+                    cabecalho={['Estudante', termos.Disciplina, 'Data', 'Faltas', 'Sumário']}
                     linhas={faltas.map((f) => [rotuloEstudante(f.codigo_estudante), nomeMateria.get(f.materia_id) ?? '', f.data, String(f.quantidade), f.sumario_titulo || '—'])}
                     acao={(i) => (
                       <Button size="sm" variant="outline" acao onClick={() => { setSucesso(null); setSubtela({ tipo: 'corrigir', alvo: { tipo: 'falta', registro: faltas[i], estudante: rotuloEstudante(faltas[i].codigo_estudante), materia: nomeMateria.get(faltas[i].materia_id) ?? '' } }); }}>Corrigir</Button>
@@ -221,7 +223,7 @@ export default function ProfessorPageContent() {
                   />
                 )}
                 {aba !== 'estudantes' && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Só você, com vínculo nesta turma e matéria, lança, corrige e remove. A academia e o secretário apenas consultam.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Só você, com vínculo nesta turma e {termos.disciplina}, lança, corrige e remove. A academia e o secretário apenas consultam.</p>
                 )}
               </div>
             )}

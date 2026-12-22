@@ -180,7 +180,7 @@ export const perguntas: Pergunta[] = [
   {
     pergunta: "O que é o Spuri?",
     resposta:
-      "O Spuri é uma plataforma de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola. Conecta num único ecossistema digital a gestão de estudantes, turmas, matrículas, notas, assiduidade e o recebimento de propinas. A plataforma está desenvolvida e em fase de lançamento em Luanda.",
+      "O Spuri é uma sistema de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola. Conecta num único ecossistema digital a gestão de estudantes, turmas, matrículas, notas, assiduidade e o recebimento de propinas. A plataforma está desenvolvida e em fase de lançamento em Luanda.",
   },
   {
     pergunta: "Porquê escolher o Spuri? O que o torna único?",

@@ -28,6 +28,7 @@ import { temPermissao } from "@/lib/perfil-efetivo";
 import { canalPrevisto, feedbackDoReenvio, textoConfirmacaoReenvio, textoErroDoReenvio } from "@/lib/contas/reenvio-credenciais";
 import type { CredenciaisEnvio, Curso, Materia } from "@/types/api";
 import type { NovaDisciplinaProfessor, ProfessorComVinculos } from "@/types/contas";
+import { useTermos } from "@/hooks/useTermos";
 
 const CLASSE_SELECT =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -43,6 +44,7 @@ interface Formulario {
 const FORMULARIO_VAZIO: Formulario = { nome: "", genero: "masculino", data_nascimento: "", telefone: "", email: "" };
 
 export default function ProfessoresPageContent() {
+  const termos = useTermos();
   const { emDemonstracao } = useModulos();
   const { user } = useUserCookie();
   const podeGerir = temPermissao(user, "professores.gerir");
@@ -117,7 +119,7 @@ export default function ProfessoresPageContent() {
       return;
     }
     if (disciplinasNovas.length === 0) {
-      setErroForm("Escolha ao menos uma disciplina (matéria e ano acadêmico) que o professor pode lecionar.");
+      setErroForm(`Escolha ao menos uma disciplina (${termos.disciplina} e ano acadêmico) que o professor pode lecionar.`);
       return;
     }
     setSalvando(true);
@@ -212,8 +214,8 @@ export default function ProfessoresPageContent() {
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">
-            Cada professor tem as suas <b>disciplinas</b>: a matéria e o ano acadêmico que pode lecionar. Depois, na gestão de turma
-            (<Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>), escolhe-se o professor de cada matéria da turma,
+            Cada professor tem as suas <b>disciplinas</b>: a {termos.disciplina} e o ano acadêmico que pode lecionar. Depois, na gestão de turma
+            (<Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>), escolhe-se o professor de cada {termos.disciplina} da turma,
             entre os que têm a disciplina. Por agora o professor consulta as suas turmas; o lançamento de notas e faltas pelos professores chega numa etapa seguinte.
           </p>
           {podeGerir && <Button size="sm" onClick={abrirNovo}>Novo professor</Button>}
@@ -319,7 +321,7 @@ export default function ProfessoresPageContent() {
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Disciplinas * <span className="font-normal text-gray-500">(ao menos uma)</span></h3>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Marque os anos acadêmicos em que o professor pode lecionar cada matéria. As turmas são atribuídas depois, na gestão de turma.
+              Marque os anos acadêmicos em que o professor pode lecionar cada {termos.disciplina}. As turmas são atribuídas depois, na gestão de turma.
             </p>
             <SeletorDisciplinas materias={materias} valor={disciplinasNovas} onChange={setDisciplinasNovas} nomeDoCurso={nomeDoCurso} />
           </div>

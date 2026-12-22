@@ -106,7 +106,7 @@ export default function LandingContent() {
         <section id="sobre" aria-labelledby="titulo-principal" className="mx-auto max-w-7xl px-4 pb-6 pt-14 sm:px-6 lg:px-8 lg:pt-20">
           <Reveal quando="montagem" y={20} duration={0.6} delay={0.1} className="mx-auto max-w-3xl text-center">
             <p className="mb-4 text-sm lg:text-base font-bold uppercase tracking-[0.25em] text-brand-500">
-              Spuri · Plataforma de Gestão Acadêmica
+              Spuri · Sistema de Gestão Acadêmica
             </p>
             <h1
               id="titulo-principal"

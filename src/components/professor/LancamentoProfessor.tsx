@@ -24,6 +24,7 @@ import type {
   MinhaTurmaProfessor,
   NotaConsultaProfessor,
 } from "@/types/contas";
+import { useTermos } from "@/hooks/useTermos";
 
 const PERIODOS_ESCOLA: Periodo[] = ["1_trimestre", "2_trimestre", "3_trimestre"];
 const SELECT_CLASSE =
@@ -58,6 +59,7 @@ interface BaseLancamentoProps {
 // ── Lançar notas ────────────────────────────────────────────────────────────────────────────────
 
 export function LancarNotasSubtela({ turma, vinculos, estudantes, categorias, onClose, onGravado }: BaseLancamentoProps & { categorias: CategoriaNotaProfessor[] }) {
+  const termos = useTermos();
   const [materiaId, setMateriaId] = useState(vinculos[0]?.materia_id ?? "");
   const vinculo = vinculos.find((v) => v.materia_id === materiaId);
   const periodos = periodosDaMateria(vinculo);
@@ -80,7 +82,7 @@ export function LancarNotasSubtela({ turma, vinculos, estudantes, categorias, on
     setErro(null);
     setFalhas([]);
     if (!vinculo || !periodoEfetivo || !categoriaEfetiva) {
-      setErro("Escolha a matéria, o período e a categoria.");
+      setErro(`Escolha a ${termos.disciplina}, o período e a categoria.`);
       return;
     }
     if (preenchidos.length === 0) {
@@ -138,7 +140,7 @@ export function LancarNotasSubtela({ turma, vinculos, estudantes, categorias, on
         )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <Label>Matéria *</Label>
+            <Label>{termos.Disciplina} *</Label>
             <select className={SELECT_CLASSE} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setPeriodo(""); }}>
               {vinculos.map((v) => <option key={v.materia_id} value={v.materia_id}>{v.materia_nome}</option>)}
             </select>
@@ -192,6 +194,7 @@ export function LancarNotasSubtela({ turma, vinculos, estudantes, categorias, on
 // ── Lançar faltas ───────────────────────────────────────────────────────────────────────────────
 
 export function LancarFaltasSubtela({ turma, vinculos, estudantes, onClose, onGravado }: BaseLancamentoProps) {
+  const termos = useTermos();
   const [materiaId, setMateriaId] = useState(vinculos[0]?.materia_id ?? "");
   const vinculo = vinculos.find((v) => v.materia_id === materiaId);
   const periodos = periodosDaMateria(vinculo);
@@ -212,7 +215,7 @@ export function LancarFaltasSubtela({ turma, vinculos, estudantes, onClose, onGr
     setErro(null);
     setFalhas([]);
     if (!vinculo || !periodoEfetivo) {
-      setErro("Escolha a matéria e o período.");
+      setErro(`Escolha a ${termos.disciplina} e o período.`);
       return;
     }
     if (marcados.length === 0) {
@@ -264,7 +267,7 @@ export function LancarFaltasSubtela({ turma, vinculos, estudantes, onClose, onGr
         )}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <Label>Matéria *</Label>
+            <Label>{termos.Disciplina} *</Label>
             <select className={SELECT_CLASSE} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setPeriodo(""); }}>
               {vinculos.map((v) => <option key={v.materia_id} value={v.materia_id}>{v.materia_nome}</option>)}
             </select>
