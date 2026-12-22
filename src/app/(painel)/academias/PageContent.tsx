@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -132,6 +133,7 @@ function DetailItem({ label, value }: { label: string; value: string | number | 
 }
 
 function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDetalhada; onVoltar: () => void }) {
+  const { confirmar, dialogo } = useConfirmacao();
   const [documentoAberto, setDocumentoAberto] = useState<string | null>(null);
   const [carregandoDocumento, setCarregandoDocumento] = useState(false);
   const [erroDocumento, setErroDocumento] = useState('');
@@ -142,7 +144,7 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
   const [feedbackCredenciais, setFeedbackCredenciais] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const handleReenviarCredenciais = async () => {
-    if (!window.confirm('Gerar uma nova senha temporária e enviá-la por SMS ao telefone da academia? A senha atual e as sessões abertas deixam de valer.')) return;
+    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: 'Gerar uma nova senha temporária e enviá-la por SMS ao telefone da academia? A senha atual e as sessões abertas deixam de valer.', confirmar: 'Reenviar' }))) return;
     setFeedbackCredenciais(null);
     try {
       const res = await executarReenvioCredenciais(academia.codigo_academia);
@@ -183,6 +185,7 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
   };
 
   return <div className="space-y-5">
+    {dialogo}
     <BotaoVoltar onClick={onVoltar} destino="academias" />
     <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Credenciais de acesso</h3>
@@ -1157,6 +1160,7 @@ export default function Academias() {
   const [academiaParaDesativar, setAcademiaParaDesativar] = useState<AcademiaDetalhada | null>(null);
   const [academiaParaDeletar,   setAcademiaParaDeletar]   = useState<AcademiaDetalhada | null>(null);
   const [motivoDesativacao,     setMotivoDesativacao]     = useState('');
+  const { confirmar, avisar, dialogo } = useConfirmacao();
   const [motivoDelecao,         setMotivoDelecao]         = useState('');
   const [erroDelecaoModal,      setErroDelecaoModal]      = useState('');
 
@@ -1206,13 +1210,13 @@ export default function Academias() {
   const handleAbrirDeletar = (a: AcademiaDetalhada) => { setAcademiaParaDeletar(a); setMotivoDelecao(''); setErroDelecaoModal(''); openDeletarModal(); };
 
   const handleAtivar = async (academia: AcademiaDetalhada) => {
-    if (!confirm(`Tem certeza que deseja ativar "${academia.nome}"?`)) return;
+    if (!(await confirmar({ titulo: 'Ativar academia', mensagem: `Tem certeza que deseja ativar "${academia.nome}"?`, confirmar: 'Ativar' }))) return;
     try {
       await executarAtivar(academia.codigo_academia, tokenStorage.get() || undefined);
-      alert('Academia ativada!');
+      await avisar('Ativar academia', 'Academia ativada!');
       carregarLista();
     } catch {
-      alert('Erro ao ativar academia.');
+      await avisar('Ativar academia', 'Erro ao ativar academia.');
     }
   };
 
@@ -1225,13 +1229,13 @@ export default function Academias() {
         { motivo: motivoDesativacao.trim() },
         tokenStorage.get() || undefined,
       );
-      alert('Academia desativada!');
+      void avisar('Desativar academia', 'Academia desativada!');
       closeDesativarModal();
       setAcademiaParaDesativar(null);
       setMotivoDesativacao('');
       carregarLista();
     } catch {
-      alert('Erro ao desativar academia.');
+      void avisar('Desativar academia', 'Erro ao desativar academia.');
     }
   };
 
@@ -1290,7 +1294,7 @@ export default function Academias() {
       (a) => selecionadas.has(a.id) && a.status === 'inativo',
     );
     if (selecionadasList.length === 0) return;
-    if (!confirm(`Ativar ${selecionadasList.length} academia(s) selecionada(s)?`)) return;
+    if (!(await confirmar({ titulo: 'Ativar academias', mensagem: `Ativar ${selecionadasList.length} academia(s) selecionada(s)?`, confirmar: 'Ativar' }))) return;
 
     setCarregandoLote(true);
     const resultados: BatchResultItem[] = [];
@@ -1365,6 +1369,7 @@ export default function Academias() {
 
   return (
     <div>
+      {dialogo}
       <PageBreadcrumb pageTitle="Academias" />
       <div className="space-y-6">
 

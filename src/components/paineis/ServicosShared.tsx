@@ -159,7 +159,7 @@ export function DisponibilidadeServico({ anos, cursos, onChange }: { anos: strin
         </div>
       )}
       {anosOpcoes.length === 0 && cursosAtivos.length === 0 && (
-        <SectionDescription>Nenhum ano acadêmico ou curso configurado ainda — configure em Gerenciamento antes de restringir a disponibilidade.</SectionDescription>
+        <SectionDescription>Nenhum ano acadêmico ou curso configurado ainda — configure os anos acadêmicos (Ano Letivo) e os cursos antes de restringir a disponibilidade.</SectionDescription>
       )}
     </div>
   );

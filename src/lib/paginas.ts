@@ -86,12 +86,15 @@ export const ITENS_DA_BARRA: ItemDaBarra[] = [
   { nome: 'Assinatura', secao: 'Geral', icone: 'mdi:cube-outline' },
   { nome: 'Minhas turmas', secao: 'Geral', icone: 'mdi:google-classroom' },
   { nome: 'Meus educandos', secao: 'Geral', icone: 'mdi:account-child-outline' },
-  { nome: 'Gerenciamento', secao: 'Gestão Académica', icone: 'eos-icons:cluster-management-outlined' },
+  // Grupos por CONTEXTO (Parte 14): tudo o que é de um assunto fica junto, inclusive a configuração.
   { nome: 'Estudantes', secao: 'Gestão Académica', icone: 'mdi:account-school' },
   { nome: 'Professores', secao: 'Gestão Académica', icone: 'mdi:human-male-board' },
-  { nome: 'Notas & Faltas', secao: 'Gestão Académica', icone: 'vaadin:records' },
+  { nome: 'Cursos e Matérias', secao: 'Gestão Académica', icone: 'mdi:book-open-variant-outline' },
+  { nome: 'Turmas', secao: 'Gestão Académica', icone: 'eos-icons:cluster-management-outlined' },
+  { nome: 'Notas', secao: 'Gestão Académica', icone: 'vaadin:records' },
+  { nome: 'Faltas', secao: 'Gestão Académica', icone: 'mdi:calendar-remove-outline' },
   { nome: 'Avaliações', secao: 'Gestão Académica', icone: 'mdi:clipboard-check-outline' },
-  { nome: 'Solicitações', secao: 'Gestão Académica', icone: 'mdi:file-document-edit-outline' },
+  { nome: 'Ano Letivo', secao: 'Gestão Académica', icone: 'mdi:calendar-month-outline' },
   { nome: 'Finanças', secao: 'Finanças', icone: 'mdi:credit-card-outline' },
   { nome: 'Pagamentos', secao: 'Finanças', icone: 'mdi:cash-clock' },
   { nome: 'Facturação', secao: 'Facturação', icone: 'mdi:file-document-outline' },
@@ -140,11 +143,11 @@ export const PAGINAS: Pagina[] = [
 
   // ───────────────────────── Gestão Académica ─────────────────────────
   { path: '/gerenciamento', rotulo: 'Gerenciamento', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica' },
-  { path: '/gerenciamento/cursos', rotulo: 'Cursos', tipos: ACADEMIA, redireciona: '/', permissao: 'cursos.gerir', foraDoFundamental: true, barra: { item: 'Gerenciamento', subitem: 'Cursos' } },
-  { path: '/gerenciamento/materias-disciplinares', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver', barra: { item: 'Gerenciamento', subitem: 'Matérias' } },
+  { path: '/gerenciamento/cursos', rotulo: 'Cursos', tipos: ACADEMIA, redireciona: '/', permissao: 'cursos.gerir', foraDoFundamental: true, barra: { item: 'Cursos e Matérias', subitem: 'Cursos' } },
+  { path: '/gerenciamento/materias-disciplinares', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver', barra: { item: 'Cursos e Matérias', subitem: 'Matérias' } },
   { path: '/gerenciamento/materias', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver' },
-  { path: '/gerenciamento/sumarios', rotulo: 'Sumários', tipos: ACADEMIA, redireciona: '/', permissao: 'sumarios.ver', barra: { item: 'Gerenciamento', subitem: 'Sumários' } },
-  { path: '/gerenciamento/turmas', rotulo: 'Turmas', tipos: ACADEMIA, redireciona: '/', permissao: 'turmas.ver', barra: { item: 'Gerenciamento', subitem: 'Turmas' } },
+  { path: '/gerenciamento/sumarios', rotulo: 'Sumários', tipos: ACADEMIA, redireciona: '/', permissao: 'sumarios.ver', barra: { item: 'Cursos e Matérias', subitem: 'Sumários' } },
+  { path: '/gerenciamento/turmas', rotulo: 'Turmas', tipos: ACADEMIA, redireciona: '/', permissao: 'turmas.ver', barra: { item: 'Turmas', subitem: 'Turmas' } },
 
   { path: '/estudantes', rotulo: 'Estudantes', tipos: ADMIN_ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.ver', barra: { item: 'Estudantes', subitem: 'Listar' } },
   { path: '/estudantes/cadastrar', rotulo: 'Cadastrar estudantes', tipos: ACADEMIA, redireciona: '/', permissao: 'estudantes.cadastrar', barra: { item: 'Estudantes', subitem: 'Cadastrar' } },
@@ -153,15 +156,15 @@ export const PAGINAS: Pagina[] = [
   { path: '/professores', rotulo: 'Professores', tipos: ACADEMIA, redireciona: '/painel', modulo: 'gestao_academica', permissao: 'professores.ver', barra: { item: 'Professores' } },
   { path: '/secretarios', rotulo: 'Secretários', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true, barra: { item: 'Secretários' } },
 
-  { path: '/notas', rotulo: 'Notas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'notas.ver', barra: { item: 'Notas & Faltas', subitem: 'Notas' } },
-  { path: '/faltas', rotulo: 'Faltas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'faltas.ver', barra: { item: 'Notas & Faltas', subitem: 'Faltas' } },
-  { path: '/faltas/configuracoes', rotulo: 'Limite de faltas', tipos: ACADEMIA, redireciona: '/faltas', permissao: 'faltas.configurar' },
+  { path: '/notas', rotulo: 'Notas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'notas.ver', barra: { item: 'Notas', subitem: 'Notas' } },
+  { path: '/faltas', rotulo: 'Faltas', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'faltas.ver', barra: { item: 'Faltas', subitem: 'Faltas' } },
+  { path: '/faltas/configuracoes', rotulo: 'Limite de faltas', tipos: ACADEMIA, redireciona: '/faltas', permissao: 'faltas.configurar', barra: { item: 'Faltas', subitem: 'Limite de faltas' } },
 
   { path: '/avaliacoes', rotulo: 'Avaliações', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'avaliacoes.ver' },
   { path: '/avaliacoes/avaliacoes-finais', rotulo: 'Avaliações Finais', tipos: 'authenticated', redireciona: '/login', barra: { item: 'Avaliações', subitem: 'Avaliações Finais' } },
   { path: '/avaliacoes/guias-avaliacao-final', rotulo: 'Guias de avaliação final', tipos: ADMIN, redireciona: '/', barra: { item: 'Avaliações', subitem: 'Guias de avaliação final' } },
 
-  { path: '/solicitacoes', rotulo: 'Solicitações', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.situacao', barra: { item: 'Solicitações' } },
+  { path: '/solicitacoes', rotulo: 'Solicitações', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.situacao', barra: { item: 'Estudantes', subitem: 'Solicitações' } },
 
   // ───────────────────────── Finanças e Facturação ─────────────────────────
   // Entrada-pai sem página própria: as páginas de /financas herdam o módulo e a permissão.
@@ -209,11 +212,11 @@ export const PAGINAS: Pagina[] = [
 
   // ───────────────────────── Configurações ─────────────────────────
   { path: '/configuracoes/personalizar', rotulo: 'Personalizar', tipos: 'authenticated', redireciona: '/login', soContaDaAcademia: true, naoParaTipoReal: ['encarregado'], barra: { item: 'Configurações', subitem: 'Personalizar' } },
-  { path: '/configuracoes/ano-letivo', rotulo: 'Ano Letivo', tipos: ADMIN_ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', papeisAdmin: ['fpp'], barra: { item: 'Configurações', subitem: 'Ano Letivo' } },
-  { path: '/configuracoes/anos-academicos', rotulo: 'Anos acadêmicos', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', soEscolarFundamentalOuMisto: true, barra: { item: 'Configurações', subitem: 'Anos acadêmicos' } },
-  { path: '/configuracoes/categorias-nota', rotulo: 'Categorias de nota', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', barra: { item: 'Configurações', subitem: 'Categorias de nota' } },
-  { path: '/configuracoes/matricula', rotulo: 'Matrícula', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.cadastrar', barra: { item: 'Configurações', subitem: 'Matrícula' } },
-  { path: '/configuracoes/regras-avaliacao-final', rotulo: 'Regras de avaliação', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', papeisAdmin: ['fpp'], barra: { item: 'Configurações', subitem: 'Regras de avaliação' } },
+  { path: '/configuracoes/ano-letivo', rotulo: 'Ano Letivo', tipos: ADMIN_ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', papeisAdmin: ['fpp'], barra: { item: 'Ano Letivo', subitem: 'Ano Letivo' } },
+  { path: '/configuracoes/anos-academicos', rotulo: 'Anos acadêmicos', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', soEscolarFundamentalOuMisto: true, barra: { item: 'Ano Letivo', subitem: 'Anos acadêmicos' } },
+  { path: '/configuracoes/categorias-nota', rotulo: 'Categorias de nota', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', barra: { item: 'Notas', subitem: 'Categorias de nota' } },
+  { path: '/configuracoes/matricula', rotulo: 'Matrícula', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.cadastrar', barra: { item: 'Estudantes', subitem: 'Matrícula' } },
+  { path: '/configuracoes/regras-avaliacao-final', rotulo: 'Regras de avaliação', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', papeisAdmin: ['fpp'], barra: { item: 'Avaliações', subitem: 'Regras de avaliação' } },
   { path: '/configuracoes/seguranca', rotulo: 'Segurança', tipos: ['admin', 'academia', 'estudante', 'professor', 'encarregado'], redireciona: '/', papeisAdmin: ['fpp'], barra: { item: 'Configurações', subitem: 'Segurança' } },
   { path: '/configuracoes/sistema', rotulo: 'Sistema', tipos: ADMIN, redireciona: '/', papeisAdmin: ['fpp', 'adm'], barra: { item: 'Configurações', subitem: 'Sistema' } },
   // Endereços antigos: só redirecionam para /modulos (sem item na barra).
@@ -368,6 +371,13 @@ export function montarBarra(ctx: ContextoDaBarra): ItemMontado[] {
     const diretas = paginas.filter((p) => !p.barra?.subitem);
     if (diretas.length > 0) {
       montados.push({ ...item, path: diretas[0].path });
+      continue;
+    }
+    // Um só subitem visível: link direto (um grupo que abre para uma única página não ajuda ninguém).
+    // "Listar" sozinho não diz o que lista, por isso fica com o nome do grupo.
+    if (paginas.length === 1) {
+      const sub = paginas[0].barra!.subitem as string;
+      montados.push({ ...item, nome: sub === 'Listar' ? item.nome : sub, path: paginas[0].path });
       continue;
     }
     montados.push({

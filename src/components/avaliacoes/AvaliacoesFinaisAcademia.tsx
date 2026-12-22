@@ -372,7 +372,7 @@ export default function AvaliacoesFinaisAcademia() {
         <div className="flex items-start gap-2 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 rounded-xl">
           <Icon icon="mdi:information-outline" width={18} className="text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
           <p className="text-sm text-blue-700 dark:text-blue-300">
-            As avaliações finais não são registradas manualmente. Configure as regras em Configurações e lance as notas; o backend calcula automaticamente a nota final, aprovação/reprovação e progressão quando a fórmula estiver completa.
+            As avaliações finais não são registradas manualmente. Configure as regras em Avaliações &gt; Regras de avaliação e lance as notas; o backend calcula automaticamente a nota final, aprovação/reprovação e progressão quando a fórmula estiver completa.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

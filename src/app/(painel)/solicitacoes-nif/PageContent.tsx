@@ -8,6 +8,8 @@ import { useUserType } from "@/hooks/useRoutePermission";
 import { adminService } from "@/lib/api/services";
 import { tokenStorage, formatApiError } from "@/lib/api/client";
 import type { SolicitacaoAlteracaoNIFAcademia, StatusSolicitacaoAlteracaoNIFAcademia } from "@/types/api";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
+import SubtelaDeTexto from "@/components/common/SubtelaDeTexto";
 
 const ITEMS_POR_PAGINA = 50;
 
@@ -51,6 +53,8 @@ export default function PageContent() {
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [decidindo, setDecidindo] = useState<string | null>(null);
+  const [aReprovar, setAReprovar] = useState<SolicitacaoAlteracaoNIFAcademia | null>(null);
+  const { confirmar, dialogo } = useConfirmacao();
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -74,16 +78,24 @@ export default function PageContent() {
   useEffect(() => { if (isAdmin) void carregar(); }, [isAdmin, carregar]);
   useEffect(() => { setOffset(0); }, [status, codigoAcademia]);
 
+  // Aprovar muda o NIF na hora: pede confirmação. Reprovar pede o motivo numa subtela.
   const decidir = async (item: SolicitacaoAlteracaoNIFAcademia, action: "aprovar" | "reprovar") => {
-    const motivo = action === "reprovar" ? window.prompt("Motivo da reprovação", "") : null;
-    if (action === "reprovar" && !motivo?.trim()) return;
+    if (action === "reprovar") {
+      setAReprovar(item);
+      return;
+    }
+    if (!(await confirmar({ titulo: "Aprovar novo NIF", mensagem: `O NIF da academia ${item.codigo_academia} passa de ${item.nif_atual} para ${item.nif_solicitado} imediatamente.`, confirmar: "Aprovar" }))) return;
+    await enviarDecisao(item, "aprovar", "");
+  };
+
+  const enviarDecisao = async (item: SolicitacaoAlteracaoNIFAcademia, action: "aprovar" | "reprovar", motivo: string) => {
     setDecidindo(item.codigo_solicitacao);
     setErro("");
     try {
       if (action === "aprovar") {
         await adminService.aprovarSolicitacaoAlteracaoNIFAcademia(item.codigo_solicitacao, tokenStorage.get() || undefined);
       } else {
-        await adminService.reprovarSolicitacaoAlteracaoNIFAcademia(item.codigo_solicitacao, { motivo_reprovacao: motivo!.trim() }, tokenStorage.get() || undefined);
+        await adminService.reprovarSolicitacaoAlteracaoNIFAcademia(item.codigo_solicitacao, { motivo_reprovacao: motivo }, tokenStorage.get() || undefined);
       }
       await carregar();
     } catch (err) {
@@ -114,6 +126,18 @@ export default function PageContent() {
   return (
     <div className="space-y-6">
       <PageBreadcrumb pageTitle="Solicitações de NIF" />
+      {dialogo}
+      {aReprovar && (
+        <SubtelaDeTexto
+          titulo="Reprovar alteração de NIF"
+          rotulo="Motivo da reprovação"
+          obrigatorio
+          perigo
+          confirmar="Reprovar"
+          onFechar={() => setAReprovar(null)}
+          onConfirmar={(motivo) => { const item = aReprovar; setAReprovar(null); void enviarDecisao(item, "reprovar", motivo); }}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Solicitações de alteração de NIF</h1>

@@ -9,6 +9,7 @@ import { useUserType } from "@/hooks/useRoutePermission";
 import { academiaService, adminService, consultasService, documentosService, estudanteService } from "@/lib/api";
 import { formatApiError, tokenStorage } from "@/lib/api/client";
 import type { AcademiaDetalhada, SolicitacaoEdicaoDadoEstudante, SolicitacaoStatusAcademico, SolicitacaoStatusAcademicoTipo, TipoEnsino } from "@/types/api";
+import SubtelaDeTexto from "@/components/common/SubtelaDeTexto";
 
 const botaoVoltarClassName = "inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300";
 
@@ -75,6 +76,7 @@ export default function SolicitacoesPageContent() {
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [pedidoDeTexto, setPedidoDeTexto] = useState<{ titulo: string; rotulo: string; obrigatorio: boolean; confirmar: string; executar: (texto: string) => void } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editSelecionadaCodigo, setEditSelecionadaCodigo] = useState<string | null>(null);
   const [documentoAbrindo, setDocumentoAbrindo] = useState(false);
@@ -200,14 +202,21 @@ export default function SolicitacoesPageContent() {
     }
   }
 
-  async function decidirEdicao(item: SolicitacaoEdicaoDadoEstudante, action: "aprovar" | "reprovar") {
-    const resposta = action === "reprovar" ? window.prompt("Motivo da reprovação", "") : null;
-    if (action === "reprovar" && !resposta?.trim()) return;
+  // Reprovar pede o motivo numa subtela; "Cancelar" lá dentro nunca decide nada.
+  function decidirEdicao(item: SolicitacaoEdicaoDadoEstudante, action: "aprovar" | "reprovar") {
+    if (action === "reprovar") {
+      setPedidoDeTexto({ titulo: "Reprovar edição de dados", rotulo: "Motivo da reprovação", obrigatorio: true, confirmar: "Reprovar", executar: (texto) => void enviarDecisaoEdicao(item, action, texto) });
+      return;
+    }
+    void enviarDecisaoEdicao(item, action, "");
+  }
+
+  async function enviarDecisaoEdicao(item: SolicitacaoEdicaoDadoEstudante, action: "aprovar" | "reprovar", motivoDaReprovacao: string) {
     setSaving(true);
     setError(null);
     try {
       if (action === "aprovar") await academiaService.aprovarSolicitacaoEdicaoEstudante(item.campo, item.codigo_solicitacao);
-      else await academiaService.reprovarSolicitacaoEdicaoEstudante(item.campo, item.codigo_solicitacao, { motivo_reprovacao: resposta!.trim() });
+      else await academiaService.reprovarSolicitacaoEdicaoEstudante(item.campo, item.codigo_solicitacao, { motivo_reprovacao: motivoDaReprovacao });
       setMessage(action === "aprovar" ? "Solicitação de edição aprovada." : "Solicitação de edição reprovada.");
       setEditSelecionadaCodigo(null);
       setDocumentoAberto((atual) => { if (atual?.url) URL.revokeObjectURL(atual.url); return null; });
@@ -249,21 +258,31 @@ export default function SolicitacoesPageContent() {
     }
   }
 
-  async function decidir(item: SolicitacaoStatusAcademico, action: "aprovar" | "reprovar") {
-    const texto = action === "aprovar" ? "Observação da academia (opcional)" : "Motivo da reprovação";
-    const resposta = window.prompt(texto, "");
-    if (action === "reprovar" && !resposta?.trim()) return;
+  // A observação (aprovar) ou o motivo (reprovar) vêm de uma subtela. Antes, um `window.prompt`
+  // cancelado na aprovação APROVAVA na mesma.
+  function decidir(item: SolicitacaoStatusAcademico, action: "aprovar" | "reprovar") {
+    const aprovar = action === "aprovar";
+    setPedidoDeTexto({
+      titulo: aprovar ? "Aprovar solicitação" : "Reprovar solicitação",
+      rotulo: aprovar ? "Observação da academia" : "Motivo da reprovação",
+      obrigatorio: !aprovar,
+      confirmar: aprovar ? "Aprovar" : "Reprovar",
+      executar: (texto) => void enviarDecisao(item, action, texto),
+    });
+  }
+
+  async function enviarDecisao(item: SolicitacaoStatusAcademico, action: "aprovar" | "reprovar", texto: string) {
     setSaving(true);
     setError(null);
     try {
       const codigo = item.codigo_estudante;
       if (action === "aprovar") {
-        const data = { solicitacao_id: item.codigo_solicitacao, observacao_academia: resposta?.trim() || undefined };
+        const data = { solicitacao_id: item.codigo_solicitacao, observacao_academia: texto || undefined };
         if (item.tipo === "interrupcao") await academiaService.aprovarInterrupcaoPercurso(codigo, data);
         if (item.tipo === "desvinculacao") await academiaService.aprovarDesvinculacao(codigo, data);
         if (item.tipo === "revinculacao") await academiaService.aprovarRevinculacao(codigo, data);
       } else {
-        const data = { solicitacao_id: item.codigo_solicitacao, motivo_reprovacao: resposta!.trim() };
+        const data = { solicitacao_id: item.codigo_solicitacao, motivo_reprovacao: texto };
         if (item.tipo === "interrupcao") await academiaService.reprovarInterrupcaoPercurso(codigo, data);
         if (item.tipo === "desvinculacao") await academiaService.reprovarDesvinculacao(codigo, data);
         if (item.tipo === "revinculacao") await academiaService.reprovarRevinculacao(codigo, data);
@@ -282,6 +301,17 @@ export default function SolicitacoesPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Solicitações" />
+      {pedidoDeTexto && (
+        <SubtelaDeTexto
+          titulo={pedidoDeTexto.titulo}
+          rotulo={pedidoDeTexto.rotulo}
+          obrigatorio={pedidoDeTexto.obrigatorio}
+          confirmar={pedidoDeTexto.confirmar}
+          perigo={pedidoDeTexto.confirmar === "Reprovar"}
+          onFechar={() => setPedidoDeTexto(null)}
+          onConfirmar={(texto) => { const { executar } = pedidoDeTexto; setPedidoDeTexto(null); executar(texto); }}
+        />
+      )}
       <div className="space-y-6">
         {isAdmin && (
           <section className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:grid-cols-[1fr_auto] md:items-end">

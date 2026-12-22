@@ -1491,6 +1491,8 @@ export interface FinanceiroCampoCredencial {
   ajuda?: string;
   /** Pede um campo de texto maior (chaves RSA, por exemplo). Só apresentação. */
   multilinha?: boolean;
+  /** Como o valor tem de começar (ex.: "GPO_"). Só avisa mais cedo; o servidor é quem decide. */
+  prefixo?: string;
 }
 
 /**

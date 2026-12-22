@@ -8,6 +8,7 @@ import Button from "@/components/ui/button/Button";
 import Alert from "@/components/ui/alert/Alert";
 import ServicoExtraPagamento from "@/components/paineis/ServicoExtraPagamento";
 import { MESES, formatarKz } from "@/components/paineis/ServicosShared";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 const STATUS: Record<string, string> = {
   pendente: "Aguardando aprovação", aprovada_pendente_pagamento_taxa_inscricao: "Aguardando pagamento da taxa", vinculada: "Inscrição ativa",
@@ -16,6 +17,7 @@ const STATUS: Record<string, string> = {
 
 /** /servicos-extras/minhas-inscricoes — inscrições do estudante em Transporte e atividades (Parte 7). */
 export default function MinhasInscricoesServicoExtraPainel() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { loading } = useUserCookie();
   const [items, setItems] = useState<SolicitacaoServicoExtra[]>([]);
   const [catalogo, setCatalogo] = useState<CatalogoServicos | null>(null);
@@ -33,8 +35,8 @@ export default function MinhasInscricoesServicoExtraPainel() {
   };
   useEffect(() => { if (!loading) void Promise.resolve().then(carregar); }, [loading]);
 
-  const cancelar = (id: string) => {
-    if (window.confirm("Deseja cancelar esta inscrição?")) estudanteService.cancelarMinhaInscricaoServicoExtra(id, undefined).then(carregar).catch((e) => setErro(formatApiError(e, "Não foi possível cancelar.")));
+  const cancelar = async (id: string) => {
+    if (await confirmar({ titulo: "Cancelar inscrição", mensagem: "Deseja cancelar esta inscrição?", confirmar: "Cancelar inscrição", perigo: true })) estudanteService.cancelarMinhaInscricaoServicoExtra(id, undefined).then(carregar).catch((e) => setErro(formatApiError(e, "Não foi possível cancelar.")));
   };
   const doc = async (id: string) => {
     try { window.open(URL.createObjectURL(await estudanteService.downloadMeuDocumentoServicoExtra(id)), "_blank", "noopener"); }
@@ -57,6 +59,7 @@ export default function MinhasInscricoesServicoExtraPainel() {
 
   return (
     <div className="space-y-5">
+      {dialogo}
       <h1 className="text-2xl font-semibold text-gray-800 dark:text-white/90">Minhas Inscrições em Serviços</h1>
       {erro && <Alert title="Inscrições" variant="error" message={erro} />}
       <div className="space-y-4">

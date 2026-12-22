@@ -46,12 +46,21 @@ type ContextoFinanceiro = { contexto_tipo: FinanceiroContextoTipo; codigo_academ
 type CredencialFormData = Record<string, string>;
 type FormErrors = Record<string, string>;
 
-/** Etapas do formulário de credenciais (Parte 14 do Plano 2): preencher e, depois, conferir o webhook. */
+/** Etapas da configuração do provedor (Parte 14 do Plano 2): uma decisão por etapa; grava só no fim. */
 const ETAPAS_DA_CREDENCIAL = [
+  { id: "provedor", titulo: "Provedor" },
+  { id: "preparar", titulo: "O que preparar" },
   { id: "credenciais", titulo: "Credenciais" },
-  { id: "webhook", titulo: "Webhook e confirmação" },
+  { id: "webhook", titulo: "Webhook" },
+  { id: "revisao", titulo: "Revisão e ativação" },
 ];
-const IDS_DAS_ETAPAS = ETAPAS_DA_CREDENCIAL.map((e) => e.id);
+/** Na edição o provedor já está escolhido. */
+const ETAPAS_DA_EDICAO = ETAPAS_DA_CREDENCIAL.slice(1);
+/** Rotação do segredo: ler o efeito antes e só então gerar (o segredo antigo deixa de valer na hora). */
+const ETAPAS_DA_ROTACAO = [
+  { id: "aviso", titulo: "O que acontece" },
+  { id: "gerar", titulo: "Gerar e registar" },
+];
 
 const WEBHOOK_HEADER_NAME = "X-Spuri-Webhook-Secret";
 const PROVEDOR_APPYPAY = "APPYPAY";
@@ -136,8 +145,14 @@ export default function ProvedorPagamentoPainel() {
   const [formOpen, setFormOpen] = useState(false);
   // A etapa vive na URL (`?etapa=`): o "voltar" do navegador volta uma etapa. Os valores digitados
   // (inclusive segredos) ficam só em memória, nunca na URL.
-  const { etapa, mudar: mudarEtapa, reiniciar: reiniciarEtapa } = useEtapaNaUrl(IDS_DAS_ETAPAS, formOpen);
   const [editing, setEditing] = useState<FinanceiroCredencial | null>(null);
+  const [rotacao, setRotacao] = useState<{ credencialId: string; provedor: string } | null>(null);
+  const etapas = rotacao ? ETAPAS_DA_ROTACAO : editing ? ETAPAS_DA_EDICAO : ETAPAS_DA_CREDENCIAL;
+  const idsDasEtapas = useMemo(() => etapas.map((e) => e.id), [etapas]);
+  const { etapa, mudar: mudarEtapa, reiniciar: reiniciarEtapa } = useEtapaNaUrl(idsDasEtapas, formOpen || !!rotacao);
+  const etapaId = idsDasEtapas[etapa];
+  // Só na criação e quando já há outro provedor ativo: trocar é uma escolha explícita (desligada).
+  const [ativarAoSalvar, setAtivarAoSalvar] = useState(false);
   const [formProvedor, setFormProvedor] = useState("");
   const [formData, setFormData] = useState<CredencialFormData>({});
   const [formErrors, setFormErrors] = useState<FormErrors>({});
@@ -232,6 +247,7 @@ export default function ProvedorPagamentoPainel() {
     setFormErrors({});
     setFormAlert(null);
     setShowSecrets({});
+    setAtivarAoSalvar(false);
   };
 
   const closeForm = () => {
@@ -268,6 +284,7 @@ export default function ProvedorPagamentoPainel() {
     if (!provedorFormInfo) errors.provedor = "Selecione um provedor de pagamento.";
     (provedorFormInfo?.campos_credenciais ?? []).forEach((campo) => {
       if (campo.obrigatorio && !(formData[campo.chave] ?? "").trim()) errors[campo.chave] = "Campo obrigatório.";
+      else if (campo.prefixo && (formData[campo.chave] ?? "").trim() && !(formData[campo.chave] ?? "").trim().startsWith(campo.prefixo)) errors[campo.chave] = `Deve começar por ${campo.prefixo}.`;
     });
     if (!resolveContext()) errors.contexto = "Selecione um contexto antes de salvar.";
     setFormErrors(errors);
@@ -276,7 +293,10 @@ export default function ProvedorPagamentoPainel() {
 
   const handleSubmit = async () => {
     setFormAlert(null);
-    if (!validate() || !provedorFormInfo) return;
+    if (!validate() || !provedorFormInfo) {
+      mudarEtapa(idsDasEtapas.indexOf("credenciais"));
+      return;
+    }
     const context = resolveContext();
     if (!context) return;
     const payload: CriarFinanceiroCredencialRequest = {
@@ -293,6 +313,15 @@ export default function ProvedorPagamentoPainel() {
       } else {
         const criada = await criarCredencial(payload);
         setAlert({ variant: "success", message: "Credencial configurada com sucesso." });
+        if (ativarAoSalvar) {
+          // As credenciais já estão guardadas: uma falha aqui não as desfaz, só se avisa.
+          try {
+            await definirProvedor({ ...context, provedor: provedorFormInfo.id });
+            setAlert({ variant: "success", message: `Credencial configurada e ${provedorFormInfo.nome} definido como provedor de pagamento.` });
+          } catch (err) {
+            setAlert({ variant: "warning", message: formatApiError(err, `As credenciais foram guardadas, mas não foi possível definir ${provedorFormInfo.nome} como provedor. Use «Definir como provedor».`) });
+          }
+        }
         closeForm();
         if (criada?.webhook_secret) setNovoWebhookSecret({ segredo: criada.webhook_secret, provedor: provedorFormInfo.nome });
       }
@@ -450,9 +479,9 @@ export default function ProvedorPagamentoPainel() {
         )}
       </div>
 
-      <AdesaoProvedorInfo temProvedorAtivo={temProvedorAtivo} provedor={formOpen ? provedorFormInfo : emFoco ?? undefined} />
+      {!formOpen && !rotacao && <AdesaoProvedorInfo temProvedorAtivo={temProvedorAtivo} provedor={emFoco ?? undefined} />}
 
-      {!formOpen && catalogo.length > 0 && (
+      {!formOpen && !rotacao && catalogo.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
           <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Provedores disponíveis</h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -494,7 +523,7 @@ export default function ProvedorPagamentoPainel() {
         </div>
       )}
 
-      {!formOpen && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+      {!formOpen && !rotacao && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
         {listando ? <LoadingState /> : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
             <Icon icon="mdi:credit-card-remove-outline" width={44} className="text-gray-400" />
@@ -534,7 +563,7 @@ export default function ProvedorPagamentoPainel() {
                       </ul>
                     </TableCell>
                     <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                      {info?.usa_segredo_webhook === false ? <span className="text-xs text-gray-400 dark:text-gray-500">Não utiliza</span> : <WebhookSecretPanel credencialId={credencial.id} provedor={info?.nome ?? credencial.provedor} podeRotacionar={podeGerir} />}
+                      {info?.usa_segredo_webhook === false ? <span className="text-xs text-gray-400 dark:text-gray-500">Não utiliza</span> : <WebhookSecretPanel credencialId={credencial.id} podeRotacionar={podeGerir} onRotacionar={() => setRotacao({ credencialId: credencial.id, provedor: info?.nome ?? credencial.provedor })} />}
                     </TableCell>
                     <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{formatDate(credencial.updated_at)}</TableCell>
                     <TableCell className="px-4 py-3">
@@ -567,22 +596,54 @@ export default function ProvedorPagamentoPainel() {
           </div>
           {/* Erro/sucesso do envio deste formulário — visível aqui dentro, não no topo da página. */}
           {formAlert && <Alert variant={formAlert.variant} title={formAlert.variant === "success" ? "Sucesso" : "Não foi possível salvar"} message={formAlert.message} />}
+          <Assistente
+            etapas={etapas}
+            etapa={etapa}
+            onMudarEtapa={mudarEtapa}
+            podeAvancar={() => {
+              if (etapaId === "credenciais") return validate();
+              if (etapaId !== "provedor") return true;
+              const erros: FormErrors = {};
+              if (!provedorFormInfo) erros.provedor = "Selecione um provedor de pagamento.";
+              if (!resolveContext()) erros.contexto = "Selecione um contexto antes de continuar.";
+              setFormErrors(erros);
+              return Object.keys(erros).length === 0;
+            }}
+            desabilitado={saving}
+            cancelar={<Button type="button" variant="outline" size="sm" onClick={closeForm} disabled={saving}>Cancelar</Button>}
+            acaoFinal={<Button type="button" size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button>}
+          >
+            {etapaId === "provedor" && (
+              <fieldset className="space-y-3">
+                <legend className="mb-2 text-sm text-gray-600 dark:text-gray-300">Qual provedor de pagamento vai configurar?</legend>
+                {catalogo.map((p) => {
+                  const noContexto = estado?.provedores.find((x) => x.id === p.id);
+                  return (
+                    <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${formProvedor === p.id ? "border-brand-300 bg-brand-50 dark:border-brand-500/40 dark:bg-brand-500/10" : "border-gray-200 dark:border-white/[0.08]"}`}>
+                      <input type="radio" name="provedor" className="mt-1" checked={formProvedor === p.id} onChange={() => resetForm(p)} />
+                      <span className="text-sm">
+                        <span className="block font-medium text-gray-800 dark:text-white/90">{p.nome}{noContexto?.ativo ? " (ativo)" : ""}</span>
+                        <span className="block text-gray-500 dark:text-gray-400">Métodos: {p.metodos.map((m) => METODO_PAGAMENTO_LABEL[m] ?? m).join(", ")}</span>
+                        {noContexto?.credenciais_configuradas && <span className="block text-amber-700 dark:text-amber-300">Já tem credenciais guardadas.</span>}
+                      </span>
+                    </label>
+                  );
+                })}
+                {formErrors.provedor && <p className="text-xs text-error-500 dark:text-error-400">{formErrors.provedor}</p>}
+              </fieldset>
+            )}
+            {etapaId === "preparar" && (
+              <div className="space-y-4">
           {editing && <Alert variant="warning" title="Rotação completa" message={`Por segurança, o ${provedorFormInfo?.nome ?? "provedor"} não devolve os valores atuais dos campos sensíveis. Preencha novamente todos os campos abaixo para atualizar esta credencial — os valores mascarados atuais continuam visíveis na tabela até a atualização ser concluída.${provedorFormInfo?.usa_segredo_webhook ? " O segredo do webhook NÃO muda ao editar; use 'Rotacionar' na tabela se precisar de um novo." : ""}`} />}
           {editing && (pendentesDaEdicao > 0 ? (
             <Alert variant="info" title="Cobranças pendentes protegidas" message={`Há ${pendentesDaEdicao} cobrança(s) pendente(s) deste provedor, emitidas com as credenciais atuais. Pode atualizar ou trocar de conta aqui mesmo, sem remover nada: se os valores forem diferentes, as credenciais atuais ficam arquivadas e continuam a ser usadas só para concluir essas cobranças (consulta, cancelamento e confirmação por webhook) até a última ser resolvida; depois são descartadas. As cobranças novas passam a usar as credenciais que preencher agora.${provedorFormInfo?.usa_segredo_webhook ? " O segredo do webhook continua o mesmo." : ""}`} />
           ) : (
             <Alert variant="info" title="Sem cobranças pendentes" message="Este provedor não tem cobranças pendentes: as credenciais atuais serão simplesmente substituídas pelas que preencher." />
           ))}
-          <Assistente
-            etapas={ETAPAS_DA_CREDENCIAL}
-            etapa={etapa}
-            onMudarEtapa={mudarEtapa}
-            podeAvancar={() => validate()}
-            desabilitado={saving}
-            cancelar={<Button variant="outline" size="sm" onClick={closeForm} disabled={saving}>Cancelar</Button>}
-            acaoFinal={<Button size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button>}
-          >
-            {etapa === 0 ? (
+                <AdesaoProvedorInfo temProvedorAtivo={false} provedor={provedorFormInfo} />
+              </div>
+            )}
+            {etapaId === "credenciais" && (
               <div className="space-y-5">
           {!editing && provedorFormInfo && (
             <p className="text-sm text-gray-600 dark:text-gray-300">Provedor de pagamento: <b>{provedorFormInfo.nome}</b></p>
@@ -619,9 +680,9 @@ export default function ProvedorPagamentoPainel() {
             ))}
           </div>
               </div>
-            ) : (
+            )}
+            {etapaId === "webhook" && (
               <div className="space-y-5">
-                <p className="text-sm text-gray-600 dark:text-gray-300">Credenciais de <b>{provedorFormInfo?.nome ?? "provedor"}</b> preenchidas. Os valores não são mostrados de novo por segurança.</p>
           {provedorFormInfo?.usa_segredo_webhook && (
             <div className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-white/[0.03] dark:text-gray-300">
               <p className="font-medium text-gray-800 dark:text-white/90">Sobre o webhook</p>
@@ -637,13 +698,100 @@ export default function ProvedorPagamentoPainel() {
           {provedorFormInfo && !provedorFormInfo.usa_segredo_webhook && (provedorFormInfo.webhooks?.length ?? 0) > 0 && (
             <EnderecoNotificacao provedor={provedorFormInfo} />
           )}
-          {!editing && !temProvedorAtivo && (
-            <p className="text-xs text-gray-500 dark:text-gray-400">Como este contexto ainda não tem provedor de pagamento, o provedor configurado agora passa a ser o provedor ativo.</p>
-          )}
+              </div>
+            )}
+            {etapaId === "revisao" && (
+              <div className="space-y-4">
+                <p className="text-sm text-gray-600 dark:text-gray-300">Confira antes de salvar. Nada foi gravado até aqui.</p>
+                <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm dark:divide-white/[0.05] dark:border-white/[0.08]">
+                  {[
+                    ["Contexto", resolveContext()?.contexto_tipo === "spuri" ? "Spuri (Global)" : `Academia ${resolveContext()?.codigo_academia ?? ""}`],
+                    ["Provedor", provedorFormInfo?.nome ?? ""],
+                    ...(provedorFormInfo?.campos_credenciais ?? []).map((c) => [c.rotulo, !(formData[c.chave] ?? "").trim() ? "Não preenchido" : c.secreto ? "Preenchido (não é mostrado)" : formData[c.chave].trim()]),
+                  ].map(([rotulo, valor]) => (
+                    <div key={rotulo} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
+                      <dt className="text-gray-500 dark:text-gray-400">{rotulo}</dt>
+                      <dd className="break-all font-medium text-gray-800 dark:text-white/90">{valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {!editing && !temProvedorAtivo && (
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Como este contexto ainda não tem provedor de pagamento, o provedor configurado agora passa a ser o provedor ativo.</p>
+                )}
+                {!editing && temProvedorAtivo && !estado?.provedores.find((p) => p.id === formProvedor)?.ativo && (
+                  <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" className="mt-1" checked={ativarAoSalvar} onChange={(e) => setAtivarAoSalvar(e.target.checked)} />
+                    <span>Depois de salvar, passar a usar o {provedorFormInfo?.nome} nas cobranças novas. As cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu.</span>
+                  </label>
+                )}
               </div>
             )}
           </Assistente>
         </div>
+      )}
+
+      {rotacao && (
+        <RotacaoDoSegredo
+          credencialId={rotacao.credencialId}
+          provedor={rotacao.provedor}
+          etapa={etapa}
+          onMudarEtapa={mudarEtapa}
+          onFechar={() => { reiniciarEtapa(); setRotacao(null); }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Rotação do segredo do webhook em duas etapas. O segredo novo fica só em memória. */
+function RotacaoDoSegredo({ credencialId, provedor, etapa, onMudarEtapa, onFechar }: { credencialId: string; provedor: string; etapa: number; onMudarEtapa: (i: number) => void; onFechar: () => void }) {
+  const rotacionar = useApi(financeiroService.rotacionarSegredoWebhook);
+  const [ciente, setCiente] = useState(false);
+  const [segredo, setSegredo] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const gerar = async () => {
+    setErro(null);
+    try {
+      const r = await rotacionar.execute(credencialId);
+      setSegredo(r?.webhook_secret ?? null);
+    } catch (e) {
+      setErro(formatApiError(e, "Não foi possível rotacionar o segredo."));
+    }
+  };
+
+  return (
+    <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
+      <BotaoVoltar onClick={onFechar} disabled={rotacionar.loading} />
+      <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Rotacionar segredo do webhook ({provedor})</h3>
+      {segredo ? (
+        <>
+          <NovoWebhookSecretAlert segredo={segredo} provedor={provedor} onFechar={onFechar} />
+          <Button type="button" size="sm" onClick={onFechar}>Concluir</Button>
+        </>
+      ) : (
+        <Assistente
+          etapas={ETAPAS_DA_ROTACAO}
+          etapa={etapa}
+          onMudarEtapa={onMudarEtapa}
+          podeAvancar={() => ciente}
+          desabilitado={rotacionar.loading}
+          cancelar={<Button type="button" variant="outline" size="sm" onClick={onFechar} disabled={rotacionar.loading}>Cancelar</Button>}
+          acaoFinal={<Button type="button" variant="danger" size="sm" onClick={gerar} disabled={!ciente || rotacionar.loading}>{rotacionar.loading ? "Gerando..." : "Gerar novo segredo"}</Button>}
+        >
+          {etapa === 0 ? (
+            <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+              <p>O segredo atual deixa de valer <b>imediatamente</b>. Enquanto o {provedor} não for reconfigurado com o novo valor, as notificações de pagamento dele são recusadas.</p>
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1" checked={ciente} onChange={(e) => setCiente(e.target.checked)} />
+                <span>Tenho acesso ao painel do {provedor} para registar o novo segredo agora.</span>
+              </label>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-600 dark:text-gray-300">Ao carregar em «Gerar novo segredo», o servidor cria o segredo na hora. Ele aparece aqui para copiar e registar no painel do {provedor}, no cabeçalho <code>{WEBHOOK_HEADER_NAME}</code>.</p>
+          )}
+          {erro && <p className="mt-2 text-sm text-error-500 dark:text-error-400">{erro}</p>}
+        </Assistente>
       )}
     </div>
   );
@@ -683,18 +831,13 @@ function NovoWebhookSecretAlert({ segredo, provedor, onFechar }: { segredo: stri
 }
 
 /**
- * Ações de consulta e rotação do segredo de webhook de uma credencial já
- * existente (GET/POST .../webhook-secret). O erro de cada ação aparece
- * aqui mesmo, dentro da célula da tabela — não no topo da página.
+ * Consulta do segredo de webhook de uma credencial (GET .../webhook-secret), na célula da tabela.
+ * A rotação abre o passo a passo (`RotacaoDoSegredo`).
  */
-function WebhookSecretPanel({ credencialId, provedor, podeRotacionar }: { credencialId: string; provedor: string; podeRotacionar: boolean }) {
+function WebhookSecretPanel({ credencialId, podeRotacionar, onRotacionar }: { credencialId: string; podeRotacionar: boolean; onRotacionar: () => void }) {
   const consultar = useApi(financeiroService.consultarSegredoWebhook);
-  const rotacionar = useApi(financeiroService.rotacionarSegredoWebhook);
   const [segredo, setSegredo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  // Controla a exibição do ConfirmDialog antes de rotacionar (ver
-  // handleRotacionar, abaixo).
-  const [confirmandoRotacao, setConfirmandoRotacao] = useState(false);
 
   const handleConsultar = async () => {
     setErro(null);
@@ -703,16 +846,6 @@ function WebhookSecretPanel({ credencialId, provedor, podeRotacionar }: { creden
       setSegredo(r?.webhook_secret ?? null);
     } catch (e) {
       setErro(formatApiError(e, "Não foi possível consultar o segredo."));
-    }
-  };
-
-  const handleRotacionar = async () => {
-    setErro(null);
-    try {
-      const r = await rotacionar.execute(credencialId);
-      setSegredo(r?.webhook_secret ?? null);
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível rotacionar o segredo."));
     }
   };
 
@@ -727,19 +860,10 @@ function WebhookSecretPanel({ credencialId, provedor, podeRotacionar }: { creden
 
   return (
     <div className="space-y-1">
-      {confirmandoRotacao && (
-        <ConfirmDialog
-          title="Rotacionar segredo do webhook"
-          message={`Isto invalida o segredo atual imediatamente. O ${provedor} precisará ser reconfigurado com o novo valor.`}
-          confirmLabel="Continuar"
-          onConfirm={handleRotacionar}
-          onClose={() => setConfirmandoRotacao(false)}
-        />
-      )}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={consultar.loading} onClick={handleConsultar}>Consultar segredo</Button>
         {podeRotacionar && (
-          <Button size="sm" variant="outline" disabled={rotacionar.loading} onClick={() => setConfirmandoRotacao(true)}>Rotacionar</Button>
+          <Button size="sm" variant="outline" onClick={onRotacionar}>Rotacionar</Button>
         )}
       </div>
       {erro && <p className="text-xs text-error-500 dark:text-error-400">{erro}</p>}

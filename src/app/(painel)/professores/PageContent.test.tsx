@@ -46,11 +46,11 @@ describe('Professores: Reenviar credenciais', () => {
   it('academia: confirma por SMS, reenvia e avisa; nada é apagado', async () => {
     professorSvc.listar.mockResolvedValue({ data: [professor({ deve_alterar_senha: true })], total: 1 });
     professorSvc.reenviarCredenciais.mockResolvedValue({ message: 'ok', credenciais: { canal: 'sms', enviada: true } });
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProfessoresPageContent />);
     expect(await screen.findByText('Credenciais pendentes')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Reenviar credenciais' }));
-    expect(String(confirmar.mock.calls[0][0])).toContain('por SMS');
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('por SMS');
+    await userEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
     await waitFor(() => expect(professorSvc.reenviarCredenciais).toHaveBeenCalledWith('prof-1'));
     expect(await screen.findByText(/reenviadas por SMS/)).toBeTruthy();
     expect(professorSvc.eliminar).not.toHaveBeenCalled();
@@ -61,10 +61,10 @@ describe('Professores: Reenviar credenciais', () => {
     contexto.emDemonstracao = true;
     professorSvc.listar.mockResolvedValue({ data: [professor({ email: 'p@escola.ao' })], total: 1 });
     professorSvc.reenviarCredenciais.mockResolvedValue({ message: 'ok', credenciais: { canal: 'email', enviada: true } });
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProfessoresPageContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reenviar credenciais' }));
-    expect(String(confirmar.mock.calls[0][0])).toContain('por e-mail');
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('por e-mail');
+    await userEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
     expect(await screen.findByText(/reenviadas por e-mail/)).toBeTruthy();
   });
 
@@ -72,9 +72,9 @@ describe('Professores: Reenviar credenciais', () => {
     const { ApiError } = await import('@/lib/api/client');
     professorSvc.listar.mockResolvedValue({ data: [professor()], total: 1 });
     professorSvc.reenviarCredenciais.mockRejectedValue(new ApiError(429, 'Too Many Requests', { message: 'Aguarde 7 minutos para reenviar.' } as never));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<ProfessoresPageContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reenviar credenciais' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reenviar' }));
     expect(await screen.findByText(/Aguarde 7 minutos/)).toBeTruthy();
     expect(screen.getByText('Professor Um')).toBeTruthy();
   });

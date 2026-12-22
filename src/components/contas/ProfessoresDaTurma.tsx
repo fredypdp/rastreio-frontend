@@ -73,7 +73,7 @@ export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma
       {materias === null ? (
         <p className="text-sm text-gray-500">Carregando…</p>
       ) : materias.length === 0 ? (
-        <p className="text-sm text-gray-500">Esta turma ainda não tem {termos.disciplinas} ativas para o seu ano acadêmico. Crie-as em Gerenciamento &gt; {termos.Disciplinas}.</p>
+        <p className="text-sm text-gray-500">Esta turma ainda não tem {termos.disciplinas} ativas para o seu ano acadêmico. Crie-as em Cursos e {termos.Disciplinas} &gt; {termos.Disciplinas}.</p>
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-800">
           {materias.map((m) => {

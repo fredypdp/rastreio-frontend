@@ -11,11 +11,13 @@ import { useUserCookie } from "@/hooks/useUserCookie";
 import { adminService, tokenStorage, useApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import type { AdminDetalhado, AdminRole } from "@/types/api";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 const adminHierarchy: Record<AdminRole, number> = { fpp: 3, adm: 2, gerente: 1 };
 const roleLabels: Record<AdminRole, string> = { fpp: "FPP", adm: "Administrador", gerente: "Gerente" };
 
 export default function AdministradoresPageContent() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { user } = useUserCookie();
   const criarModal = useModal();
   const desativarModal = useModal();
@@ -60,7 +62,7 @@ export default function AdministradoresPageContent() {
     } catch (err) { setErroAcao(formatApiError(err, "Não foi possível criar o administrador.")); }
   }
   async function handleReenviar(admin: AdminDetalhado) {
-    if (!window.confirm(`Gerar uma nova senha temporária para ${admin.nome} e enviá-la por e-mail? A senha atual e as sessões abertas deixam de valer.`)) return;
+    if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: `Gerar uma nova senha temporária para ${admin.nome} e enviá-la por e-mail? A senha atual e as sessões abertas deixam de valer.`, confirmar: "Reenviar" }))) return;
     setErroAcao(""); setFeedback("");
     try {
       const res = await reenviar.execute(admin.id);
@@ -77,7 +79,7 @@ export default function AdministradoresPageContent() {
   async function handleDesativar(e: React.FormEvent) { e.preventDefault(); if (!selecionado || !motivo.trim()) return; setErroAcao(""); try { await desativar.execute(selecionado.id, { motivo: motivo.trim() }); setFeedback("Administrador desativado com sucesso."); desativarModal.closeModal(); await reload(); } catch (err) { setErroAcao(formatApiError(err, "Não foi possível desativar o administrador.")); } }
   async function handleDeletar(e: React.FormEvent) { e.preventDefault(); if (!selecionado || !motivo.trim()) return; setErroAcao(""); try { await deletar.execute(selecionado.id, { motivo: motivo.trim() }); setFeedback("Administrador deletado com sucesso."); deletarModal.closeModal(); await reload(); } catch (err) { setErroAcao(formatApiError(err, "Não foi possível deletar o administrador.")); } }
 
-  return <div><PageBreadcrumb pageTitle="Administradores" /><div className="space-y-6">
+  return <div>{dialogo}<PageBreadcrumb pageTitle="Administradores" /><div className="space-y-6">
     <div className="flex flex-wrap items-center gap-3">
       {canCreate && <Button size="sm" onClick={criarModal.openModal}>Criar administrador</Button>}
       <Button size="sm" variant="outline" disabled={loading} onClick={reload}>{loading ? "Carregando..." : "Atualizar lista"}</Button>

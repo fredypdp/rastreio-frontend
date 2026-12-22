@@ -211,3 +211,24 @@ describe('guard: o que faltava', () => {
     expect(concreto('/a/[b]')).toBe('/a/abc');
   });
 });
+
+describe('barra agrupada por contexto', () => {
+  const grupos = (nome: string) => montarBarra(PERFIS.find((p) => p.nome === nome)!);
+  const item = (perfil: string, nome: string) => grupos(perfil).find((i) => i.nome === nome);
+  const caminhos = (perfil: string, nome: string) => item(perfil, nome)?.subItems?.map((s) => s.path);
+
+  it('a configuração de cada assunto fica no grupo do assunto, não em Configurações', () => {
+    expect(caminhos('academia superior', 'Estudantes')).toContain('/configuracoes/matricula');
+    expect(caminhos('academia superior', 'Estudantes')).toContain('/solicitacoes');
+    expect(caminhos('academia superior', 'Notas')).toEqual(['/notas', '/configuracoes/categorias-nota']);
+    expect(caminhos('academia superior', 'Faltas')).toEqual(['/faltas', '/faltas/configuracoes']);
+    expect(caminhos('academia superior', 'Avaliações')).toContain('/configuracoes/regras-avaliacao-final');
+    expect(caminhos('academia superior', 'Configurações')).toEqual(['/configuracoes/personalizar', '/configuracoes/seguranca']);
+  });
+
+  it('um único subitem visível vira link direto, com um nome que se entende', () => {
+    expect(item('academia superior', 'Turmas')?.path).toBe('/gerenciamento/turmas');
+    expect(item('estudante', 'Solicitações')?.path).toBe('/solicitacoes');
+    expect(item('estudante', 'Notas')?.path).toBe('/notas');
+  });
+});

@@ -3,7 +3,7 @@
 // Professores (Tarefa 53 / back-end Tarefa 150). O que o professor PODE lecionar é a DISCIPLINA
 // (matéria + ano acadêmico; o curso vem da matéria), escolhida no cadastro (ao menos uma) e em
 // "Disciplinas". O vínculo com a TURMA não se faz aqui: faz-se na gestão de turma
-// (Gerenciamento > Turmas > Professores da turma), só com professor que tem a disciplina.
+// (Turmas > Professores da turma), só com professor que tem a disciplina.
 // Formulários em subtelas, nunca em modal.
 "use client";
 
@@ -29,6 +29,7 @@ import { canalPrevisto, feedbackDoReenvio, textoConfirmacaoReenvio, textoErroDoR
 import type { CredenciaisEnvio, Curso, Materia } from "@/types/api";
 import type { NovaDisciplinaProfessor, ProfessorComVinculos } from "@/types/contas";
 import { useTermos } from "@/hooks/useTermos";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 const CLASSE_SELECT =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
@@ -45,6 +46,7 @@ const FORMULARIO_VAZIO: Formulario = { nome: "", genero: "masculino", data_nasci
 
 export default function ProfessoresPageContent() {
   const termos = useTermos();
+  const { confirmar, dialogo } = useConfirmacao();
   const { emDemonstracao } = useModulos();
   const { user } = useUserCookie();
   const podeGerir = temPermissao(user, "professores.gerir");
@@ -158,7 +160,7 @@ export default function ProfessoresPageContent() {
   // A falha do envio nunca apaga nem desativa a conta: o reenvio continua disponível.
   const reenviar = async (p: ProfessorComVinculos) => {
     const conta = p.professor;
-    if (!window.confirm(textoConfirmacaoReenvio(conta.nome, canalPrevisto("professor", conta, emDemonstracao)))) return;
+    if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: textoConfirmacaoReenvio(conta.nome, canalPrevisto("professor", conta, emDemonstracao)), confirmar: "Reenviar" }))) return;
     setErro(null);
     setMensagem(null);
     setCredenciais(null);
@@ -210,12 +212,13 @@ export default function ProfessoresPageContent() {
 
   return (
     <div>
+      {dialogo}
       <PageBreadcrumb pageTitle="Professores" />
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">
             Cada professor tem as suas <b>disciplinas</b>: a {termos.disciplina} e o ano acadêmico que pode lecionar. Depois, na gestão de turma
-            (<Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>), escolhe-se o professor de cada {termos.disciplina} da turma,
+            (<Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Turmas</Link>), escolhe-se o professor de cada {termos.disciplina} da turma,
             entre os que têm a disciplina. Por agora o professor consulta as suas turmas; o lançamento de notas e faltas pelos professores chega numa etapa seguinte.
           </p>
           {podeGerir && <Button size="sm" onClick={abrirNovo}>Novo professor</Button>}
@@ -368,7 +371,7 @@ export default function ProfessoresPageContent() {
                 </ul>
               )}
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                O professor da turma escolhe-se em <Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Gerenciamento &gt; Turmas</Link>. Para retirar uma disciplina que ele ainda leciona, troque antes o professor dessa turma.
+                O professor da turma escolhe-se em <Link href="/gerenciamento/turmas" className="font-medium text-brand-600 hover:underline dark:text-brand-400">Turmas</Link>. Para retirar uma disciplina que ele ainda leciona, troque antes o professor dessa turma.
               </p>
             </section>
 

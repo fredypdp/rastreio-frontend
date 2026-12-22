@@ -27,6 +27,7 @@ import {
 } from "@/components/estudantes/estudantesEscalaShared";
 import EstudantesVistaEscalaAdmin from "@/components/estudantes/EstudantesVistaEscalaAdmin";
 import AvisoExclusaoConta from "@/components/estudante/AvisoExclusaoConta";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 const ITEMS_POR_PAGINA = 50;
 
@@ -461,6 +462,7 @@ function BotaoVoltarEstudantes({ onVoltar }: { onVoltar: () => void }) {
 function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar, cursos, onVoltar, onEstudanteDeletado }: {
   estudante: EstudanteDetalhado; isAdmin: boolean; academiaNivel?: string; nivelEscolar?: string; cursos: Curso[]; onVoltar: () => void; onEstudanteDeletado?: () => void;
 }) {
+  const { confirmar, dialogo } = useConfirmacao();
   const [estudanteConsultado, setEstudanteConsultado] = useState<EstudanteDetalhes>(estudante);
   const [carregandoDetalhes, setCarregandoDetalhes] = useState(false);
   const [erroDetalhes, setErroDetalhes] = useState('');
@@ -496,7 +498,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
     estudanteConsultado.status_escolar_medio !== 'finalizado';
 
   const handleReenviarCredenciais = async () => {
-    if (!window.confirm('Gerar uma nova senha temporária e enviá-la por SMS? A senha atual e as sessões abertas deste estudante deixam de valer.')) return;
+    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: 'Gerar uma nova senha temporária e enviá-la por SMS? A senha atual e as sessões abertas deste estudante deixam de valer.', confirmar: 'Reenviar' }))) return;
     setFeedbackCredenciais(null);
     try {
       const res = await executarReenvioCredenciais(estudante.codigo_estudante);
@@ -620,6 +622,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
 
   return (
     <div className="space-y-5">
+      {dialogo}
       <BotaoVoltarEstudantes onVoltar={onVoltar} />
       {/* SEC-15: banner para perfil reduzido (vínculo anterior) */}
       {isPerfilReduzido && (

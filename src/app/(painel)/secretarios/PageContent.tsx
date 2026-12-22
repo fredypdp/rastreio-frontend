@@ -18,6 +18,7 @@ import { useModulos } from '@/context/ModulosContext';
 import { canalPrevisto, feedbackDoReenvio, textoConfirmacaoReenvio, textoErroDoReenvio } from '@/lib/contas/reenvio-credenciais';
 import type { CredenciaisEnvio } from '@/types/api';
 import type { ContaPessoaResumo, CriarSecretarioRequest, PermissaoCatalogo } from '@/types/contas';
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 interface Formulario {
   nome: string;
@@ -34,6 +35,7 @@ const CLASSE_SELECT =
   'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 export default function SecretariosPageContent() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { emDemonstracao } = useModulos();
   const [secretarios, setSecretarios] = useState<ContaPessoaResumo[]>([]);
   const [catalogo, setCatalogo] = useState<PermissaoCatalogo[]>([]);
@@ -158,7 +160,7 @@ export default function SecretariosPageContent() {
   // Parte 28 (Tarefa 55 / back-end Tarefa 152): nova senha temporária, por e-mail se a conta tem e-mail, senão SMS.
   // A falha do envio nunca apaga nem desativa a conta: o reenvio continua disponível.
   const reenviar = async (s: ContaPessoaResumo) => {
-    if (!window.confirm(textoConfirmacaoReenvio(s.nome, canalPrevisto('secretario', s, emDemonstracao)))) return;
+    if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: textoConfirmacaoReenvio(s.nome, canalPrevisto('secretario', s, emDemonstracao)), confirmar: "Reenviar" }))) return;
     setErro(null);
     setMensagem(null);
     setCredenciais(null);
@@ -192,6 +194,7 @@ export default function SecretariosPageContent() {
 
   return (
     <div>
+      {dialogo}
       <PageBreadcrumb pageTitle="Secretários" />
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

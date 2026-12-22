@@ -16,6 +16,7 @@ import { MetodosPagamentoCheckboxes, useMetodosDoProvedor } from "@/components/p
 import {
   DisponibilidadeServico, EscolhaUnica, MesesSelector, ProblemasConfiguracao, formatarKz, horaCompleta, lerValor, mesesTexto,
 } from "@/components/paineis/ServicosShared";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 const OPCOES_PRECO: Array<{ value: ModoPrecoServico; label: string }> = [
   { value: "nenhum", label: "Não definido (cada rota define)" },
@@ -49,6 +50,7 @@ const rotaVazia: FormRota = { nome: "", horario: "", precoModo: "nenhum", preco:
 
 /** /servicos-extras/transporte (Parte 7) — configuração do Transporte da academia: geral, rotas e veículos. */
 export default function TransportePainel() {
+  const { confirmar, dialogo } = useConfirmacao();
   const { user } = useUserCookie();
   const { metodosSuportados, provedorAtivoNome } = useMetodosDoProvedor(user?.academia?.codigo_academia);
   const [dados, setDados] = useState<TransporteConfig | null>(null);
@@ -131,6 +133,7 @@ export default function TransportePainel() {
 
   return (
     <div className="space-y-5">
+      {dialogo}
       <div>
         <PageHeading>Transporte</PageHeading>
         <PageDescription>Configure o preço, o prazo, as rotas e os veículos do transporte da sua academia.</PageDescription>
@@ -208,7 +211,7 @@ export default function TransportePainel() {
                       <span className={v.ativo ? "" : "line-through opacity-60"}>{v.nome}</span>
                       <span className="flex gap-3 text-xs">
                         <button type="button" className="text-brand-600 dark:text-brand-400" onClick={() => executar(() => academiaService.atualizarVeiculoTransporte(v.id, { ativo: !v.ativo }), v.ativo ? "Veículo desativado." : "Veículo reativado.")}>{v.ativo ? "Desativar" : "Reativar"}</button>
-                        <button type="button" className="text-error-600 dark:text-error-400" onClick={() => { if (window.confirm(`Apagar o veículo "${v.nome}"? Só é possível se nenhuma inscrição o usou.`)) executar(() => academiaService.excluirVeiculoTransporte(v.id), "Veículo apagado."); }}>Apagar</button>
+                        <button type="button" className="text-error-600 dark:text-error-400" onClick={async () => { if (await confirmar({ titulo: "Apagar veículo", mensagem: `Apagar o veículo "${v.nome}"? Só é possível se nenhuma inscrição o usou.`, confirmar: "Apagar", perigo: true })) executar(() => academiaService.excluirVeiculoTransporte(v.id), "Veículo apagado."); }}>Apagar</button>
                       </span>
                     </li>
                   ))}
@@ -222,7 +225,7 @@ export default function TransportePainel() {
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => editarRota(r)}>Editar</Button>
                 <Button size="sm" variant="outline" onClick={() => executar(() => (r.ativo ? academiaService.desativarRotaTransporte(r.id) : academiaService.reativarRotaTransporte(r.id)), r.ativo ? "Rota desativada." : "Rota reativada.")}>{r.ativo ? "Desativar" : "Reativar"}</Button>
-                <Button size="sm" variant="outline" onClick={() => { if (window.confirm(`Apagar a rota "${r.nome}"? Só é possível se nenhuma inscrição a usou; senão, desative.`)) executar(() => academiaService.excluirRotaTransporte(r.id), "Rota apagada."); }}>Apagar</Button>
+                <Button size="sm" variant="outline" onClick={async () => { if (await confirmar({ titulo: "Apagar rota", mensagem: `Apagar a rota "${r.nome}"? Só é possível se nenhuma inscrição a usou; senão, desative.`, confirmar: "Apagar", perigo: true })) executar(() => academiaService.excluirRotaTransporte(r.id), "Rota apagada."); }}>Apagar</Button>
               </div>
             </article>
           ))}

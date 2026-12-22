@@ -10,9 +10,11 @@ import Badge from "@/components/ui/badge/Badge";
 import { PageDescription, PageHeading } from "@/components/ui/typography/Typography";
 import { LoadingState } from "@/components/paineis/financeiroShared";
 import { DIAS_SEMANA, ProblemasConfiguracao, formatarKz, mesesTexto } from "@/components/paineis/ServicosShared";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 /** /servicos-extras/atividades (Parte 7) — lista das atividades extracurriculares da academia. */
 export default function AtividadesPainel() {
+  const { confirmar, dialogo } = useConfirmacao();
   const [atividades, setAtividades] = useState<AtividadeServico[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -30,6 +32,7 @@ export default function AtividadesPainel() {
 
   return (
     <div className="space-y-5">
+      {dialogo}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <PageHeading>Atividades extracurriculares</PageHeading>
@@ -68,7 +71,7 @@ export default function AtividadesPainel() {
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 <Link href={`/servicos-extras/atividades/editar/${a.id}`}><Button size="sm" variant="outline">Editar</Button></Link>
                 <Button size="sm" variant="outline" onClick={() => agir(() => (a.ativo ? academiaService.desativarAtividadeServico(a.id) : academiaService.reativarAtividadeServico(a.id)))}>{a.ativo ? "Desativar" : "Reativar"}</Button>
-                <Button size="sm" variant="outline" onClick={() => { if (window.confirm(`Apagar a atividade "${a.nome}"? Só é possível se nunca teve inscrições; senão, desative.`)) agir(() => academiaService.excluirAtividadeServico(a.id)); }}>Apagar</Button>
+                <Button size="sm" variant="outline" onClick={async () => { if (await confirmar({ titulo: "Apagar atividade", mensagem: `Apagar a atividade "${a.nome}"? Só é possível se nunca teve inscrições; senão, desative.`, confirmar: "Apagar", perigo: true })) agir(() => academiaService.excluirAtividadeServico(a.id)); }}>Apagar</Button>
               </div>
             </article>
           ))}

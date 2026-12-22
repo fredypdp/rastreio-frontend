@@ -16,6 +16,8 @@ import { ValorKzInput } from "@/components/paineis/financeiroShared";
 import { LoadingState } from "@/components/paineis/financeiroShared";
 import { MetodosPagamentoCheckboxes, useMetodosDoProvedor } from "@/components/paineis/financeiroNivelShared";
 import { DIAS_SEMANA, DisponibilidadeServico, MesesSelector, ProblemasConfiguracao, horaCompleta, lerValor } from "@/components/paineis/ServicosShared";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
+import SubtelaDeTexto from "@/components/common/SubtelaDeTexto";
 
 interface FormAtividade {
   nome: string; instrutor: string; coletiva: boolean; gratuito: boolean; preco: string; meses: number[];
@@ -38,6 +40,8 @@ const opcoesDia = DIAS_SEMANA.map((nome, i) => ({ value: String(i + 1), label: n
 
 /** Criar e editar uma Atividade extracurricular (Parte 7), com horários e, se coletiva, turmas da atividade. */
 export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: string }) {
+  const { confirmar, dialogo } = useConfirmacao();
+  const [turmaARenomear, setTurmaARenomear] = useState<{ id: string; nome: string } | null>(null);
   const router = useRouter();
   const { user } = useUserCookie();
   const { metodosSuportados, provedorAtivoNome } = useMetodosDoProvedor(user?.academia?.codigo_academia);
@@ -130,6 +134,19 @@ export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: str
   // Uma atividade com inscrições não troca entre individual e coletiva (o servidor recusa com 409).
   return (
     <div className="space-y-5">
+      {dialogo}
+      {turmaARenomear && (
+        <SubtelaDeTexto
+          titulo="Renomear turma"
+          rotulo="Novo nome da turma"
+          obrigatorio
+          maximo={100}
+          valorInicial={turmaARenomear.nome}
+          confirmar="Guardar"
+          onFechar={() => setTurmaARenomear(null)}
+          onConfirmar={(nome) => { const { id } = turmaARenomear; setTurmaARenomear(null); turmaAcao(() => academiaService.atualizarTurmaAtividade(id, { nome }), "Turma renomeada."); }}
+        />
+      )}
       <PageHeading>{atividadeId ? "Editar atividade" : "Nova atividade extracurricular"}</PageHeading>
       {erro && <Alert variant="error" title="Atividades" message={erro} />}
       {ok && <Alert variant="success" title="Atividades" message={ok} />}
@@ -204,9 +221,9 @@ export default function AtividadeFormPainel({ atividadeId }: { atividadeId?: str
                   <span className={`text-gray-800 dark:text-white/90 ${t.ativo ? "" : "line-through opacity-60"}`}>{t.nome} · {t.membros} {t.membros === 1 ? "membro" : "membros"}</span>
                   <span className="flex flex-wrap gap-3 text-xs">
                     <button type="button" className="text-brand-600 dark:text-brand-400" onClick={() => verMembros(t.id, t.nome)}>Ver membros</button>
-                    <button type="button" className="text-brand-600 dark:text-brand-400" onClick={() => { const nome = window.prompt("Novo nome da turma:", t.nome); if (nome && nome.trim()) turmaAcao(() => academiaService.atualizarTurmaAtividade(t.id, { nome: nome.trim() }), "Turma renomeada."); }}>Renomear</button>
+                    <button type="button" className="text-brand-600 dark:text-brand-400" onClick={() => setTurmaARenomear({ id: t.id, nome: t.nome })}>Renomear</button>
                     <button type="button" className="text-brand-600 dark:text-brand-400" onClick={() => turmaAcao(() => academiaService.atualizarTurmaAtividade(t.id, { ativo: !t.ativo }), t.ativo ? "Turma desativada." : "Turma reativada.")}>{t.ativo ? "Desativar" : "Reativar"}</button>
-                    <button type="button" className="text-error-600 dark:text-error-400" onClick={() => { if (window.confirm(`Apagar a turma "${t.nome}"? Só é possível sem membros e sem inscrições que a usaram.`)) turmaAcao(() => academiaService.excluirTurmaAtividade(t.id), "Turma apagada."); }}>Apagar</button>
+                    <button type="button" className="text-error-600 dark:text-error-400" onClick={async () => { if (await confirmar({ titulo: "Apagar turma", mensagem: `Apagar a turma "${t.nome}"? Só é possível sem membros e sem inscrições que a usaram.`, confirmar: "Apagar", perigo: true })) turmaAcao(() => academiaService.excluirTurmaAtividade(t.id), "Turma apagada."); }}>Apagar</button>
                   </span>
                 </li>
               ))}

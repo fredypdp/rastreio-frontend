@@ -34,6 +34,7 @@ import type {
   MotivoNotaCredito,
   TipoDocumentoFacturacao,
 } from "@/types/facturacao";
+import { useConfirmacao } from "@/hooks/useConfirmacao";
 
 type Servico = typeof facturacaoService;
 
@@ -399,6 +400,7 @@ function Configuracao({ modo, servico, emissor, podeConfigurar, onMudou }: { mod
   const [ocupado, setOcupado] = useState<"credenciais" | "config" | "remover" | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const { confirmar, dialogo } = useConfirmacao();
 
   useEffect(() => {
     if (!emissor) return;
@@ -430,7 +432,7 @@ function Configuracao({ modo, servico, emissor, podeConfigurar, onMudou }: { mod
   }
 
   async function remover() {
-    if (!window.confirm("Remover as credenciais do Ulemo? Os documentos já emitidos ficam, mas novos documentos deixam de ser emitidos.")) return;
+    if (!(await confirmar({ titulo: "Remover credenciais do Ulemo", mensagem: "Os documentos já emitidos ficam, mas novos documentos deixam de ser emitidos.", confirmar: "Remover", perigo: true }))) return;
     setErro(null);
     setAviso(null);
     setOcupado("remover");
@@ -465,6 +467,7 @@ function Configuracao({ modo, servico, emissor, podeConfigurar, onMudou }: { mod
 
   return (
     <div className="space-y-6">
+      {dialogo}
       {aviso && <Alert variant="success" title="Feito" message={aviso} />}
       {erro && <Alert variant="error" title="Erro" message={erro} />}
       {desativado && <Alert variant="info" title="Só consulta" message="As credenciais, as regras fiscais e as notas de crédito são da conta da academia." />}

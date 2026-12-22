@@ -69,7 +69,7 @@ export default function SeletorDisciplinas({ materias, valor, onChange, jaTem = 
 
       {materias.filter((m) => m.status === "ativo").length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500 dark:border-gray-700">
-          Ainda não há {termos.disciplinas} ativas. Crie as {termos.disciplinas} em Gerenciamento antes de cadastrar professores.
+          Ainda não há {termos.disciplinas} ativas. Crie as {termos.disciplinas} em Cursos e {termos.Disciplinas} antes de cadastrar professores.
         </p>
       ) : grupos.length === 0 ? (
         <p className="text-sm text-gray-500">Nenhuma {termos.disciplina} encontrada.</p>

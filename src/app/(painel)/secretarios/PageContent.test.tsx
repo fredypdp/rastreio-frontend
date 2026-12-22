@@ -36,14 +36,13 @@ describe('Secretários: Reenviar credenciais', () => {
   it('sem e-mail confirma por SMS, reenvia e mostra o resultado; a conta continua na lista', async () => {
     servico.listar.mockResolvedValue({ data: [conta({ deve_alterar_senha: true })], total: 1 });
     servico.reenviarCredenciais.mockResolvedValue({ message: 'credenciais redefinidas', credenciais: { canal: 'sms', enviada: true } });
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     render(<SecretariosPageContent />);
     expect(await screen.findByText('Credenciais pendentes')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Reenviar credenciais' }));
 
-    expect(confirmar).toHaveBeenCalledOnce();
-    expect(String(confirmar.mock.calls[0][0])).toContain('por SMS');
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('por SMS');
+    await userEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
     await waitFor(() => expect(servico.reenviarCredenciais).toHaveBeenCalledWith('id-1'));
     expect(await screen.findByText(/reenviadas por SMS/)).toBeTruthy();
     expect(servico.eliminar).not.toHaveBeenCalled();
@@ -53,27 +52,27 @@ describe('Secretários: Reenviar credenciais', () => {
   it('com e-mail cadastrado a confirmação diz e-mail', async () => {
     servico.listar.mockResolvedValue({ data: [conta({ email: 'sec@escola.ao' })], total: 1 });
     servico.reenviarCredenciais.mockResolvedValue({ message: 'ok', credenciais: { canal: 'email', enviada: true } });
-    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<SecretariosPageContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reenviar credenciais' }));
-    expect(String(confirmar.mock.calls[0][0])).toContain('por e-mail');
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('por e-mail');
+    await userEvent.click(screen.getByRole('button', { name: 'Reenviar' }));
     expect(await screen.findByText(/reenviadas por e-mail/)).toBeTruthy();
   });
 
   it('cancelar a confirmação não chama o servidor', async () => {
     servico.listar.mockResolvedValue({ data: [conta({})], total: 1 });
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-    render(<SecretariosPageContent />);
+        render(<SecretariosPageContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reenviar credenciais' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
     expect(servico.reenviarCredenciais).not.toHaveBeenCalled();
   });
 
   it('envio que falhou: avisa que a senha foi redefinida e que a conta continua ativa (nada é apagado)', async () => {
     servico.listar.mockResolvedValue({ data: [conta({})], total: 1 });
     servico.reenviarCredenciais.mockResolvedValue({ message: 'ok', credenciais: { canal: 'sms', enviada: false, motivo: 'falha_envio' } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<SecretariosPageContent />);
     await userEvent.click(await screen.findByRole('button', { name: 'Reenviar credenciais' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reenviar' }));
     expect(await screen.findByText(/continua ativa/)).toBeTruthy();
     expect(servico.eliminar).not.toHaveBeenCalled();
     // o botão segue disponível para nova tentativa
