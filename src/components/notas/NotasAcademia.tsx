@@ -7,16 +7,10 @@ import { useApi, academiaService, consultasService, tokenStorage } from "@/lib/a
 import { listarTodosEstudantes } from "@/lib/api/pagination";
 import type {
   MeuPerfilResponse, Nota, Turma, EstudanteDetalhado, Curso,
-  TipoNota, CriarCategoriaNotaRequest, CategoriaNotaItem,
+  TipoNota, CategoriaNotaItem,
 } from "@/types/api";
 import Icon from "@/components/ui/Icon";
-import Alert from "@/components/ui/alert/Alert";
-import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
-import { Subtela } from "@/components/ui/subtela";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
-import { useModal } from "@/hooks/useModal";
 import { Dropdown } from "primereact/dropdown";
 import { getCookie } from "@/lib/utils/cookies";
 import { useTermos } from "@/hooks/useTermos";
@@ -30,29 +24,6 @@ function getUserFromCookie(): MeuPerfilResponse | null {
 }
 
 
-const ORDEM_ANOS_ACADEMICOS = [
-  ...Array.from({ length: 9 }, (_, i) => `${i + 1}_ano_fundamental`),
-  ...Array.from({ length: 4 }, (_, i) => `${i + 1}_ano_medio`),
-  ...Array.from({ length: 6 }, (_, i) => `${i + 1}_ano_superior`),
-];
-
-function labelAnoAcademico(ano: string) {
-  const [numero, , nivel] = ano.split("_");
-  if (nivel === "fundamental") return `${numero}ª Classe`;
-  return `${numero}.º ${nivel === "medio" ? "Médio" : "Superior"}`;
-}
-
-function sortAnosAcademicos(anos: string[]) {
-  return [...new Set(anos)].sort((a, b) => ORDEM_ANOS_ACADEMICOS.indexOf(a) - ORDEM_ANOS_ACADEMICOS.indexOf(b));
-}
-
-function sequenciaAnos(anos: string[], sufixo: string) {
-  const nums = anos.map((ano) => Number(ano.split("_")[0])).filter(Boolean);
-  if (!nums.length) return [];
-  const min = Math.min(...nums);
-  const max = Math.max(...nums);
-  return Array.from({ length: max - min + 1 }, (_, i) => `${min + i}_ano_${sufixo}`);
-}
 
 function anoAcademicoDoEstudante(estudante?: EstudanteDetalhado) {
   return estudante?.ano_superior || estudante?.ano_escolar_medio || estudante?.ano_escolar_fundamental || (estudante as any)?.ano_academico;
@@ -430,88 +401,6 @@ function TabelaNotasSuperior({
   );
 }
 
-// ─── Modal de gestão de notas ─────────────────────────────────────────────────
-
-function ModalGestao({
-  isOpen, onClose, categorias, anosAcademicosDisponiveis, onCriarCategoria,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  categorias: CategoriaNotaItem[];
-  anosAcademicosDisponiveis: string[];
-  onCriarCategoria: (d: CriarCategoriaNotaRequest) => Promise<void>;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const [nomeCateg, setNomeCateg] = useState("");
-  const [descCateg, setDescCateg] = useState("");
-  const [anosCateg, setAnosCateg] = useState<Set<string>>(new Set());
-
-  async function handleCriarCategoria(e: React.FormEvent) {
-    e.preventDefault(); setError(null);
-    if (!nomeCateg) { setError("Nome é obrigatório."); return; }
-    if (anosCateg.size === 0) { setError("Selecione ao menos um ano acadêmico."); return; }
-    const codigoBase = nomeCateg
-      .trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-    const codigo = codigoBase.startsWith("nota_") ? codigoBase : `nota_${codigoBase}`;
-    try { await onCriarCategoria({ codigo, nome: nomeCateg.trim(), descricao: descCateg || undefined, anos_academicos: sortAnosAcademicos([...anosCateg]) }); onClose(); }
-    catch (err: any) { setError(err?.message ?? "Erro ao criar categoria."); }
-  }
-
-  function toggleAnoCategoria(ano: string) {
-    setAnosCateg((prev) => {
-      const next = new Set(prev);
-      next.has(ano) ? next.delete(ano) : next.add(ano);
-      return next;
-    });
-  }
-
-  if (!isOpen) return null;
-
-  return (
-    <Subtela isOpen={isOpen} onClose={onClose} className="max-w-[560px] p-5 lg:p-8">
-      {error && (
-        <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleCriarCategoria} className="space-y-4">
-        <h4 className="font-semibold text-gray-900 dark:text-white">Nova Categoria de Nota</h4>
-        <div>
-          <Label>Nome *</Label>
-          <Input onChange={e => setNomeCateg(e.target.value)} placeholder="Ex: nota_trabalho" />
-          <p className="text-xs text-gray-500 mt-1">Será prefixado com nota_ se necessário.</p>
-        </div>
-        <div>
-          <Label>Descrição</Label>
-          <Input onChange={e => setDescCateg(e.target.value)} placeholder="Opcional" />
-        </div>
-        <div>
-          <Label>Anos acadêmicos *</Label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {anosAcademicosDisponiveis.map((ano) => (
-              <button key={ano} type="button" onClick={() => toggleAnoCategoria(ano)} className={`rounded-full border px-3 py-1.5 text-xs transition ${anosCateg.has(ano) ? "border-brand-500 bg-brand-500 text-white" : "border-gray-200 text-gray-600 hover:border-brand-300 dark:border-gray-700 dark:text-gray-300"}`}>
-                {labelAnoAcademico(ano)}
-              </button>
-            ))}
-            {anosAcademicosDisponiveis.length === 0 && <p className="text-xs text-gray-500">Nenhum ano acadêmico ativo encontrado.</p>}
-          </div>
-        </div>
-        <div className="flex gap-2 justify-end">
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <button type="submit" className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium bg-brand-500 text-white hover:bg-brand-600 transition-colors">Criar</button>
-        </div>
-      </form>
-    </Subtela>
-  );
-}
-
-
 // ─── componente principal ─────────────────────────────────────────────────────
 
 export default function NotasAcademia() {
@@ -535,7 +424,6 @@ export default function NotasAcademia() {
   };
 
   const [layer, setLayer]             = useState<Layer>(initLayer);
-  const [alert, setAlert]             = useState<{ variant: "success" | "error"; message: string } | null>(null);
   const [notasPorEstudante, setNotasPorEstudante] = useState<Record<string, Nota[]>>({});
   const [carregandoNotas, setCarregandoNotas]     = useState(false);
   const [estudantesPorTurma, setEstudantesPorTurma] = useState<Record<string, EstudanteDetalhado[]>>({});
@@ -555,17 +443,7 @@ export default function NotasAcademia() {
   const { data: dataAnoLetivo,                               execute: buscarAnoLetivo    } = useApi(academiaService.getAnoLetivo);
   const { data: dataAnosLetivosLista,                        execute: buscarAnosLetivos  } = useApi(academiaService.listarAnosLetivosLista);
 
-  const { isOpen, openModal, closeModal } = useModal();
-
-  // A lista completa de estudantes da academia só é necessária dentro do
-  // modal "Nova Nota"/"Categoria" (dropdown de estudante pesquisável). Por
-  // turma, os estudantes já são carregados sob demanda via
-  // estudantesPorTurma (ver useEffect mais abaixo). Por isso este fetch é
-  // disparado apenas ao abrir o modal, não na montagem da página.
-  function abrirModalNovaCategoria() {
-    openModal();
-  }
-
+  
   // ─── carga inicial ──────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -590,15 +468,6 @@ export default function NotasAcademia() {
   }, [estudantesBase, estudantesPorTurma]);
   const materias                         = useMemo(() => (dataMaterias as any)?.materias?.filter((m: any) => m.status === "ativo") ?? [], [dataMaterias]);
   const categorias: CategoriaNotaItem[]    = useMemo(() => (dataCategorias as any)?.categorias ?? [], [dataCategorias]);
-  const anosAcademicosDisponiveis         = useMemo(() => {
-    const academia = user?.academia;
-    const fundamental = academia?.nivel === "escola" && (academia.nivel_escolar === "fundamental" || academia.nivel_escolar === "misto")
-      ? (academia.anos_academicos?.length ? academia.anos_academicos : ORDEM_ANOS_ACADEMICOS.slice(0, 9))
-      : [];
-    const medio = cursos.filter((curso) => curso.type === "medio").flatMap((curso) => curso.anos_academicos ?? []);
-    const superior = cursos.filter((curso) => curso.type === "superior").flatMap((curso) => curso.anos_academicos ?? []);
-    return sortAnosAcademicos([...fundamental, ...sequenciaAnos(medio, "medio"), ...sequenciaAnos(superior, "superior")]);
-  }, [cursos, user]);
   const anoLectivo                       = (dataAnoLetivo as any)?.ano_letivo ?? "";
   const anosLetivosDisponiveis           = useMemo(() => (
     ((dataAnosLetivosLista as any)?.anos_letivos_lista ?? [])
@@ -718,11 +587,6 @@ export default function NotasAcademia() {
 
   // ─── helpers internos ───────────────────────────────────────────────────────
 
-  function showAlert(variant: "success" | "error", message: string) {
-    setAlert({ variant, message });
-    setTimeout(() => setAlert(null), 4000);
-  }
-
   /** Retorna os códigos de estudante (normalizados) da turma para o ano letivo dado. */
   function codigosTurmaDoAnoLetivo(turma: Turma, anoLetivo?: string): string[] {
     const codigosHistorico = anoLetivo ? (turma.historico_estudantes_ano_letivo?.[anoLetivo] ?? []) : [];
@@ -793,14 +657,6 @@ export default function NotasAcademia() {
     const notasDaTurma   = codigosTurma.flatMap(c => notasPorEstudante[c] ?? []);
     const notasAnoLetivo = anoFiltro ? notasDaTurma.filter(n => n.ano_lectivo === anoFiltro) : notasDaTurma;
     return notasAnoLetivo.filter(n => n.ano_academico === nivel && n.periodo === periodo);
-  }
-
-  // ─── handlers de escrita ────────────────────────────────────────────────────
-
-  async function handleCriarCategoria(d: CriarCategoriaNotaRequest) {
-    await academiaService.criarCategoriaNota(d, token);
-    carregarCategorias(token);
-    showAlert("success", "Categoria criada.");
   }
 
   // ─── helpers de listagem ────────────────────────────────────────────────────
@@ -1342,13 +1198,6 @@ export default function NotasAcademia() {
 
   return (
     <div className="space-y-6">
-      {alert && (
-        <Alert
-          variant={alert.variant}
-          title={alert.variant === "success" ? "Sucesso" : "Erro"}
-          message={alert.message}
-        />
-      )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -1358,22 +1207,10 @@ export default function NotasAcademia() {
             </p>
           )}
         </div>
-        {isSuperior && (
-          <Button size="sm" variant="outline" startIcon={<Icon icon="mdi:tag-plus-outline" />} onClick={abrirModalNovaCategoria}>
-            Categoria
-          </Button>
-        )}
       </div>
 
       {renderLayer()}
 
-      <ModalGestao
-        isOpen={isOpen}
-        onClose={closeModal}
-        categorias={categorias}
-        anosAcademicosDisponiveis={anosAcademicosDisponiveis}
-        onCriarCategoria={handleCriarCategoria}
-      />
     </div>
   );
 }

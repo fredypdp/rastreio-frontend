@@ -12,7 +12,8 @@ import { useTermos } from "@/hooks/useTermos";
 
 import { useAplicarTermos } from "@/hooks/useTermos";
 const LIMITE_MIN = 1;
-const LIMITE_MAX = 500;
+// Sem teto de negócio; é só o maior inteiro que o servidor guarda.
+const LIMITE_TECNICO = 2147483647;
 
 type Salvo = { limite: number | null; reprovacao: boolean };
 
@@ -43,7 +44,7 @@ export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEns
   }, [carregar, aplicar]);
 
   const limiteNumero = Number(limiteTexto);
-  const limiteValido = Number.isInteger(limiteNumero) && limiteNumero >= LIMITE_MIN && limiteNumero <= LIMITE_MAX && limiteTexto.trim() !== "";
+  const limiteValido = Number.isInteger(limiteNumero) && limiteNumero >= LIMITE_MIN && limiteNumero <= LIMITE_TECNICO && limiteTexto.trim() !== "";
   const limiteInvalido = usarLimite && !limiteValido;
 
   const limiteAtual: number | null = usarLimite && limiteValido ? limiteNumero : null;
@@ -101,7 +102,6 @@ export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEns
                 type="number"
                 inputMode="numeric"
                 min={LIMITE_MIN}
-                max={LIMITE_MAX}
                 step={1}
                 value={limiteTexto}
                 onChange={(e) => { setLimiteTexto(e.target.value); setAlerta(null); }}
@@ -109,7 +109,7 @@ export default function ConfiguracaoFaltas({ tipoEnsino }: { tipoEnsino: TipoEns
                 className="w-40 rounded-lg border border-gray-300 px-4 py-2 focus:ring-2 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
               />
               {limiteInvalido && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">Indique um número inteiro entre {LIMITE_MIN} e {LIMITE_MAX}.</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{limiteNumero > LIMITE_TECNICO ? "O número é demasiado grande." : `Indique um número inteiro a partir de ${LIMITE_MIN}.`}</p>
               )}
             </div>
           )}

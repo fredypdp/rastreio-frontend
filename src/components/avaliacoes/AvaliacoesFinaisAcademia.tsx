@@ -1,5 +1,6 @@
 // src/components/avaliacoes/AvaliacoesFinaisAcademia.tsx
 "use client";
+import SeloRecalculo, { FiltroSoRecalculadas } from "./SeloRecalculo";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useApi, academiaService, consultasService, tokenStorage } from "@/lib/api";
 import type {
@@ -185,23 +186,37 @@ function TabelaEstudantes({ turma, avaliacoes, estudantes, anoLetivo }: {
     return m;
   }, [estudantes]);
 
+  // «Só recalculadas» pede a lista própria ao servidor: a tela carrega só a primeira
+  // página de avaliações e o filtro tem de ver todas as recalculadas.
+  const [soRecalculadas, setSoRecalculadas] = useState(false);
+  const [recalculadas, setRecalculadas] = useState<AvaliacaoFinal[]>([]);
+  useEffect(() => {
+    if (!soRecalculadas) return;
+    let ativo = true;
+    consultasService
+      .listarAvaliacoes({ ano_letivo: anoLetivo || undefined, so_recalculadas: true, token: tokenStorage.get() ?? undefined })
+      .then(r => { if (ativo) setRecalculadas(r.avaliacoes); })
+      .catch(() => { if (ativo) setRecalculadas([]); });
+    return () => { ativo = false; };
+  }, [soRecalculadas, anoLetivo]);
+
   // Avaliações do ano letivo actual para esta turma/nível
   const rows = useMemo(() => {
     return turma.estudantes.map(cod => {
       const est = estudantesMap[cod];
-      const av = avaliacoes.find(a =>
+      const av = (soRecalculadas ? recalculadas : avaliacoes).find(a =>
         a.codigo_estudante === cod &&
         a.ano_lectivo === anoLetivo &&
         a.ano_academico_atual === turma.nivel
       );
       return { cod, est, av };
     });
-  }, [turma, estudantesMap, avaliacoes, anoLetivo]);
+  }, [turma, estudantesMap, avaliacoes, recalculadas, soRecalculadas, anoLetivo]);
 
   const aprovados  = rows.filter(r => r.av?.aprovado).length;
   const reprovados = rows.filter(r => r.av && !r.av.aprovado).length;
   const pendentes  = rows.filter(r => !r.av).length;
-  const rowsOrdenadas = [...rows].sort((a, b) =>
+  const rowsOrdenadas = rows.filter(r => !soRecalculadas || r.av).sort((a, b) =>
     (a.est?.nome ?? a.cod).localeCompare(b.est?.nome ?? b.cod, "pt", { sensitivity: "base" })
   );
 
@@ -215,7 +230,8 @@ function TabelaEstudantes({ turma, avaliacoes, estudantes, anoLetivo }: {
   return (
     <div className="space-y-4">
       {/* Stats inline */}
-      <div className="flex items-center gap-4 text-xs ml-auto w-fit">
+      <FiltroSoRecalculadas marcado={soRecalculadas} onChange={setSoRecalculadas} />
+      <div className={`flex items-center gap-4 text-xs ml-auto w-fit ${soRecalculadas ? "hidden" : ""}`}>
         <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"><Icon icon="mdi:check-circle" width={14} />{aprovados} aprovados</span>
         <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400"><Icon icon="mdi:close-circle" width={14} />{reprovados} reprovados</span>
         <span className="flex items-center gap-1.5 text-gray-400"><Icon icon="mdi:clock-outline" width={14} />{pendentes} pendentes</span>
@@ -236,7 +252,7 @@ function TabelaEstudantes({ turma, avaliacoes, estudantes, anoLetivo }: {
                 <td className="px-4 py-3 text-gray-400 text-xs font-mono">{cod}</td>
                 <td className="px-4 py-3 text-gray-500 dark:text-gray-400 capitalize">{est?.genero ?? "—"}</td>
                 <td className="px-4 py-3 whitespace-nowrap">
-                  {av ? <BadgeResultado aprovado={av.aprovado} comPendencia={av.aprovado_com_pendencia} /> : (
+                  {av ? <><BadgeResultado aprovado={av.aprovado} comPendencia={av.aprovado_com_pendencia} /><SeloRecalculo avaliacao={av} /></> : (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
                       <Icon icon="mdi:clock-outline" width={11} />Pendente
                     </span>
@@ -372,7 +388,7 @@ export default function AvaliacoesFinaisAcademia() {
         <div className="flex items-start gap-2 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 rounded-xl">
           <Icon icon="mdi:information-outline" width={18} className="text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
           <p className="text-sm text-blue-700 dark:text-blue-300">
-            As avaliações finais não são registradas manualmente. Configure as regras em Avaliações &gt; Regras de avaliação e lance as notas; o backend calcula automaticamente a nota final, aprovação/reprovação e progressão quando a fórmula estiver completa.
+            As avaliações finais não são registradas manualmente: lance as notas e o sistema de gestão calcula a nota final, a aprovação ou reprovação e a progressão quando as notas estiverem completas.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

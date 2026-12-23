@@ -68,6 +68,8 @@ export interface Pagina {
   foraDoFundamental?: boolean;
   /** Só aparece na barra para academia do ensino fundamental ou misto. */
   soEscolarFundamentalOuMisto?: boolean;
+  /** Só aparece na barra para academia do ensino superior. */
+  soSuperior?: boolean;
   /** Só existe em ambiente de teste ou desenvolvimento. */
   soEmTestes?: boolean;
 }
@@ -162,6 +164,7 @@ export const PAGINAS: Pagina[] = [
 
   { path: '/avaliacoes', rotulo: 'Avaliações', tipos: 'authenticated', redireciona: '/login', modulo: 'gestao_academica', permissao: 'avaliacoes.ver' },
   { path: '/avaliacoes/avaliacoes-finais', rotulo: 'Avaliações Finais', tipos: 'authenticated', redireciona: '/login', barra: { item: 'Avaliações', subitem: 'Avaliações Finais' } },
+  { path: '/avaliacoes/guia-avaliacao-final', rotulo: 'Guia de avaliação final', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', soSuperior: true, barra: { item: 'Avaliações', subitem: 'Guia de avaliação final' } },
   { path: '/avaliacoes/guias-avaliacao-final', rotulo: 'Guias de avaliação final', tipos: ADMIN, redireciona: '/', barra: { item: 'Avaliações', subitem: 'Guias de avaliação final' } },
 
   { path: '/solicitacoes', rotulo: 'Solicitações', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.situacao', barra: { item: 'Estudantes', subitem: 'Solicitações' } },
@@ -214,9 +217,7 @@ export const PAGINAS: Pagina[] = [
   { path: '/configuracoes/personalizar', rotulo: 'Personalizar', tipos: 'authenticated', redireciona: '/login', soContaDaAcademia: true, naoParaTipoReal: ['encarregado'], barra: { item: 'Configurações', subitem: 'Personalizar' } },
   { path: '/configuracoes/ano-letivo', rotulo: 'Ano Letivo', tipos: ADMIN_ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', papeisAdmin: ['fpp'], barra: { item: 'Ano Letivo', subitem: 'Ano Letivo' } },
   { path: '/configuracoes/anos-academicos', rotulo: 'Anos acadêmicos', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'ano_letivo.gerir', soEscolarFundamentalOuMisto: true, barra: { item: 'Ano Letivo', subitem: 'Anos acadêmicos' } },
-  { path: '/configuracoes/categorias-nota', rotulo: 'Categorias de nota', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', barra: { item: 'Notas', subitem: 'Categorias de nota' } },
   { path: '/configuracoes/matricula', rotulo: 'Matrícula', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.cadastrar', barra: { item: 'Estudantes', subitem: 'Matrícula' } },
-  { path: '/configuracoes/regras-avaliacao-final', rotulo: 'Regras de avaliação', tipos: ['admin', 'academia', 'estudante'], redireciona: '/', modulo: 'gestao_academica', permissao: 'avaliacoes.ver', papeisAdmin: ['fpp'], barra: { item: 'Avaliações', subitem: 'Regras de avaliação' } },
   { path: '/configuracoes/seguranca', rotulo: 'Segurança', tipos: ['admin', 'academia', 'estudante', 'professor', 'encarregado'], redireciona: '/', papeisAdmin: ['fpp'], barra: { item: 'Configurações', subitem: 'Segurança' } },
   { path: '/configuracoes/sistema', rotulo: 'Sistema', tipos: ADMIN, redireciona: '/', papeisAdmin: ['fpp', 'adm'], barra: { item: 'Configurações', subitem: 'Sistema' } },
   // Endereços antigos: só redirecionam para /modulos (sem item na barra).
@@ -343,6 +344,7 @@ export function visivelNaBarra(p: Pagina, ctx: ContextoDaBarra): boolean {
   const fundamentalOuMisto = ctx.nivel === 'escola' && ['fundamental', 'misto'].includes(ctx.nivelEscolar ?? '');
   if (p.foraDoFundamental && fundamental) return false;
   if (p.soEscolarFundamentalOuMisto && !fundamentalOuMisto) return false;
+  if (p.soSuperior && ctx.nivel !== 'superior') return false;
 
   if (ctx.tipoReal === 'secretario' && !secretarioPodeAbrirPagina(p.path, ctx.permissoes)) return false;
 

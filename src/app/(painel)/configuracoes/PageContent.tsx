@@ -8,22 +8,17 @@ import AcademiaSection, { type AcademiaSettingsSection } from "./AcademiaSection
 import AdminSection from "./AdminSection";
 import PasswordSettingsCard from "./PasswordSettingsCard";
 import DoisFatoresSettingsCard from "./DoisFatoresSettingsCard";
-import AvaliacaoFinalRulesSection from "./AvaliacaoFinalRulesSection";
 import SistemaConfiguracoesSection from "./SistemaConfiguracoesSection";
 
 type SettingsSection =
   | "ano-letivo"
   | "anos-academicos"
-  | "categorias-nota"
-  | "regras-avaliacao-final"
   | "seguranca"
   | "sistema";
 
 const PAGE_TITLES: Record<SettingsSection, string> = {
   "ano-letivo": "Ano Letivo",
   "anos-academicos": "Anos acadêmicos",
-  "categorias-nota": "Categorias de nota",
-  "regras-avaliacao-final": "Regras de avaliação final",
   seguranca: "Segurança",
   sistema: "Configurações do sistema",
 };
@@ -67,15 +62,6 @@ export default function PageContent({ section }: { section: SettingsSection }) {
             </p>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  if (section === "regras-avaliacao-final" && (isAcademia || isAdmin || isEstudante)) {
-    return (
-      <div>
-        <PageBreadcrumb pageTitle={pageTitle} />
-        <AvaliacaoFinalRulesSection />
       </div>
     );
   }

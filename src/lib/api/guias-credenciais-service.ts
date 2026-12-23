@@ -33,6 +33,20 @@ export const guiaAvaliacaoFinalService = {
     fetchApiBlob(`/academia/avaliacao-final/guia/download${comVersao(versao)}`, opcoes(token)),
 };
 
+/** Disponibilidade da avaliação final (Plano 2, Parte 3): no superior depende do mecanismo da instituição. */
+export const disponibilidadeAvaliacaoFinalService = {
+  /** GET /academia/avaliacao-final/disponibilidade */
+  daAcademia: (token?: string) =>
+    api.get<{ disponivel: boolean; mensagem?: string }>('/academia/avaliacao-final/disponibilidade', opcoes(token)),
+
+  /** GET /dominis/avaliacao-final/sem-mecanismo — instituições superiores sem avaliação final. */
+  semMecanismo: (token?: string) =>
+    api.get<{ data: { codigo_academia: string; nome: string; status: string }[]; total: number }>(
+      '/dominis/avaliacao-final/sem-mecanismo',
+      opcoes(token),
+    ),
+};
+
 /** Guias de avaliação final — qualquer administrador do Spuri. */
 export const guiasAvaliacaoFinalAdminService = {
   /** GET /dominis/avaliacao-final/guias[?codigo_academia=] */

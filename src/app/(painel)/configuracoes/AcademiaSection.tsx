@@ -8,8 +8,6 @@ import { academiaService, adminService } from "@/lib/api/services";
 import { descreverJanelaFinalizacao, formatAnoLetivo, formatPeriodoAnoLetivo, type AnoLetivoTipo } from "@/types/api";
 import Icon from "@/components/ui/Icon";
 import SearchableSelect from "@/components/form/SearchableSelect";
-import AcademiaCategoriesSection from "./AcademiaCategoriesSection";
-import AvaliacaoFinalRulesSection from "./AvaliacaoFinalRulesSection";
 
 const ANOS_FUNDAMENTAL = Array.from({ length: 9 }, (_, index) => `${index + 1}_ano_fundamental`);
 const labelAnoFundamental = (ano: string) => ano.replace(/^(\d+)_ano_fundamental$/, "$1ª Classe");
@@ -33,7 +31,7 @@ const getApiErrorMessage = (error: any, fallback: string) => {
   return detail?.message || data?.message || error?.message || fallback;
 };
 
-export type AcademiaSettingsSection = "ano-letivo" | "anos-academicos" | "categorias-nota" | "regras-avaliacao-final" | "all";
+export type AcademiaSettingsSection = "ano-letivo" | "anos-academicos" | "all";
 
 export default function AcademiaSection({ section = "all" }: { section?: AcademiaSettingsSection }) {
   // ── Tipo da academia (fixo — vem do perfil do utilizador) ────────────────
@@ -198,8 +196,6 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
   const finalizacaoAtual = finalizacoes.find((item) => item.type === tipoAcademia && item.ano_letivo === valorAtual);
   const showAnoLetivo = section === "all" || section === "ano-letivo";
   const showAnosFundamentais = section === "all" || section === "anos-academicos";
-  const showCategorias = section === "all" || section === "categorias-nota";
-  const showRegras = section === "all" || section === "regras-avaliacao-final";
   const anosSelecionadosAtivos = anosFundSelecionados.filter(ano => anosFundamentais.includes(ano));
   const anosSelecionadosNovos = anosFundSelecionados.filter(ano => !anosFundamentais.includes(ano));
 
@@ -649,8 +645,6 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
           </div>
         )}
 
-        {showCategorias && <AcademiaCategoriesSection />}
-        {showRegras && <AvaliacaoFinalRulesSection />}
       </div>
 
     </div>

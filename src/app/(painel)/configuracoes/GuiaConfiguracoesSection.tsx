@@ -117,6 +117,7 @@ export default function GuiaConfiguracoesSection() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <h3 className="text-base font-semibold leading-6 text-gray-800 dark:text-white/90"><span className="text-gray-400">{index + 1}.</span> {step.title}</h3>
+                  {step.opcional && <span className="w-fit rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Opcional</span>}
                   {step.current && <span className="w-fit rounded-full bg-brand-100 px-2.5 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Próximo passo</span>}
                 </div>
                 <p className="mt-2 text-sm leading-6 text-gray-500 dark:text-gray-400">{step.description}</p>

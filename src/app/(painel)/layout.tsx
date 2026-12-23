@@ -15,6 +15,7 @@ import { useUserCookie } from '@/hooks/useUserCookie';
 import RouteGuard from "@/components/guards/RouteGuard";
 import AvisoContaDesvinculada from "@/components/estudante/AvisoContaDesvinculada";
 import { ModulosProvider } from "@/context/ModulosContext";
+import AvisoAvaliacaoFinal from "@/components/avaliacoes/AvisoAvaliacaoFinal";
 import AvisoModuloInativo from "@/components/modulos/AvisoModuloInativo";
 import BloqueioDeAcoes from "@/components/modulos/BloqueioDeAcoes";
 import { ConteudoDaPagina, SubtelaAnfitriao, SubtelaProvider } from "@/context/SubtelaContext";
@@ -111,6 +112,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
               {ehEncarregado(user) && user?.educando_ativo && <BannerEducando educando={user.educando_ativo} />}
               {user?.tipo === 'estudante' && user.estudante?.status === 'inativo' && <AvisoContaDesvinculada />}
               <AvisoModuloInativo />
+              <AvisoAvaliacaoFinal tipo={user?.tipo} nivel={user?.academia?.nivel} />
               <SubtelaProvider>
                 <SubtelaAnfitriao />
                 <ConteudoDaPagina>

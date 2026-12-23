@@ -10,7 +10,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Icon from "@/components/ui/Icon";
 import { useUserType } from "@/hooks/useRoutePermission";
 import { formatApiError } from "@/lib/api/client";
-import { guiasAvaliacaoFinalAdminService } from "@/lib/api";
+import { disponibilidadeAvaliacaoFinalService, guiasAvaliacaoFinalAdminService } from "@/lib/api";
 import { baixarBlob, formatarDataHora, formatarTamanho } from "@/components/avaliacoes/GuiaAvaliacaoFinalAcademia";
 import type { GuiaAvaliacaoFinalAdminItem } from "@/types/guias-credenciais";
 
@@ -21,6 +21,7 @@ export default function GuiasAvaliacaoFinalPageContent() {
   const [erro, setErro] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [baixando, setBaixando] = useState<string | null>(null);
+  const [semAvaliacao, setSemAvaliacao] = useState<{ codigo_academia: string; nome: string }[]>([]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -35,6 +36,11 @@ export default function GuiasAvaliacaoFinalPageContent() {
   }, []);
 
   useEffect(() => { if (isAdmin) void carregar(); }, [isAdmin, carregar]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    disponibilidadeAvaliacaoFinalService.semMecanismo().then((r) => setSemAvaliacao(r.data ?? [])).catch(() => setSemAvaliacao([]));
+  }, [isAdmin]);
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -73,6 +79,17 @@ export default function GuiasAvaliacaoFinalPageContent() {
         Documentos (PDF) enviados pelas instituições de ensino superior para explicar como fazem a avaliação final.
         São apenas para leitura e não afetam o cálculo das notas.
       </p>
+
+      {semAvaliacao.length > 0 && (
+        <section className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300" aria-labelledby="sem-avaliacao-titulo">
+          <h3 id="sem-avaliacao-titulo" className="font-semibold">Instituições sem avaliação final</h3>
+          <ul className="mt-2 list-disc pl-5">
+            {semAvaliacao.map((a) => (
+              <li key={a.codigo_academia}>{a.nome} ({a.codigo_academia})</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input

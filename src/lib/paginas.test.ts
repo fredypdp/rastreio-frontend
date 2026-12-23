@@ -220,9 +220,9 @@ describe('barra agrupada por contexto', () => {
   it('a configuração de cada assunto fica no grupo do assunto, não em Configurações', () => {
     expect(caminhos('academia superior', 'Estudantes')).toContain('/configuracoes/matricula');
     expect(caminhos('academia superior', 'Estudantes')).toContain('/solicitacoes');
-    expect(caminhos('academia superior', 'Notas')).toEqual(['/notas', '/configuracoes/categorias-nota']);
+    expect(item('academia superior', 'Notas')?.path).toBe('/notas');
     expect(caminhos('academia superior', 'Faltas')).toEqual(['/faltas', '/faltas/configuracoes']);
-    expect(caminhos('academia superior', 'Avaliações')).toContain('/configuracoes/regras-avaliacao-final');
+    expect(caminhos('academia superior', 'Avaliações')).toContain('/avaliacoes/guia-avaliacao-final');
     expect(caminhos('academia superior', 'Configurações')).toEqual(['/configuracoes/personalizar', '/configuracoes/seguranca']);
   });
 

@@ -1,5 +1,6 @@
 // src/components/avaliacoes/AvaliacoesFinaisAdmin.tsx
 "use client";
+import SeloRecalculo, { FiltroSoRecalculadas } from "./SeloRecalculo";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useApi, consultasService, tokenStorage } from "@/lib/api";
 import type {
@@ -213,11 +214,19 @@ function LoadingSpinner({ message = "Carregando..." }: { message?: string }) {
 }
 
 // Tabela de resultados detalhados
-function TabelaResultados({ avs }: { avs: AvaliacaoFinal[] }) {
+function TabelaResultados({ avs: todas }: { avs: AvaliacaoFinal[] }) {
+  const [soRecalculadas, setSoRecalculadas] = useState(false);
+  const avs = soRecalculadas ? todas.filter(a => a.recalculada_em) : todas;
+  const filtro = <FiltroSoRecalculadas marcado={soRecalculadas} onChange={setSoRecalculadas} />;
   if (avs.length === 0) return (
-    <p className="text-sm text-gray-400 py-8 text-center">Nenhuma avaliação neste filtro.</p>
+    <div className="py-8 text-center">
+      {soRecalculadas && filtro}
+      <p className="text-sm text-gray-400">Nenhuma avaliação neste filtro.</p>
+    </div>
   );
   return (
+    <div className="space-y-3">
+    {filtro}
     <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
       <table className="w-full text-sm">
         <thead className="bg-gray-50 dark:bg-gray-800/70">
@@ -234,7 +243,7 @@ function TabelaResultados({ avs }: { avs: AvaliacaoFinal[] }) {
                 {(a as any).estudante_nome ?? a.codigo_estudante}
               </td>
               <td className="px-4 py-3 text-xs text-gray-400 font-mono">{a.codigo_estudante}</td>
-              <td className="px-4 py-3 whitespace-nowrap"><BadgeResultado aprovado={a.aprovado} comPendencia={a.aprovado_com_pendencia} /></td>
+              <td className="px-4 py-3 whitespace-nowrap"><BadgeResultado aprovado={a.aprovado} comPendencia={a.aprovado_com_pendencia} /><SeloRecalculo avaliacao={a} /></td>
               <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 {a.proximo_ano_academico ? labelNivel(a.proximo_ano_academico) : a.aprovado ? "Ciclo finalizado" : "—"}
               </td>
@@ -246,6 +255,7 @@ function TabelaResultados({ avs }: { avs: AvaliacaoFinal[] }) {
           ))}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }

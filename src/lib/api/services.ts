@@ -26,10 +26,6 @@ import type {
   RegistrarNotaResponse,
   CorrigirNotaRequest,
   CorrigirNotaResponse,
-  CriarRegraAvaliacaoFinalRequest,
-  CriarRegraAvaliacaoFinalResponse,
-  EditarRegraAvaliacaoFinalRequest,
-  ListarRegrasAvaliacaoFinalResponse,
   RegistrarFaltasRequest,
   ConfiguracaoFaltasResponse,
   DefinirConfiguracaoFaltasRequest,
@@ -121,7 +117,6 @@ import type {
   DefinirAnoLetivoGlobalResponse,
   AnoLetivoGlobalResponse,
   ListarAnosLetivosGlobalResponse,
-  CriarCategoriaNotaRequest,
   ListarCategoriasNotaResponse,
   ListarTurmasResponse,
   CriarTurmaRequest,
@@ -729,6 +724,7 @@ export const consultasService = {
     if (params?.codigo_turma)       qs.append('codigo_turma',       params.codigo_turma);
     if (params?.codigo_academia)    qs.append('codigo_academia',    params.codigo_academia);
     if (params?.type)               qs.append('type',               params.type);
+    if (params?.so_recalculadas) qs.append('so_recalculadas', 'true');
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return api.get<ListarAvaliacoesResponse>(`/avaliacoes${query}`, {
       token: params?.token || tokenStorage.get() || undefined,
@@ -752,6 +748,7 @@ export const consultasService = {
     if (params?.codigo_turma)       qs.append('codigo_turma',       params.codigo_turma);
     if (params?.codigo_academia)    qs.append('codigo_academia',    params.codigo_academia);
     if (params?.type)               qs.append('type',               params.type);
+    if (params?.so_recalculadas) qs.append('so_recalculadas', 'true');
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return api.get<ListarAprovacoesResponse>(`/aprovacoes${query}`, {
       token: params?.token || tokenStorage.get() || undefined,
@@ -775,6 +772,7 @@ export const consultasService = {
     if (params?.codigo_turma)       qs.append('codigo_turma',       params.codigo_turma);
     if (params?.codigo_academia)    qs.append('codigo_academia',    params.codigo_academia);
     if (params?.type)               qs.append('type',               params.type);
+    if (params?.so_recalculadas) qs.append('so_recalculadas', 'true');
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return api.get<ListarReprovacoesResponse>(`/reprovacoes${query}`, {
       token: params?.token || tokenStorage.get() || undefined,
@@ -1310,32 +1308,6 @@ export const academiaService = {
 
   // ── Avaliação Final ────────────────────────────────────────────────
 
-  criarRegraAvaliacaoFinal: (data: CriarRegraAvaliacaoFinalRequest, token?: string) =>
-    api.post<CriarRegraAvaliacaoFinalResponse>(
-      '/academia/avaliacao-final/regras',
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  listarRegrasAvaliacaoFinal: (token?: string) =>
-    api.get<ListarRegrasAvaliacaoFinalResponse>(
-      '/academia/avaliacao-final/regras',
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  editarRegraAvaliacaoFinal: (id: string, data: EditarRegraAvaliacaoFinalRequest, token?: string) =>
-    api.put<CriarRegraAvaliacaoFinalResponse>(
-      `/academia/avaliacao-final/regras/${encodeURIComponent(id)}`,
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  deletarRegraAvaliacaoFinal: (id: string, token?: string) =>
-    api.delete<{ message: string }>(
-      `/academia/avaliacao-final/regras/${encodeURIComponent(id)}`,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
   // ── Ano letivo ────────────────────────────────────────────────────
 
   definirAnoLetivo: (
@@ -1381,7 +1353,7 @@ export const academiaService = {
   // Consolida em uma única chamada o status de cada passo do Guia de
   // Configuração (o que já foi configurado e o que falta), evitando que o
   // front end precise buscar ano letivo, anos acadêmicos, cursos, matérias,
-  // turmas, estudantes, categorias de nota e regras de avaliação final
+  // turmas e estudantes
   // separadamente para depois calcular isso no navegador.
   getConfiguracaoStatus: (params?: { codigo_academia?: string; token?: string } | string) => {
     const isLegacy = typeof params === 'string' || params === undefined;
@@ -1461,13 +1433,6 @@ export const academiaService = {
 
   // ── Categorias de nota ────────────────────────────────────────────
 
-  criarCategoriaNota: (data: CriarCategoriaNotaRequest, token?: string) =>
-    api.post<{ message: string; categoria: string }>(
-      '/academia/categorias-nota',
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
   listarCategoriasNota: (params?: string | { codigo_academia?: string; token?: string }) => {
     const token = typeof params === 'string' ? params : params?.token;
     const qs = new URLSearchParams();
@@ -1478,13 +1443,6 @@ export const academiaService = {
       { token: token || tokenStorage.get() || undefined }
     );
   },
-
-  deletarCategoriaNota: (codigo: string, token?: string) =>
-    api.delete<{ message: string; categoria: string }>(
-      `/academia/categorias-nota/${encodeURIComponent(codigo)}`,
-      undefined,
-      { token: token || tokenStorage.get() || undefined }
-    ),
 
   // ── Solicitações de status acadêmico ──────────────────────────────
 
@@ -2042,23 +2000,6 @@ export const academiaService = {
 
   // ── Async — categorias de nota ────────────────────────────────────
 
-  criarCategoriasNotaBatchAsync: (data: CriarCategoriaNotaRequest[], token?: string) =>
-    api.post<AsyncBatchResponse>(
-      '/academia/categorias-nota/async',
-      data,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  deletarCategoriasNotaBatchAsync: (data: { codigo: string }[], token?: string) =>
-    api.delete<AsyncBatchResponse>(
-      '/academia/categorias-nota/async',
-      {
-        token: token || tokenStorage.get() || undefined,
-        method: 'DELETE',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' },
-      } as any
-    ),
 };
 
 // =====================

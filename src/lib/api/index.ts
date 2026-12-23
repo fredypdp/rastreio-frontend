@@ -22,7 +22,7 @@ export {
 export { secretarioService, professorService, professorAreaService, encarregadoService, turmaProfessoresService } from './contas-service';
 export { modulosService, assinaturaService, modulosAdminService } from './modulos-service';
 export { solicitacoesCadastroService } from './solicitacoes-cadastro-service';
-export { guiaAvaliacaoFinalService, guiasAvaliacaoFinalAdminService, credenciaisPendentesService } from './guias-credenciais-service';
+export { guiaAvaliacaoFinalService, guiasAvaliacaoFinalAdminService, disponibilidadeAvaliacaoFinalService, credenciaisPendentesService } from './guias-credenciais-service';
 export { facturacaoService, facturacaoSpuriService, reciboService } from './facturacao-service';
 
 // Hooks
@@ -86,10 +86,6 @@ export type {
   RegistrarNotasRequest,
   RegistrarNotaResponse,
   AvaliacaoFinalFormulaTextual,
-  CriarRegraAvaliacaoFinalRequest,
-  CriarRegraAvaliacaoFinalResponse,
-  RegraAvaliacaoFinal,
-  ListarRegrasAvaliacaoFinalResponse,
   AvaliacaoFinalAutomaticaResultado,
   RegistrarFaltasRequest,
   RegistrarAprovacaoAnoRequest,
@@ -129,7 +125,6 @@ export type {
   TipoNota,
   CategoriaNota,
   CategoriaNotaEscolar,
-  CriarCategoriaNotaRequest,
   CategoriaNotaItem,
   ListarCategoriasNotaResponse,
   Genero,

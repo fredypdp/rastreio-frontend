@@ -1996,7 +1996,7 @@ export default function PageContent() {
   const setCategoriasAtivas = tipoNota === "escolar" ? setCategoriaEscolarSel : setCategoriaSuperiorSel;
 
   const perfilVisual = academia?.tipo === "superior"
-    ? { titulo: "Ensino Superior", icon: "🎓", cor: "#7c3aed", descricao: "Cursos superiores, semestres, categorias configuráveis e avaliação final com regras do superior." }
+    ? { titulo: "Ensino Superior", icon: "🎓", cor: "#7c3aed", descricao: "Cursos superiores, semestres, categorias fixas e avaliação final própria de cada instituição." }
     : academia?.nivel === "medio"
       ? { titulo: "Academia Escola — Médio", icon: "🧪", cor: "#b45309", descricao: "Cursos médios obrigatórios, trimestres escolares e categorias fixas conforme o ano acadêmico." }
       : academia?.nivel === "misto"

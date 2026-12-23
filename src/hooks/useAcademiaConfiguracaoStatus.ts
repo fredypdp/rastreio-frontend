@@ -7,7 +7,7 @@ import { useUserType } from "@/hooks/useRoutePermission";
 import type { ConfiguracaoStatusResponse } from "@/types/api";
 
 import { aplicarTermos } from "@/lib/termos";
-export type ConfiguracaoGuiaStepId = "email-verificacao" | "ano-letivo" | "cursos" | "materias" | "guia-avaliacao-final" | "turmas" | "estudantes" | "estudantes-turmas";
+export type ConfiguracaoGuiaStepId = "email-verificacao" | "ano-letivo" | "cursos" | "materias" | "turmas" | "estudantes" | "estudantes-turmas" | "limite-faltas";
 
 export interface ConfiguracaoGuiaStep {
   id: ConfiguracaoGuiaStepId;
@@ -18,6 +18,8 @@ export interface ConfiguracaoGuiaStep {
   unlocked: boolean;
   current: boolean;
   details: string;
+  /** Não bloqueia os seguintes nem conta no «X de Y». */
+  opcional?: boolean;
 }
 
 // NOTE: toda a lógica de cálculo de cobertura vive no back end
@@ -26,11 +28,10 @@ export interface ConfiguracaoGuiaStep {
 // Tarefa 52 — o guia é GENERALISTA (só as configurações gerais para a academia usar a
 // plataforma, sem depender de um módulo) e segue a ORDEM DE DEPENDÊNCIA: primeiro o que
 // não depende de nada, depois o que depende do passo anterior:
-//   e-mail → ano letivo → guia de avaliação final (só superior; independente, só leitura)
-//   → cursos → matérias (dependem dos cursos) → turmas → estudantes → estudantes nas turmas.
-// No superior, os passos de categorias de nota e de regras de avaliação final saíram: a
-// avaliação final é descrita pelo guia (PDF) enviado na página de Avaliações Finais.
-function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, nivelEscolar?: string, emailVerificado = false, email?: string): ConfiguracaoGuiaStep[] {
+//   e-mail → ano letivo → limite de faltas (opcional) → cursos → matérias (dependem dos cursos) → turmas → estudantes → estudantes nas turmas.
+// No superior não há passos de avaliação final: ela é fixa no código (Plano 2, Parte 3) e
+// o guia (PDF) tem página própria. O limite de faltas é opcional e não bloqueia.
+export function montarPassosDoGuia(status: ConfiguracaoStatusResponse | null, nivel?: string, nivelEscolar?: string, emailVerificado = false, email?: string): ConfiguracaoGuiaStep[] {
   const s = status?.steps;
   const needsCourses = nivel === "superior" || (nivel === "escola" && ["medio", "misto"].includes(nivelEscolar ?? ""));
 
@@ -59,16 +60,10 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
     ),
     base("ano-letivo", "Definir ano letivo", "Ative o primeiro ciclo letivo da instituição.", "/configuracoes/ano-letivo", anoLetivoCompleted, anoLetivoCompleted ? "Ano letivo ativo encontrado." : "Nenhum ano letivo ativo encontrado."),
   ];
-  if (nivel === "superior") {
-    const versao = s?.["guia-avaliacao-final"]?.versao ?? 0;
-    steps.push(base(
-      "guia-avaliacao-final",
-      "Enviar o guia de avaliação final",
-      "Anexe o PDF que explica como a instituição faz a avaliação final (provas parcelares, exame final, recurso e o funcionamento das cadeiras).",
-      "/avaliacoes/avaliacoes-finais",
-      Boolean(s?.["guia-avaliacao-final"]?.completed),
-      versao > 0 ? "Guia enviado." : "Nenhum guia enviado. O documento é só para leitura e não altera o cálculo das notas.",
-    ));
+  // Passo opcional, logo depois do ano letivo (Plano 2, Parte 35).
+  const limite = s?.["limite-faltas"];
+  if (limite) {
+    steps.push({ ...base("limite-faltas", "Configurar o limite de faltas", "Defina o limite de faltas por período e, se quiser, a reprovação por faltas. Pode fazê-lo mais tarde.", "/faltas/configuracoes", limite.completed, limite.completed ? "Limite de faltas definido." : "Sem limite definido."), opcional: true });
   }
   if (needsCourses) steps.push(base("cursos", "Criar cursos", "Cadastre os cursos da sua instituição", "/gerenciamento/cursos", cursosTotalAtivos > 0, `${cursosTotalAtivos} curso(s) ativo(s).`));
   steps.push(
@@ -81,6 +76,7 @@ function buildSteps(status: ConfiguracaoStatusResponse | null, nivel?: string, n
   let previousCompleted = true;
   let currentAssigned = false;
   return steps.map((step) => {
+    if (step.opcional) return { ...step, unlocked: true, current: false };
     const unlocked = previousCompleted;
     const current = unlocked && !step.completed && !currentAssigned;
     if (current) currentAssigned = true;
@@ -109,7 +105,8 @@ export function useAcademiaConfiguracaoStatus() {
   }, [isAcademia, nivel]);
 
   useEffect(() => { reload(); }, [reload]);
-  const steps = useMemo(() => buildSteps(status, nivel, nivelEscolar, Boolean(user?.academia?.email_verificado), user?.academia?.email), [status, nivel, nivelEscolar, user?.academia?.email, user?.academia?.email_verificado]);
-  const completedCount = steps.filter((step) => step.completed).length;
-  return { steps, completedCount, totalCount: steps.length, nextStep: steps.find((step) => step.current) ?? null, loading, error, retry: reload, mutate: reload };
+  const steps = useMemo(() => montarPassosDoGuia(status, nivel, nivelEscolar, Boolean(user?.academia?.email_verificado), user?.academia?.email), [status, nivel, nivelEscolar, user?.academia?.email, user?.academia?.email_verificado]);
+  const obrigatorios = steps.filter((step) => !step.opcional);
+  const completedCount = obrigatorios.filter((step) => step.completed).length;
+  return { steps, completedCount, totalCount: obrigatorios.length, nextStep: steps.find((step) => step.current) ?? null, loading, error, retry: reload, mutate: reload };
 }

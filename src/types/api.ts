@@ -799,6 +799,8 @@ export interface ListarFaltasParams {
  * Proteção: autenticado (qualquer tipo)
  */
 export interface ListarAvaliacoesParams {
+  /** Só avaliações refeitas por recálculo. */
+  so_recalculadas?: boolean;
   /** Paginação: padrão 50, máximo 100 */
   limit?: number;
   /** Paginação: padrão 0 */
@@ -828,6 +830,8 @@ export interface ListarAvaliacoesParams {
  * Proteção: autenticado (qualquer tipo)
  */
 export interface ListarAprovacoesParams {
+  /** Só avaliações refeitas por recálculo. */
+  so_recalculadas?: boolean;
   /** Paginação: padrão 50, máximo 100 */
   limit?: number;
   /** Paginação: padrão 0 */
@@ -857,6 +861,8 @@ export interface ListarAprovacoesParams {
  * Proteção: autenticado (qualquer tipo)
  */
 export interface ListarReprovacoesParams {
+  /** Só avaliações refeitas por recálculo. */
+  so_recalculadas?: boolean;
   /** Paginação: padrão 50, máximo 100 */
   limit?: number;
   /** Paginação: padrão 0 */
@@ -916,66 +922,6 @@ export type EscopoAnosAcademicosMedio = {
   anos_academicos: AnoMedio[];
 };
 
-interface CriarRegraAvaliacaoFinalBaseRequest {
-  /** Obrigatório. Identifica a etapa pública; espaços são normalizados pelo backend. */
-  type: string;
-  nome: string;
-  descricao?: string;
-  nota_minima_aprovacao: number;
-  /** O backend extrai automaticamente a partir de formula quando omitido. */
-  categorias_envolvidas?: CategoriaNota[];
-  /** Fórmula textual v1; o modelo JSON em árvore antigo foi removido. */
-  formula: AvaliacaoFinalFormulaTextual;
-  /** Exclusivo de regra raiz; descendentes são acionadas por reprovação ancestral. */
-  nota_despertadora?: string;
-  aplica_se_reprovado_em_type?: string | null;
-}
-
-export type CriarRegraAvaliacaoFinalRequest =
-  | (CriarRegraAvaliacaoFinalBaseRequest & {
-      nivel: 'fundamental';
-      anos_academicos: AnoFundamental[];
-      materias_aplicaveis?: EscopoMateriaAplicavelFundamental[];
-      limite_materias_pendentes?: never;
-    })
-  | (CriarRegraAvaliacaoFinalBaseRequest & {
-      nivel: 'medio';
-      anos_academicos: EscopoAnosAcademicosMedio[];
-      materias_aplicaveis?: EscopoMateriaAplicavelCurso[];
-      limite_materias_pendentes: number;
-    })
-  | (CriarRegraAvaliacaoFinalBaseRequest & {
-      nivel: 'superior';
-      anos_academicos?: never;
-      materias_aplicaveis?: EscopoMateriaAplicavelCurso[];
-      limite_materias_pendentes: number;
-    });
-
-export interface EditarRegraAvaliacaoFinalRequest {
-  nome: string;
-  descricao?: string;
-  nota_minima_aprovacao: number;
-  formula: AvaliacaoFinalFormulaTextual;
-}
-
-export interface RegraAvaliacaoFinal {
-  id: string;
-  codigo_academia: string;
-  type: string;
-  nome: string;
-  descricao?: string;
-  nivel: TipoEnsino;
-  anos_academicos?: string[] | EscopoAnosAcademicosMedio[];
-  nota_minima_aprovacao: number;
-  categorias_envolvidas: CategoriaNota[];
-  formula: AvaliacaoFinalFormulaTextual;
-  aplica_se_reprovado_em_type?: string | null;
-  materias_aplicaveis?: EscopoMateriaAplicavelFundamental[] | EscopoMateriaAplicavelCurso[];
-  limite_materias_pendentes?: number | null;
-  status: 'ativo' | 'inativo' | 'deletado' | string;
-  version: number;
-}
-
 export interface AvaliacaoFinalAutomaticaResultado {
   message: string;
   tipo_ensino: TipoEnsino;
@@ -1017,14 +963,6 @@ export interface CorrigirNotaRequest {
 export interface CorrigirNotaResponse {
   message: string;
   id: string;
-}
-
-export interface CriarCategoriaNotaRequest {
-  codigo: string;
-  nome: string;
-  descricao?: string;
-  /** Anos acadêmicos nos quais a categoria pode ser usada. */
-  anos_academicos: string[];
 }
 
 // ── Turmas ───────────────────────────────────────────────────────────────────
@@ -1233,6 +1171,13 @@ export interface AvaliacaoFinal {
   observacao?: string;
   registered_at: string;
   version: number;
+  /** Recálculo (Plano 2, Parte 32): só vêm em avaliações refeitas. */
+  recalculada_em?: string;
+  nota_final_anterior?: number;
+  aprovado_anterior?: boolean;
+  motivo_recalculo?: string;
+  /** Etapas que existiam antes do recálculo e deixaram de se aplicar. */
+  avaliacoes_anuladas?: string[];
 }
 
 export type GerirAnosAcademicosRequest =
@@ -2167,16 +2112,6 @@ export interface ListarCategoriasNotaResponse {
   total: number;
 }
 
-export interface CriarRegraAvaliacaoFinalResponse {
-  message: string;
-  id: string;
-}
-
-export interface ListarRegrasAvaliacaoFinalResponse {
-  regras: RegraAvaliacaoFinal[];
-  total: number;
-}
-
 export interface ListarNotasResponse {
   notas: Nota[];
   total: number;
@@ -2216,6 +2151,8 @@ export interface AprovacoesEstudanteResponse {
 
 /** GET /avaliacoes e GET /estudante/minhas-avaliacoes */
 export interface ListarAvaliacoesResponse {
+  /** Só em /estudante/minhas-avaliacoes: há um recálculo por processar. */
+  recalculo_pendente?: boolean;
   avaliacoes: AvaliacaoFinal[];
   total: number;
   total_geral?: number;
@@ -2225,6 +2162,7 @@ export interface ListarAvaliacoesResponse {
 
 /** GET /avaliacoes-estudante/:codigo */
 export interface AvaliacoesEstudanteResponse {
+  recalculo_pendente?: boolean;
   codigo_estudante: string;
   nome: string;
   avaliacoes: AvaliacaoFinal[];
@@ -2271,12 +2209,8 @@ export interface ConfiguracaoStatusResponse {
     'ano-letivo': { completed: boolean };
     cursos?: { completed: boolean; total_ativos: number };
     materias: { completed: boolean };
-    /** Tarefa 52 (back Tarefa 148): superior envia o guia de avaliação final (PDF) em vez de configurar categorias e regras. */
-    'guia-avaliacao-final'?: { completed: boolean; versao: number };
-    /** @deprecated Mantidos pelo back até a remoção da configuração (Partes 2 e 3 do Plano 2); o guia não os usa mais. */
-    'categorias-superiores'?: { completed: boolean };
-    /** @deprecated idem. */
-    'regras-superiores'?: { completed: boolean; total_ativas: number };
+    /** Passo opcional (Plano 2, Parte 35): não bloqueia nem conta no progresso. */
+    'limite-faltas'?: { completed: boolean; opcional: boolean };
     turmas: { completed: boolean };
     estudantes: { completed: boolean; total: number };
     'estudantes-turmas': { completed: boolean };

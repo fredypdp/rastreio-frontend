@@ -1,5 +1,7 @@
 // src/components/avaliacoes/AvaliacoesFinaisEstudante.tsx
 "use client";
+import SeloRecalculo, { FiltroSoRecalculadas } from "./SeloRecalculo";
+import { descreverRecalculo } from "@/lib/recalculo";
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import { useApi, estudanteService, tokenStorage } from "@/lib/api";
@@ -114,11 +116,14 @@ function MiniStats({ avs }: { avs: AvaliacaoFinal[] }) {
 }
 
 function TabelaCiclo({ avs, anoSel }: { avs: AvaliacaoFinal[]; anoSel: string }) {
+  const [soRecalculadas, setSoRecalculadas] = useState(false);
   // Filtrar pelo ano letivo seleccionado
-  const avsFilt = anoSel ? avs.filter(a => a.ano_lectivo === anoSel) : avs;
+  const doAno = anoSel ? avs.filter(a => a.ano_lectivo === anoSel) : avs;
+  const avsFilt = soRecalculadas ? doAno.filter(a => a.recalculada_em) : doAno;
 
   if (avsFilt.length === 0) return (
     <div className="text-center py-10">
+      {soRecalculadas && <FiltroSoRecalculadas marcado={soRecalculadas} onChange={setSoRecalculadas} />}
       <Icon icon="mdi:clipboard-check-outline" width={36} className="mx-auto mb-2 text-gray-300 dark:text-gray-700" />
       <p className="text-sm text-gray-400">
         {anoSel
@@ -129,6 +134,8 @@ function TabelaCiclo({ avs, anoSel }: { avs: AvaliacaoFinal[]; anoSel: string })
   );
 
   return (
+    <div className="space-y-3">
+    <FiltroSoRecalculadas marcado={soRecalculadas} onChange={setSoRecalculadas} />
     <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
       <table className="w-full text-sm">
         <thead className="bg-gray-50 dark:bg-gray-800/70">
@@ -144,7 +151,7 @@ function TabelaCiclo({ avs, anoSel }: { avs: AvaliacaoFinal[]; anoSel: string })
               <td className="px-4 py-3 text-xs text-gray-400 font-mono">{idx + 1}</td>
               <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white whitespace-nowrap">{labelNivel(a.ano_academico_atual)}</td>
               <td className="px-4 py-3 text-xs text-gray-400 font-mono whitespace-nowrap">{a.ano_lectivo.replace("_", "/")}</td>
-              <td className="px-4 py-3 whitespace-nowrap"><BadgeResultado aprovado={a.aprovado} comPendencia={a.aprovado_com_pendencia} /></td>
+              <td className="px-4 py-3 whitespace-nowrap"><BadgeResultado aprovado={a.aprovado} comPendencia={a.aprovado_com_pendencia} /><SeloRecalculo avaliacao={a} /></td>
               <td className="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                 {a.proximo_ano_academico ? labelNivel(a.proximo_ano_academico) : a.aprovado ? "Ciclo finalizado" : "—"}
               </td>
@@ -154,6 +161,7 @@ function TabelaCiclo({ avs, anoSel }: { avs: AvaliacaoFinal[]; anoSel: string })
           ))}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }
@@ -216,6 +224,21 @@ export default function AvaliacoesFinaisEstudante() {
     superior:    { label: "Ensino Superior",     sub: "Cursos superiores", icon: "mdi:university" },
   };
 
+  const avisos = (
+    <>
+      {(data as any)?.recalculo_pendente && (
+        <p role="status" className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
+          Avaliação final em atualização…
+        </p>
+      )}
+      {todasAvaliacoes.some(a => descreverRecalculo(a)?.mudouResultado) && (
+        <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+          O seu resultado foi atualizado porque uma nota ou falta foi alterada.
+        </p>
+      )}
+    </>
+  );
+
   if (loading) return (
     <div className="flex items-center justify-center py-24">
       <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-500" />
@@ -227,6 +250,7 @@ export default function AvaliacoesFinaisEstudante() {
     if (!anoSel) {
       return (
         <div className="space-y-6">
+          {avisos}
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Avaliações Finais</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione o ano letivo</p>
@@ -263,6 +287,7 @@ export default function AvaliacoesFinaisEstudante() {
 
     return (
       <div className="space-y-6">
+        {avisos}
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Avaliações Finais</h2>
@@ -336,6 +361,7 @@ export default function AvaliacoesFinaisEstudante() {
 
     return (
       <div className="space-y-6">
+        {avisos}
         <Breadcrumb crumbs={[
           { label: "Ciclos", onClick: () => setLayer({ type: "ciclos" }) },
           { label: info.label },
