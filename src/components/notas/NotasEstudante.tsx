@@ -397,7 +397,7 @@ export default function NotasEstudante() {
     return anos.sort();
   };
 
-  // Anos académicos dentro de um ano letivo
+  // Anos acadêmicos dentro de um ano letivo
   const anosAcademicosDe = (codigoAcad: string, anoLetivo: string) => {
     const notas = notasDe(codigoAcad).filter(n => n.ano_lectivo === anoLetivo);
     const anosNotas = notas.map(n => n.ano_academico).filter(Boolean);
@@ -570,7 +570,7 @@ export default function NotasEstudante() {
     );
   }
 
-  // ── Ano Académico ──
+  // ── Ano Acadêmico ──
   if (layer.type === "ano_academico") {
     const { a, anoLetivo } = layer;
     const anosAcademicos = anosAcademicosDe(a.codigo, anoLetivo).filter(ano => nivelDoTipo(ano, layer.tipoEnsino));

@@ -12,7 +12,7 @@
 
 Esta tarefa implementa as partes frontend pendentes do documento de segurança e migração Brevo (SEC-01 a SEC-15):
 
-- **SEC-15 (Parte 6.5.1/6.5.2/6.5.3)**: isolamento académico via projeção de vínculos — filtro `vinculo` ('atual' | 'anterior' | 'todos') na listagem de estudantes, perfil reduzido (`tipo_acesso: "anterior"`) com períodos de vínculo em vez de dados académicos atuais, e desabilitação de ações de credenciais/Zona de Perigo para estudantes inativos ou com vínculo anterior.
+- **SEC-15 (Parte 6.5.1/6.5.2/6.5.3)**: isolamento acadêmico via projeção de vínculos — filtro `vinculo` ('atual' | 'anterior' | 'todos') na listagem de estudantes, perfil reduzido (`tipo_acesso: "anterior"`) com períodos de vínculo em vez de dados acadêmicos atuais, e desabilitação de ações de credenciais/Zona de Perigo para estudantes inativos ou com vínculo anterior.
 - **SEC-12 (eliminação)**: remoção completa do código de sessão de acesso restrito a finanças (`AcessoRestritoFinanceiro`) que ainda existia no frontend (token `acesso_restrito_financeiro`, redirecionamentos para `/pagamentos`, guards de rota, avisos na UI).
 
 O backend já estava completo (Tarefas 123, 124, 125 do `rastreio-backend`).
@@ -28,7 +28,7 @@ O backend já estava completo (Tarefas 123, 124, 125 do `rastreio-backend`).
 | `src/lib/api/services.ts` | `consultasService.listarEstudantes` (linha ~580) | Adicionado parâmetro `vinculo?: 'atual' \| 'anterior' \| 'todos'` e incluído no query string |
 | `src/types/api.ts` | `EstudanteDetalhado` (linha ~2101) | Adicionados `tipo_acesso?`, `vinculo?` e `periodos_vinculo?` (novo tipo `PeriodoVinculoDTO`) |
 | `src/components/estudantes/estudantesEscalaShared.tsx` | `FiltrosState`, `FILTROS_INICIAIS`, `aplicarFiltros` (linhas ~45, ~65, ~180) | Adicionado campo `vinculo` ao estado de filtros, valor inicial `''`, e filtro client-side por `estudante.vinculo` |
-| `src/app/(painel)/estudantes/PageContent.tsx` | `parametrosConsultaEstudantes`, `TelaDetalhesEstudante` (linhas ~280, ~640) | Incluído `vinculo` nos parâmetros de consulta; no detalhe: mostra banner de perfil reduzido, exibe `periodos_vinculo` em vez de dados académicos atuais, desabilita ações de credenciais e esconde Zona de Perigo quando `tipo_acesso === 'anterior'` ou status inativo |
+| `src/app/(painel)/estudantes/PageContent.tsx` | `parametrosConsultaEstudantes`, `TelaDetalhesEstudante` (linhas ~280, ~640) | Incluído `vinculo` nos parâmetros de consulta; no detalhe: mostra banner de perfil reduzido, exibe `periodos_vinculo` em vez de dados acadêmicos atuais, desabilita ações de credenciais e esconde Zona de Perigo quando `tipo_acesso === 'anterior'` ou status inativo |
 | `src/lib/api/client.ts` | `DecodedTokenClaims`, `tokenStorage` (linhas ~15, ~45) | Removido `acesso_restrito_financeiro` das claims e `isRestrictedFinance()` do storage |
 | `src/components/auth/LoginForm.tsx` | `concluirLogin` (linha ~52) | Removido redirecionamento condicional para `/pagamentos` baseado em `isRestrictedFinance`; removido import de `setCookieHours` |
 | `src/hooks/useRoutePermission.ts` | `useRoutePermission` (linha ~23) | Hardcoded `false` para parâmetro `isRestrictedFinance` em `checkRoutePermission` |

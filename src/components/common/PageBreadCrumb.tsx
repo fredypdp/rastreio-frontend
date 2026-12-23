@@ -10,7 +10,7 @@ interface BreadcrumbProps {
 }
 
 const PageBreadcrumb: React.FC<BreadcrumbProps> = ({ pageTitle }) => {
-  // Tarefa 53: a página de um módulo mostra o módulo no caminho ("Home > Gestão Académica > Estudantes"),
+  // Tarefa 53: a página de um módulo mostra o módulo no caminho ("Home > Gestão Acadêmica > Estudantes"),
   // para a navegação ser contextualizada.
   const pathname = usePathname();
   const modulo = pathname ? moduloDaRota(pathname) : null;

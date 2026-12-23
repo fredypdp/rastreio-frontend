@@ -703,7 +703,7 @@ export interface AlterarCursoRequest {
  */
 export interface RegistrarAvaliacaoFinalRequest {
   codigo_estudante: string;
-  /** Nível académico atual (ex: '3_ano_fundamental', '2_ano_medio', '1_semestre') */
+  /** Nível acadêmico atual (ex: '3_ano_fundamental', '2_ano_medio', '1_semestre') */
   nivel_ano_academico_atual: string;
   /** @deprecated O backend calcula aprovado pela fórmula da regra. */
   aprovado: boolean;
@@ -807,7 +807,7 @@ export interface ListarAvaliacoesParams {
   nivel?: TipoEnsino;
   /** Ex: '2025_2026' */
   ano_letivo?: string;
-  /** Ano académico/semestre em que o estudante foi re/aprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
+  /** Ano acadêmico/semestre em que o estudante foi re/aprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
   ano_academico_atual?: string;
   /** Etapa pública da regra de avaliação final: normal, recurso, especial, etc. */
   type?: string;
@@ -836,7 +836,7 @@ export interface ListarAprovacoesParams {
   nivel?: TipoEnsino;
   /** Ex: '2025_2026' */
   ano_letivo?: string;
-  /** Ano académico/semestre em que o estudante foi aprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
+  /** Ano acadêmico/semestre em que o estudante foi aprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
   ano_academico_atual?: string;
   /** Etapa pública da regra de avaliação final: normal, recurso, especial, etc. */
   type?: string;
@@ -865,7 +865,7 @@ export interface ListarReprovacoesParams {
   nivel?: TipoEnsino;
   /** Ex: '2025_2026' */
   ano_letivo?: string;
-  /** Ano académico/semestre em que o estudante foi reprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
+  /** Ano acadêmico/semestre em que o estudante foi reprovado. Ex: '3_ano_fundamental' ou '2_semestre' */
   ano_academico_atual?: string;
   /** Etapa pública da regra de avaliação final: normal, recurso, especial, etc. */
   type?: string;
@@ -1809,6 +1809,17 @@ export interface MensalidadePagamentoInput {
   telefone?: string;
 }
 
+/** Plano 2, Parte 34: o que o pagador precisa para pagar por referência, igual em todos os provedores. */
+export interface ReferenciaDePagamento {
+  entidade: string;
+  numero: string;
+  /** Como o provedor a envia; ausente quando ele não dá prazo. */
+  valido_ate?: string;
+}
+
+/** Por que uma cobrança por referência pendente ainda não tem o bloco. */
+export type ReferenciaSituacao = 'a_gerar' | 'indisponivel';
+
 export interface ChargeResult {
   id: string;
   /** PSP que emitiu a cobrança (ex.: "APPYPAY"). */
@@ -1817,6 +1828,10 @@ export interface ChargeResult {
   merchant_transaction_id: string;
   status: string;
   response?: Record<string, unknown>;
+  referencia?: ReferenciaDePagamento;
+  referencia_situacao?: ReferenciaSituacao;
+  /** Valor cobrado. */
+  valor?: number;
   /**
    * Parte 8: referências de OUTRO provedor que esta cobrança substituiu (troca
    * de provedor). Só vêm na resposta da geração. O pagador deve ver
@@ -1895,6 +1910,8 @@ export interface CobrancaResumo {
   codigo_academia?: string;
   origem: FinanceiroOrigemCobranca;
   status: string;
+  referencia?: ReferenciaDePagamento;
+  referencia_situacao?: ReferenciaSituacao;
   valor: number;
   moeda?: string;
   descricao?: string;

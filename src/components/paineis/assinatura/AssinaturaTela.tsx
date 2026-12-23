@@ -55,7 +55,7 @@ export function useAssinaturaTela() {
   const pedidos = pedidosHook.pedidos;
   const emAberto = pedidos.filter(pedidoAberto);
   const visiveis = pedidos.filter((p) => pedidoAberto(p) || acompanhados.includes(p.id));
-  // Excedente só com a Gestão Académica paga em curso (a demonstração não conta).
+  // Excedente só com a Gestão Acadêmica paga em curso (a demonstração não conta).
   const gestao = dados?.estados.find((e) => e.modulo === "gestao_academica");
   const podeExcedente = !!gestao?.ativo && gestao.origem !== "demonstracao";
 

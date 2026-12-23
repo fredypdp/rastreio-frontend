@@ -89,7 +89,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
         const m = r.modulos?.find((x) => x.id === id) ?? null;
         setCatalogo(m);
         setAtivos(r.limite.estudantes_ativos);
-        // Sugestão ao contratar: o limite vigente da Gestão Académica; senão o do contrato anterior; senão os ativos.
+        // Sugestão ao contratar: o limite vigente da Gestão Acadêmica; senão o do contrato anterior; senão os ativos.
         const s = r.limite.vigente > 0 ? r.limite.vigente : r.limite.anterior > 0 ? r.limite.anterior : Math.max(r.limite.estudantes_ativos, 1);
         setSugestao(s);
         setLimiteTexto(String(s));

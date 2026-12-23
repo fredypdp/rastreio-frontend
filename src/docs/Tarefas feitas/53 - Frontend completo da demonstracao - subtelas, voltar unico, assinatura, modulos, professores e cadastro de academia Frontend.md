@@ -15,7 +15,7 @@
 Respostas às suas correções:
 
 1. **Cadastro independente de academia com senha:** corrigido no back-end (Tarefa 150) e aqui: a página `/cadastro-academia` pede a senha de quem se cadastra.
-2. **Texto desatualizado em `MinhaAssinaturaPainel.tsx`:** corrigido. O cartão da demonstração agora diz que dá para cadastrar estudantes e encarregados (até 500), que as credenciais deles não são enviadas e ficam pendentes até contratar a Gestão Académica, e que as de secretários e professores vão por e-mail. Os números (15 dias, 500) saem de `lib/modulos/demonstracao.ts`.
+2. **Texto desatualizado em `MinhaAssinaturaPainel.tsx`:** corrigido. O cartão da demonstração agora diz que dá para cadastrar estudantes e encarregados (até 500), que as credenciais deles não são enviadas e ficam pendentes até contratar a Gestão Acadêmica, e que as de secretários e professores vão por e-mail. Os números (15 dias, 500) saem de `lib/modulos/demonstracao.ts`.
 3. **"Rota oculta" = oculta no frontend:** a página `/cadastro-academia` não tem link em menu, landing nem sitemap, e sai dos buscadores (`noindex`). O endereço é enviado direto aos clientes.
 4. **Documento do NIF:** registrado como **Parte 11** do Plano de Atualizações 2 (remoção total do suporte a upload e armazenamento; o NIF fica só como código). Por isso **não construí** o aviso "anexação do documento NIF pendente" no frontend.
 
@@ -27,7 +27,7 @@ Respostas às suas correções:
 | Cadastro de estudantes na demonstração e credenciais | Feito na Tarefa 52 (página Estudantes > Credenciais) |
 | Cadastro de professor com disciplinas; vínculo de turma na gestão de turma | **Feito.** Página Professores nova: cadastro em subtela com **disciplinas obrigatórias** (matéria + ano, caixas de seleção em cartão), gestão de disciplinas numa subtela, sem vínculo de turma. Em Gerenciamento > Turmas, a subtela da turma ganhou **Professores da turma** (por matéria, só candidatos que têm a disciplina) |
 | Cadastro de academia por solicitação → aprovação | **Feito.** Página pública `/cadastro-academia` (com senha) e, para o administrador, Academias > **Solicitações de cadastro** (aprovar, reprovar com motivo em subtela, baixar o documento) |
-| Barra lateral e navegação por módulos | **Feito.** A barra lateral tem seções (Geral, Gestão Académica, Finanças, Facturação, Serviços, Comunicação, Administração) e o breadcrumb mostra o módulo da página |
+| Barra lateral e navegação por módulos | **Feito.** A barra lateral tem seções (Geral, Gestão Acadêmica, Finanças, Facturação, Serviços, Comunicação, Administração) e o breadcrumb mostra o módulo da página |
 | `/assinatura` melhorada, títulos "Assinatura — Módulo de {nome}", cartões clicáveis | **Feito.** O cartão inteiro de cada módulo é o link; título da página e da aba corrigidos |
 | Subtelas: regras de cobrança, excedente, histórico, pedidos | **Feito.** Quatro botões na tela de assinatura levam a `/assinatura/regras-de-cobranca`, `/excedente`, `/historico` e `/pedidos`; saíram da tela principal. A explicação das regras não tem preços nem detalhe técnico |
 | Subtela do módulo mostra os recursos | **Feito** (texto da landing, fonte única) |

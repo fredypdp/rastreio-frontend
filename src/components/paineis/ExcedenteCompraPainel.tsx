@@ -17,7 +17,7 @@ import { CheckoutPagamento, ehPedidoPendente, pedidoAberto } from "@/components/
  * Compra de excedente de estudantes (Parte 10): mais vagas até ao fim do período
  * pago de cada módulo cobrado por estudante, numa cobrança única. O preço é por
  * estudante, pelos meses que faltam de cada módulo; o limite só sobe depois do
- * pagamento completo. Só com a Gestão Académica paga em curso (a demonstração
+ * pagamento completo. Só com a Gestão Acadêmica paga em curso (a demonstração
  * não conta). O pagamento do pedido criado aparece em "Pagamentos em aberto".
  */
 export default function ExcedenteCompraPainel({
@@ -79,7 +79,7 @@ export default function ExcedenteCompraPainel({
       <h2 className="font-semibold text-gray-800 dark:text-white/90">Mais estudantes (excedente)</h2>
       {!elegivel ? (
         <p className="text-sm text-gray-600 dark:text-gray-300">
-          O excedente só pode ser comprado com a Gestão Académica paga em curso. Contrate ou renove a Gestão Académica primeiro.
+          O excedente só pode ser comprado com a Gestão Acadêmica paga em curso. Contrate ou renove a Gestão Acadêmica primeiro.
         </p>
       ) : aberto ? (
         <p className="text-sm text-gray-600 dark:text-gray-300">Já existe um pedido de excedente em aberto. Pague-o ou cancele-o em &quot;Pagamentos em aberto&quot; para fazer outro.</p>

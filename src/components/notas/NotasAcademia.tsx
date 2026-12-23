@@ -739,7 +739,7 @@ export default function NotasAcademia() {
 
   /**
    * Carrega notas dos estudantes da turma via GET /notas-estudante/:codigo.
-   * Quando o contexto já é conhecido, envia os filtros de ano, ano académico,
+   * Quando o contexto já é conhecido, envia os filtros de ano, ano acadêmico,
    * período e categorias válidas para evitar consultar categorias indevidas.
    */
   async function carregarNotasDosEstudantesDaTurma(
@@ -784,7 +784,7 @@ export default function NotasAcademia() {
   }
 
   /**
-   * Retorna todas as notas da turma filtradas por ano letivo, nível académico e período.
+   * Retorna todas as notas da turma filtradas por ano letivo, nível acadêmico e período.
    * Usa os dados em cache (notasPorEstudante).
    */
   function notasDaTurmaEmPeriodo(turma: Turma, nivel: string, periodo: string): Nota[] {
@@ -1054,7 +1054,7 @@ export default function NotasAcademia() {
         {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-          {anoLetivoSelecionado ? "Anos Académicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
+          {anoLetivoSelecionado ? "Anos Acadêmicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
         </h2>
         {!anoLetivoSelecionado ? (
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -1063,7 +1063,7 @@ export default function NotasAcademia() {
                 key={ano}
                 icon="mdi:calendar-school"
                 title={`Ano Letivo ${ano.replace("_", "/")}`}
-                subtitle="Entrar para ver os anos académicos"
+                subtitle="Entrar para ver os anos acadêmicos"
                 onClick={() => setAnoLetivoSelecionado(ano)}
               />
             ))}
@@ -1218,7 +1218,7 @@ export default function NotasAcademia() {
           {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-            {anoLetivoSelecionado ? "Anos Académicos" : curso.nome}
+            {anoLetivoSelecionado ? "Anos Acadêmicos" : curso.nome}
           </h2>
           {anoLetivoSelecionado && (
             <p className="text-sm text-gray-500 dark:text-gray-400">{curso.nome}</p>
@@ -1230,7 +1230,7 @@ export default function NotasAcademia() {
                   key={ano}
                   icon="mdi:calendar-school"
                   title={`Ano Letivo ${ano.replace("_", "/")}`}
-                  subtitle="Entrar para ver os anos académicos"
+                  subtitle="Entrar para ver os anos acadêmicos"
                   onClick={() => setAnoLetivoSelecionado(ano)}
                 />
               ))}

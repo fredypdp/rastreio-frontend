@@ -42,7 +42,7 @@ export function periodosDaMateria(v: MeuVinculoProfessor | undefined): Periodo[]
   return PERIODOS_ESCOLA;
 }
 
-/** Categorias válidas para o ano académico da turma (lista vazia de anos vale para todos). */
+/** Categorias válidas para o ano acadêmico da turma (lista vazia de anos vale para todos). */
 export function categoriasDoAno(categorias: CategoriaNotaProfessor[], anoAcademico: string): CategoriaNotaProfessor[] {
   return categorias.filter((c) => !c.anos_academicos || c.anos_academicos.length === 0 || c.anos_academicos.includes(anoAcademico));
 }

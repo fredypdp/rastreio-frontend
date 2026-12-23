@@ -16,7 +16,7 @@ import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { MAX_DIGITOS_VALOR_KZ } from "@/lib/dinheiro";
-import type { AcademiaNivel, ChargeResult, FormaPagamentoManual, PagamentoExternoInput, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
+import type { AcademiaNivel, ChargeResult, FormaPagamentoManual, PagamentoExternoInput, ReferenciaDePagamento, ReferenciaSituacao, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
 
 /**
  * Utilitários e componentes partilhados pelas telas de pagamentos e de
@@ -320,24 +320,68 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded-full px-2 py-1 text-xs font-medium ${cls}`}>{status}</span>;
 }
 
+/** Prazo da referência sem conversão de fuso quando o provedor não o indica (é a hora de Angola). */
+export function formatarValidadeReferencia(valor: string): string {
+  const semFuso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/.exec(valor);
+  if (semFuso) {
+    const [, ano, mes, dia, hora, minuto] = semFuso;
+    return `${dia}/${mes}/${ano}${hora ? ` às ${hora}:${minuto}` : ""}`;
+  }
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime()) ? valor : data.toLocaleString("pt-AO", { timeZone: "Africa/Luanda" });
+}
+
 /**
- * Dados para o pagador concluir um pagamento por REFERÊNCIA. Quando o provedor
- * devolve entidade e referência (PayPay), mostra-as de forma legível; nos outros
- * (AppyPay) mantém a resposta do provedor como sempre foi mostrada.
+ * Dados para o pagador concluir um pagamento por REFERÊNCIA (Plano 2, Parte 34).
+ * Vêm sempre do bloco `referencia` do servidor, igual em todos os provedores.
+ * Sem entidade e número a cobrança não se apresenta como pronta, e o pagador
+ * nunca vê a resposta bruta do provedor.
  */
-export function ReferenciaPagamento({ response }: { response?: Record<string, unknown> }) {
-  const entidade = response?.entity_id;
-  const referencia = response?.reference_id;
-  if (entidade != null && referencia != null && String(entidade) !== "" && String(referencia) !== "") {
-    return (
-      <div className="space-y-1 rounded bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-        <p>Pague em qualquer Multicaixa ou pelo Multicaixa Express, com a referência:</p>
-        <p><span className="text-xs text-gray-500 dark:text-gray-400">Entidade:</span> <b>{String(entidade)}</b></p>
-        <p><span className="text-xs text-gray-500 dark:text-gray-400">Referência:</span> <b>{String(referencia)}</b></p>
+export function ReferenciaPagamento({ referencia, situacao, valor }: {
+  referencia?: ReferenciaDePagamento | null;
+  situacao?: ReferenciaSituacao;
+  valor?: number;
+}) {
+  const [copiado, setCopiado] = useState<string | null>(null);
+  if (!referencia?.entidade || !referencia.numero) {
+    return situacao === "a_gerar" ? (
+      <div role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        A referência está sendo gerada. Volte a consultar esta cobrança no histórico dentro de instantes.
+      </div>
+    ) : (
+      <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-300">
+        Não foi possível obter a entidade e a referência deste pagamento. Não pague ainda: volte a consultar o histórico dentro de instantes ou fale com a instituição.
       </div>
     );
   }
-  return <pre className="whitespace-pre-wrap rounded bg-gray-50 p-3 text-xs dark:bg-gray-800">{JSON.stringify(response ?? {}, null, 2)}</pre>;
+  // Só diz "Copiado" quando o navegador confirma a cópia.
+  const copiar = (rotulo: string, texto: string) => {
+    navigator.clipboard?.writeText(texto).then(() => setCopiado(rotulo), () => setCopiado(null));
+  };
+  const campo = (rotulo: string, texto: string, copiavel = false) => (
+    <div>
+      <dt className="text-xs text-gray-500 dark:text-gray-400">{rotulo}</dt>
+      <dd className="flex items-center gap-2">
+        <span className="text-base font-semibold text-gray-800 dark:text-white/90">{texto}</span>
+        {copiavel && (
+          <button type="button" onClick={() => copiar(rotulo, texto)} aria-label={`Copiar ${rotulo.toLocaleLowerCase("pt-AO")}`} className="rounded border border-gray-300 px-2 py-0.5 text-xs dark:border-gray-600">
+            {copiado === rotulo ? "Copiado" : "Copiar"}
+          </button>
+        )}
+      </dd>
+    </div>
+  );
+  return (
+    <div className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+      <p>Pague em qualquer Multicaixa ou pelo Multicaixa Express, com a referência:</p>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {campo("Entidade", referencia.entidade, true)}
+        {campo("Referência", referencia.numero, true)}
+        {valor != null && campo("Valor", money(valor))}
+        {referencia.valido_ate && campo("Válida até", formatarValidadeReferencia(referencia.valido_ate))}
+      </dl>
+    </div>
+  );
 }
 
 export function Qr({ value }: { value?: string }) {
@@ -1074,6 +1118,8 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
   const [erroPagoExterno, setErroPagoExterno] = useState<string | null>(null);
 
   const codigoEstudante = cobranca.codigo_estudante;
+  // Cobrança por referência ainda pendente: o pagador reabre-a aqui para pagar.
+  const mostrarReferencia = cobranca.status === "aguardando_pagamento" && Boolean(cobranca.referencia || cobranca.referencia_situacao);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reseta o estado de estudante ao trocar de cobrança, antes de buscar os novos dados.
@@ -1130,6 +1176,8 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
           <StatusBadge status={cobranca.status} />
         </div>
 
+        {mostrarReferencia && <ReferenciaPagamento referencia={cobranca.referencia} situacao={cobranca.referencia_situacao} valor={cobranca.valor} />}
+
         {cobranca.mensalidades?.[0] && (
           <p className="text-sm text-gray-700 dark:text-gray-300">
             <b>Mês de referência:</b> {capitalizar(NOME_MES[cobranca.mensalidades[0].mes - 1])} ({formatAnoLetivo(cobranca.mensalidades[0].ano_letivo)})
@@ -1141,7 +1189,10 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
           <CampoDetalheCobranca label="Método de pagamento" valor={rotuloMetodoCobranca(cobranca)} />
           <CampoDetalheCobranca label="Atualizado em" valor={dt(cobranca.atualizado_em)} />
           <CampoDetalheCobranca
-            label={cobranca.provedor && cobranca.provedor !== "EXTERNO" ? `Referência ${NOME_PROVEDOR[cobranca.provedor] ?? cobranca.provedor}` : "Referência do provedor"}
+            label={mostrarReferencia
+              // Não confundir com a referência a pagar, mostrada acima.
+              ? "Identificador no provedor"
+              : cobranca.provedor && cobranca.provedor !== "EXTERNO" ? `Referência ${NOME_PROVEDOR[cobranca.provedor] ?? cobranca.provedor}` : "Referência do provedor"}
             valor={cobranca.provider_charge_id || "—"}
             onCopiar={cobranca.provider_charge_id ? () => copiar(cobranca.provider_charge_id!, "referencia") : undefined}
             copiado={copiado === "referencia"}

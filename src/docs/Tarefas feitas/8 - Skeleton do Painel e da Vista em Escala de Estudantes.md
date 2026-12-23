@@ -298,7 +298,7 @@ do componente):
             <p className="text-sm text-gray-400 dark:text-gray-500">
               {tipo === "admin" && "Visão geral do sistema Spuri"}
               {tipo === "academia" && "Resumo da sua instituição"}
-              {tipo === "estudante" && "O seu painel académico"}
+              {tipo === "estudante" && "O seu painel acadêmico"}
             </p>
           </>
         )}
@@ -386,7 +386,7 @@ do componente):
             <p className="text-sm text-gray-400 dark:text-gray-500">
               {tipo === "admin" && "Visão geral do sistema Spuri"}
               {tipo === "academia" && "Resumo da sua instituição"}
-              {tipo === "estudante" && "O seu painel académico"}
+              {tipo === "estudante" && "O seu painel acadêmico"}
             </p>
           </>
         )}

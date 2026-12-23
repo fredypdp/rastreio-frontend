@@ -143,7 +143,7 @@ export default function MensalidadeEditarPainel() {
             name="mensalidade-mes-fim"
           />
           <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Como nem todos os níveis académicos terminam as aulas no mesmo mês, é preciso definir em que mês a cobrança da mensalidade desta configuração termina — a partir desse mês, a mensalidade deixa de ser cobrada até o próximo ano letivo.
+            Como nem todos os níveis acadêmicos terminam as aulas no mesmo mês, é preciso definir em que mês a cobrança da mensalidade desta configuração termina — a partir desse mês, a mensalidade deixa de ser cobrada até o próximo ano letivo.
           </p>
           <Label>Métodos de pagamento aceites</Label>
           <MetodosPagamentoCheckboxes kind="mensalidade" suportados={ctx.metodosSuportados} provedorNome={ctx.provedorAtivoNome} selected={form.metodos_pagamento} onToggle={(m) => setForm((prev) => ({ ...prev, metodos_pagamento: prev.metodos_pagamento.includes(m) ? prev.metodos_pagamento.filter((x) => x !== m) : [...prev.metodos_pagamento, m] }))} />

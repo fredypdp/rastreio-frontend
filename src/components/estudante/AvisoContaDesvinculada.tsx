@@ -1,5 +1,6 @@
 // src/components/estudante/AvisoContaDesvinculada.tsx
 import React from 'react';
+import { ACOES_DE_SITUACAO_ACADEMICA_ATIVAS } from '@/lib/regras-em-revisao';
 
 /**
  * Faixa mostrada ao estudante desvinculado (status 'inativo').
@@ -17,8 +18,9 @@ export default function AvisoContaDesvinculada() {
       <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Conta desvinculada</p>
       <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
         Neste momento não está vinculado a nenhuma academia. Pode consultar o seu histórico, pagar o que
-        estiver em aberto e gerir a sua conta; as restantes ações ficam indisponíveis até pedir a revinculação
-        a uma academia.
+        estiver em aberto e gerir a sua conta; {ACOES_DE_SITUACAO_ACADEMICA_ATIVAS
+          ? 'as restantes ações ficam indisponíveis até pedir a revinculação a uma academia.'
+          : 'as restantes ações ficam indisponíveis. O pedido de revinculação acadêmica está temporariamente indisponível.'}
       </p>
     </div>
   );

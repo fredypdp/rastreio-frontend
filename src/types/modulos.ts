@@ -4,6 +4,8 @@
 // Documentação da API, Tarefa 141 do `rastreio-backend`) e Parte 10 — contratação
 // paga e excedente (seção 29.10, Tarefa 142 do `rastreio-backend`).
 
+import type { ReferenciaDePagamento, ReferenciaSituacao } from "./api";
+
 export type ModuloId = 'gestao_academica' | 'financas' | 'facturacao' | 'comunicacao' | 'servicos';
 export type PlanoId = 'mensal' | 'trimestral' | 'semestral' | 'anual' | 'demonstracao';
 export type OrigemPeriodo = 'plataforma' | 'manual' | 'demonstracao';
@@ -241,6 +243,9 @@ export interface PagamentoPedido {
   qr_code?: string;
   /** Resposta do provedor já sem segredos (entidade e referência no `REF`). */
   response?: Record<string, unknown>;
+  /** Plano 2, Parte 34: entidade e número a pagar, só em pedidos por referência. */
+  referencia?: ReferenciaDePagamento;
+  referencia_situacao?: ReferenciaSituacao;
   mensagem?: string;
 }
 

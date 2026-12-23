@@ -3,7 +3,7 @@
 // Tarefa 52 (back Tarefa 148) — credenciais dos estudantes (e encarregados)
 // cadastrados durante a demonstração gratuita. Na demonstração o Spuri não envia
 // SMS: as credenciais ficam pendentes. A página abre com ou sem o módulo pago e
-// mostra o caso; o botão de enviar só fica ativo com a Gestão Académica paga.
+// mostra o caso; o botão de enviar só fica ativo com a Gestão Acadêmica paga.
 "use client";
 
 import Link from "next/link";
@@ -27,7 +27,7 @@ function AvisoEstado({ info }: { info: Info }) {
           Durante a demonstração o cadastro de estudantes e encarregados funciona (até {info.limite_demonstracao} estudantes),
           mas as credenciais <strong>não são enviadas por SMS</strong>. Elas ficam pendentes aqui.
           {info.demonstracao_fim ? ` A demonstração termina em ${formatarDataHora(info.demonstracao_fim)}.` : ""}{" "}
-          Para enviar, contrate a Gestão Académica em <Link href="/assinatura" className="font-medium underline">Assinatura</Link>.
+          Para enviar, contrate a Gestão Acadêmica em <Link href="/assinatura" className="font-medium underline">Assinatura</Link>.
         </p>
       </div>
     );
@@ -35,13 +35,13 @@ function AvisoEstado({ info }: { info: Info }) {
   if (!info.gestao_ativa) {
     return (
       <div className="rounded-xl border border-gray-200 p-4 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">
-        A Gestão Académica não está ativa. Contrate-a em <Link href="/assinatura" className="font-medium underline">Assinatura</Link> para poder enviar as credenciais.
+        A Gestão Acadêmica não está ativa. Contrate-a em <Link href="/assinatura" className="font-medium underline">Assinatura</Link> para poder enviar as credenciais.
       </div>
     );
   }
   return (
     <div className="rounded-xl border border-success-500/30 bg-success-50 p-4 text-sm text-success-700 dark:bg-success-500/10 dark:text-success-400">
-      A Gestão Académica está paga: você pode enviar as credenciais pendentes.
+      A Gestão Acadêmica está paga: você pode enviar as credenciais pendentes.
     </div>
   );
 }
@@ -119,7 +119,7 @@ export default function CredenciaisEstudantesPageContent() {
               >
                 <Icon icon="mdi:send-outline" width={18} /> {enviando ? "Enviando…" : "Enviar credenciais"}
               </button>
-              {info.envio_bloqueado && <span className="text-xs text-gray-500 dark:text-gray-400">Disponível com a Gestão Académica paga.</span>}
+              {info.envio_bloqueado && <span className="text-xs text-gray-500 dark:text-gray-400">Disponível com a Gestão Acadêmica paga.</span>}
             </div>
           </div>
 

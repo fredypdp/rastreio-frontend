@@ -20,7 +20,7 @@ import MinhaAssinaturaPainel from '../MinhaAssinaturaPainel';
 import ModuloAssinaturaPainel from '../ModuloAssinaturaPainel';
 import AssinaturaHistoricoPainel from './AssinaturaHistoricoPainel';
 
-const modulo = { id: 'gestao_academica', nome: 'Gestão Académica', cobra_por_estudante: false, tipo_preco: 'planos', planos: [], estado: { modulo: 'gestao_academica', ativo: false } };
+const modulo = { id: 'gestao_academica', nome: 'Gestão Acadêmica', cobra_por_estudante: false, tipo_preco: 'planos', planos: [], estado: { modulo: 'gestao_academica', ativo: false } };
 const dados = (extra: object = {}) => ({
   data: {
     modulos: [modulo],
@@ -39,7 +39,7 @@ describe('/assinatura', () => {
   it('cada módulo é um link para a página dele e as quatro subtelas são botões', async () => {
     api.minha.mockResolvedValue(dados());
     render(<MinhaAssinaturaPainel />);
-    const cartao = await screen.findByRole('link', { name: 'Gestão Académica: abrir a página do módulo' });
+    const cartao = await screen.findByRole('link', { name: 'Gestão Acadêmica: abrir a página do módulo' });
     expect(cartao.getAttribute('href')).toBe('/assinatura/gestao_academica');
     const destinos = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     for (const sub of ['regras-de-cobranca', 'excedente', 'historico', 'pedidos']) expect(destinos).toContain(`/assinatura/${sub}`);
@@ -73,7 +73,7 @@ describe('subtelas e página do módulo', () => {
   it('a página do módulo tem o título "Assinatura — Módulo de {nome}"', async () => {
     api.minha.mockResolvedValue(dados());
     render(<ModuloAssinaturaPainel modulo="gestao_academica" />);
-    expect(await screen.findByText('Assinatura — Módulo de Gestão Académica')).toBeTruthy();
+    expect(await screen.findByText('Assinatura — Módulo de Gestão Acadêmica')).toBeTruthy();
   });
 
   it('módulo inexistente não consulta o servidor', () => {

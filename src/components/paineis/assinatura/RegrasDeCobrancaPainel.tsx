@@ -27,7 +27,7 @@ export default function RegrasDeCobrancaPainel() {
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Secao titulo="Módulos independentes">
-          <p>Cada módulo (Gestão Académica, Finanças, Facturação, Serviços e Comunicação) tem o seu próprio prazo e é contratado à parte. Contratar um não obriga a contratar os outros.</p>
+          <p>Cada módulo (Gestão Acadêmica, Finanças, Facturação, Serviços e Comunicação) tem o seu próprio prazo e é contratado à parte. Contratar um não obriga a contratar os outros.</p>
           <p>Um módulo fica <b>ativo</b> enquanto o seu período estiver em curso. Quando o prazo termina, ele desativa sozinho, sem ninguém precisar fazer nada: as consultas continuam a funcionar, mas as ações do módulo ficam bloqueadas até renovar.</p>
         </Secao>
 
@@ -37,7 +37,7 @@ export default function RegrasDeCobrancaPainel() {
 
         <Secao titulo="Como o valor é calculado">
           <ul className="list-disc space-y-1 pl-5">
-            <li><b>Gestão Académica:</b> valor mensal fixo até um certo número de estudantes; acima disso, paga-se por estudante.</li>
+            <li><b>Gestão Acadêmica:</b> valor mensal fixo até um certo número de estudantes; acima disso, paga-se por estudante.</li>
             <li><b>Finanças e Serviços:</b> valor por estudante, por mês, vezes o limite contratado.</li>
             <li><b>Facturação:</b> preço fixo por plano, não depende do número de estudantes.</li>
             <li><b>Comunicação:</b> pacotes de SMS (a compra ainda não está disponível).</li>
@@ -68,10 +68,10 @@ export default function RegrasDeCobrancaPainel() {
 
         <Secao titulo="Demonstração gratuita">
           <ul className="list-disc space-y-1 pl-5">
-            <li>Dura <b>{DIAS_DA_DEMONSTRACAO} dias</b>, pode ser usada <b>uma única vez</b> e ativa a Gestão Académica e as Finanças sem pagar.</li>
+            <li>Dura <b>{DIAS_DA_DEMONSTRACAO} dias</b>, pode ser usada <b>uma única vez</b> e ativa a Gestão Acadêmica e as Finanças sem pagar.</li>
             <li>É <b>só para quem ainda não paga</b>: com um plano ou módulo pago em curso, ela não é oferecida. Plano vencido ou cancelado não impede, se a demonstração ainda não foi usada.</li>
             <li>Dá para cadastrar estudantes e encarregados, até <b>{LIMITE_ESTUDANTES_DEMONSTRACAO} estudantes</b>.</li>
-            <li>As credenciais de estudantes e encarregados <b>não são enviadas</b> durante a demonstração: ficam pendentes e só podem ser enviadas depois de contratar a Gestão Académica (em Estudantes &gt; Credenciais). As de secretários e professores seguem por e-mail.</li>
+            <li>As credenciais de estudantes e encarregados <b>não são enviadas</b> durante a demonstração: ficam pendentes e só podem ser enviadas depois de contratar a Gestão Acadêmica (em Estudantes &gt; Credenciais). As de secretários e professores seguem por e-mail.</li>
             <li>Ao contratar um módulo pago, o plano pago substitui a demonstração desse módulo e começa já.</li>
           </ul>
         </Secao>

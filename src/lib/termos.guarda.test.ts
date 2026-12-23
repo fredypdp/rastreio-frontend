@@ -40,4 +40,9 @@ describe('guarda dos termos', () => {
     }
     expect(achados, `Termos antigos em texto visível:\n${achados.join('\n')}`).toEqual([]);
   });
+
+  it('a grafia é "acadêmico"/"acadêmica" (português do Brasil)', () => {
+    const achados = PASTAS.flatMap((pasta) => arquivos(join(RAIZ, pasta))).filter((f) => /acad\u00e9mic/i.test(readFileSync(f, 'utf8')));
+    expect(achados.map((f) => f.replace(RAIZ + '/', ''))).toEqual([]);
+  });
 });

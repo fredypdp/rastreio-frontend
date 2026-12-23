@@ -776,14 +776,14 @@ export default function FaltasAcademia() {
         {botaoVoltarNav}
         <Breadcrumb crumbs={crumbs} />
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-          {anoLetivoSelecionado ? "Anos Académicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
+          {anoLetivoSelecionado ? "Anos Acadêmicos — Ensino Primário e Iº Ciclo" : "Anos Letivos — Ensino Primário e Iº Ciclo"}
         </h2>
         {!anoLetivoSelecionado ? (
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {anosLetivosDisponiveis.map((ano: string) => (
               <CardBtn key={ano} icon="mdi:calendar-school"
                 title={`Ano Letivo ${ano.replace("_", "/")}`}
-                subtitle="Entrar para ver os anos académicos"
+                subtitle="Entrar para ver os anos acadêmicos"
                 onClick={() => setAnoLetivoSelecionado(ano)}
               />
             ))}
@@ -930,7 +930,7 @@ export default function FaltasAcademia() {
           {botaoVoltarNav}
           <Breadcrumb crumbs={crumbs} />
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-            {anoLetivoSelecionado ? "Anos Académicos" : curso.nome}
+            {anoLetivoSelecionado ? "Anos Acadêmicos" : curso.nome}
           </h2>
           {anoLetivoSelecionado && (
             <p className="text-sm text-gray-500 dark:text-gray-400">{curso.nome}</p>
@@ -940,7 +940,7 @@ export default function FaltasAcademia() {
               {anosLetivosDisponiveis.map((ano: string) => (
                 <CardBtn key={ano} icon="mdi:calendar-school"
                   title={`Ano Letivo ${ano.replace("_", "/")}`}
-                  subtitle="Entrar para ver os anos académicos"
+                  subtitle="Entrar para ver os anos acadêmicos"
                   onClick={() => setAnoLetivoSelecionado(ano)}
                 />
               ))}

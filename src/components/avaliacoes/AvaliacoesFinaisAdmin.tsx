@@ -283,7 +283,7 @@ function AcademiaDetalhe({
 
   const [tipoSel, setTipoSel] = useState<TipoEnsino | "">("");
 
-  // Anos académicos para o tipo seleccionado
+  // Anos acadêmicos para o tipo seleccionado
   const anosAcademicos = useMemo(() => {
     const avsFilt = tipoSel
       ? avsAcad.filter(a => getTipoEnsino(a.ano_academico_atual) === tipoSel)
@@ -325,8 +325,8 @@ function AcademiaDetalhe({
 
       <StatsBar avaliacoes={avsAcad} />
 
-      {/* Anos académicos */}
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Anos Académicos</p>
+      {/* Anos acadêmicos */}
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Anos Acadêmicos</p>
       {anosAcademicos.length === 0 ? (
         <p className="text-sm text-gray-400 text-center py-4">Nenhum resultado para este filtro.</p>
       ) : (

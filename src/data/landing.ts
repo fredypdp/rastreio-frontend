@@ -192,7 +192,7 @@ export const perguntas: Pergunta[] = [
   {
     pergunta: "O que é um sistema de gestão acadêmica?",
     resposta:
-      "Um sistema de gestão acadêmica, também chamado gestão académica, gestão escolar ou gestão universitária, é o software que reúne num só lugar os processos de uma instituição de ensino: matrículas, cadastro de estudantes e professores, turmas, notas, faltas, avaliação final, propinas e comunicação. Substitui o papel, as folhas de cálculo e as ferramentas separadas por um registo único e fácil de consultar.",
+      "Um sistema de gestão acadêmica, também chamado gestão acadêmica, gestão escolar ou gestão universitária, é o software que reúne num só lugar os processos de uma instituição de ensino: matrículas, cadastro de estudantes e professores, turmas, notas, faltas, avaliação final, propinas e comunicação. Substitui o papel, as folhas de cálculo e as ferramentas separadas por um registo único e fácil de consultar.",
   },
   {
     pergunta: "Como escolher um sistema de gestão acadêmica em Angola?",

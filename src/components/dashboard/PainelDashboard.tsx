@@ -726,7 +726,7 @@ function DashboardEstudante({ user }: { user: MeuPerfilResponse }) {
 
       {/* Métricas do ano */}
       <Section
-        title={anoLetivo ? `Ano lectivo ${anoLetivo}` : "Situação académica"}
+        title={anoLetivo ? `Ano lectivo ${anoLetivo}` : "Situação acadêmica"}
         icon="mdi:chart-bar"
       >
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -886,7 +886,7 @@ export default function PainelDashboard() {
             <p className="text-sm text-gray-400 dark:text-gray-500">
               {tipo === "admin" && "Visão geral do sistema Spuri"}
               {tipo === "academia" && "Resumo da sua instituição"}
-              {tipo === "estudante" && "O seu painel académico"}
+              {tipo === "estudante" && "O seu painel acadêmico"}
             </p>
           </>
         )}

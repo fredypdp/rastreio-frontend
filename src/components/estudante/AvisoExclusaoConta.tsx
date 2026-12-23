@@ -70,7 +70,7 @@ export default function AvisoExclusaoConta({
 
   const textoGeral =
     perspectiva === 'estudante'
-      ? `Ao apagar a conta deixa de poder entrar no painel e, por isso, de consultar ou pagar as suas dívidas. As dívidas em aberto continuam registadas${nomeAcademia ? ` na academia ${nomeAcademia}` : ' na academia'}. Os registos académicos ficam guardados. Esta ação não pode ser desfeita.`
+      ? `Ao apagar a conta deixa de poder entrar no painel e, por isso, de consultar ou pagar as suas dívidas. As dívidas em aberto continuam registadas${nomeAcademia ? ` na academia ${nomeAcademia}` : ' na academia'}. Os registos acadêmicos ficam guardados. Esta ação não pode ser desfeita.`
       : 'O estudante deixa de poder entrar e de pagar. As inscrições ativas em serviços extras serão canceladas. As dívidas em aberto continuam registadas.';
 
   return (

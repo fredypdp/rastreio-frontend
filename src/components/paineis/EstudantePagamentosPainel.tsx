@@ -433,7 +433,7 @@ export default function EstudantePagamentosPainel() {
               <p className="text-sm text-gray-700 dark:text-gray-300">Você receberá uma notificação no telefone informado para confirmar o pagamento.</p>
             )}
             {metodoCheckout === "REF" && (
-              <ReferenciaPagamento response={resultado.response} />
+              <ReferenciaPagamento referencia={resultado.referencia} situacao={resultado.referencia_situacao} valor={resultado.valor ?? total} />
             )}
             {metodoCheckout === "GPO_QR" && <Qr value={resultado.qrCodeArr} />}
             <div className="flex flex-wrap gap-2">

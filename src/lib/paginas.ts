@@ -20,7 +20,7 @@ export type TiposDaPagina = UserType[] | 'public' | 'authenticated';
 
 export type Secao =
   | 'Geral'
-  | 'Gestão Académica'
+  | 'Gestão Acadêmica'
   | 'Finanças'
   | 'Facturação'
   | 'Serviços'
@@ -29,7 +29,7 @@ export type Secao =
 
 export const ORDEM_DAS_SECOES: Secao[] = [
   'Geral',
-  'Gestão Académica',
+  'Gestão Acadêmica',
   'Finanças',
   'Facturação',
   'Serviços',
@@ -87,14 +87,14 @@ export const ITENS_DA_BARRA: ItemDaBarra[] = [
   { nome: 'Minhas turmas', secao: 'Geral', icone: 'mdi:google-classroom' },
   { nome: 'Meus educandos', secao: 'Geral', icone: 'mdi:account-child-outline' },
   // Grupos por CONTEXTO (Parte 14): tudo o que é de um assunto fica junto, inclusive a configuração.
-  { nome: 'Estudantes', secao: 'Gestão Académica', icone: 'mdi:account-school' },
-  { nome: 'Professores', secao: 'Gestão Académica', icone: 'mdi:human-male-board' },
-  { nome: 'Cursos e Matérias', secao: 'Gestão Académica', icone: 'mdi:book-open-variant-outline' },
-  { nome: 'Turmas', secao: 'Gestão Académica', icone: 'eos-icons:cluster-management-outlined' },
-  { nome: 'Notas', secao: 'Gestão Académica', icone: 'vaadin:records' },
-  { nome: 'Faltas', secao: 'Gestão Académica', icone: 'mdi:calendar-remove-outline' },
-  { nome: 'Avaliações', secao: 'Gestão Académica', icone: 'mdi:clipboard-check-outline' },
-  { nome: 'Ano Letivo', secao: 'Gestão Académica', icone: 'mdi:calendar-month-outline' },
+  { nome: 'Estudantes', secao: 'Gestão Acadêmica', icone: 'mdi:account-school' },
+  { nome: 'Professores', secao: 'Gestão Acadêmica', icone: 'mdi:human-male-board' },
+  { nome: 'Cursos e Matérias', secao: 'Gestão Acadêmica', icone: 'mdi:book-open-variant-outline' },
+  { nome: 'Turmas', secao: 'Gestão Acadêmica', icone: 'eos-icons:cluster-management-outlined' },
+  { nome: 'Notas', secao: 'Gestão Acadêmica', icone: 'vaadin:records' },
+  { nome: 'Faltas', secao: 'Gestão Acadêmica', icone: 'mdi:calendar-remove-outline' },
+  { nome: 'Avaliações', secao: 'Gestão Acadêmica', icone: 'mdi:clipboard-check-outline' },
+  { nome: 'Ano Letivo', secao: 'Gestão Acadêmica', icone: 'mdi:calendar-month-outline' },
   { nome: 'Finanças', secao: 'Finanças', icone: 'mdi:credit-card-outline' },
   { nome: 'Pagamentos', secao: 'Finanças', icone: 'mdi:cash-clock' },
   { nome: 'Facturação', secao: 'Facturação', icone: 'mdi:file-document-outline' },
@@ -141,7 +141,7 @@ export const PAGINAS: Pagina[] = [
   { path: '/professor/lancar-faltas', rotulo: 'Lançar faltas por planilha', tipos: ['professor'], redireciona: '/professor', modulo: 'gestao_academica' },
   { path: '/encarregado', rotulo: 'Meus educandos', tipos: ['encarregado', 'estudante'], redireciona: '/painel', tipoReal: 'encarregado', barra: { item: 'Meus educandos' } },
 
-  // ───────────────────────── Gestão Académica ─────────────────────────
+  // ───────────────────────── Gestão Acadêmica ─────────────────────────
   { path: '/gerenciamento', rotulo: 'Gerenciamento', tipos: ACADEMIA, redireciona: '/', modulo: 'gestao_academica' },
   { path: '/gerenciamento/cursos', rotulo: 'Cursos', tipos: ACADEMIA, redireciona: '/', permissao: 'cursos.gerir', foraDoFundamental: true, barra: { item: 'Cursos e Matérias', subitem: 'Cursos' } },
   { path: '/gerenciamento/materias-disciplinares', rotulo: 'Matérias', tipos: ACADEMIA, redireciona: '/', permissao: 'materias.ver', barra: { item: 'Cursos e Matérias', subitem: 'Matérias' } },

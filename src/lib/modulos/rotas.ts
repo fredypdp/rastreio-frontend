@@ -36,7 +36,7 @@ export function recursoDaRota(pathname: string): RecursoModulo | null {
 }
 
 export const NOME_DO_MODULO: Record<ModuloId, string> = {
-  gestao_academica: 'Gestão Académica',
+  gestao_academica: 'Gestão Acadêmica',
   financas: 'Finanças',
   facturacao: 'Facturação',
   comunicacao: 'Comunicação',

@@ -92,7 +92,7 @@ export default function MinhaAssinaturaPainel() {
               </div>
             </dl>
             <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-              Estudante finalizado, inativo ou desvinculado libera a vaga. O limite é o da Gestão Académica.
+              Estudante finalizado, inativo ou desvinculado libera a vaga. O limite é o da Gestão Acadêmica.
             </p>
           </section>
 
@@ -101,8 +101,8 @@ export default function MinhaAssinaturaPainel() {
               <div>
                 <h2 className="font-semibold text-gray-800 dark:text-white/90">Experimente grátis por {DIAS_DA_DEMONSTRACAO} dias</h2>
                 <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Gestão Académica e Finanças ficam ativas, sem pagar. Na demonstração você pode cadastrar estudantes e encarregados (até {LIMITE_ESTUDANTES_DEMONSTRACAO} estudantes),
-                  mas as credenciais deles não são enviadas por SMS: ficam pendentes até contratar a Gestão Académica. As credenciais de secretários e professores são enviadas
+                  Gestão Acadêmica e Finanças ficam ativas, sem pagar. Na demonstração você pode cadastrar estudantes e encarregados (até {LIMITE_ESTUDANTES_DEMONSTRACAO} estudantes),
+                  mas as credenciais deles não são enviadas por SMS: ficam pendentes até contratar a Gestão Acadêmica. As credenciais de secretários e professores são enviadas
                   por e-mail. Só pode ser usada uma vez.
                 </p>
               </div>

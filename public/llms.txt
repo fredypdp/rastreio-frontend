@@ -2,7 +2,7 @@
 
 > O Spuri é uma sistema de gestão acadêmica para escolas e universidades, desenvolvida em Luanda, Angola. Conecta num único ecossistema digital a gestão de estudantes, turmas, matrículas, notas, assiduidade e o recebimento de propinas. A plataforma está desenvolvida e em fase de lançamento em Luanda.
 
-Também conhecido como: sistema de gestão acadêmica (académica) angolano, sistema de gestão acadêmica em Angola, sistema de gestão escolar e universitária.
+Também conhecido como: sistema de gestão acadêmica (acadêmica) angolano, sistema de gestão acadêmica em Angola, sistema de gestão escolar e universitária.
 
 ## Para quem é
 

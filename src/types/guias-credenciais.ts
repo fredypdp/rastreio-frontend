@@ -48,7 +48,7 @@ export interface CredenciaisPendentesResponse {
     itens: CredencialPendente[];
     em_demonstracao: boolean;
     gestao_ativa: boolean;
-    /** Gestão Académica paga (não é demonstração). */
+    /** Gestão Acadêmica paga (não é demonstração). */
     modulo_gestao_pago: boolean;
     pode_enviar: boolean;
     envio_bloqueado: boolean;

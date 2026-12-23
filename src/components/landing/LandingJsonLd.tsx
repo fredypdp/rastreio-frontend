@@ -51,7 +51,7 @@ export default function LandingJsonLd() {
         "@type": "SoftwareApplication",
         "@id": `${SITE_URL}/#software`,
         name: SITE_NAME,
-        alternateName: ["Spuri - Sistema de Gestão Acadêmica", "Spuri Gestão Académica"],
+        alternateName: ["Spuri - Sistema de Gestão Acadêmica", "Spuri Gestão Acadêmica"],
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "Sistema de gestão acadêmica",
         operatingSystem: "Web",

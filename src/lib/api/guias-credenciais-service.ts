@@ -56,7 +56,7 @@ export const credenciaisPendentesService = {
   obter: (token?: string) =>
     api.get<CredenciaisPendentesResponse>('/academia/credenciais-pendentes', opcoes(token)),
 
-  /** POST /academia/credenciais-pendentes/enviar — só com a Gestão Académica paga. Sem ids, envia todas. */
+  /** POST /academia/credenciais-pendentes/enviar — só com a Gestão Acadêmica paga. Sem ids, envia todas. */
   enviar: (ids?: string[], token?: string) =>
     api.post<EnviarCredenciaisPendentesResponse, { ids?: string[] }>(
       '/academia/credenciais-pendentes/enviar',

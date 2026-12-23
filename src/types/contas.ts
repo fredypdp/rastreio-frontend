@@ -168,7 +168,7 @@ export interface MeuVinculoProfessor {
 export interface CategoriaNotaProfessor {
   codigo: string;
   nome: string;
-  /** Vazio vale para todos os anos académicos. */
+  /** Vazio vale para todos os anos acadêmicos. */
   anos_academicos?: string[];
 }
 

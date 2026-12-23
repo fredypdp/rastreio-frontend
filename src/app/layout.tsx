@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "Spuri",
     template: "%s | Spuri",
   },
-  description: "Gestão académica eficiente e registos protegidos"
+  description: "Gestão acadêmica eficiente e registos protegidos"
 };
 
 export default function RootLayout({children}: Readonly<{children: React.ReactNode;}>) {

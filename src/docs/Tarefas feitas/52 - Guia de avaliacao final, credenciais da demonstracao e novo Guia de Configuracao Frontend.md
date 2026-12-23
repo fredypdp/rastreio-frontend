@@ -14,7 +14,7 @@ Urgência fora dos planos: uma instituição de ensino superior quer agendar uma
 
 1. **Guia de Configuração** reordenado e atualizado: generalista (só as configurações gerais para a academia usar a plataforma) e na **ordem de dependência** (o que não depende de nada primeiro).
 2. **Guia de avaliação final** (PDF só de leitura): a academia superior o envia na página **Avaliações Finais**, com uma explicação curta; o Guia de Configuração aponta para essa mesma página; qualquer administrador baixa numa página nova, no grupo Avaliações, identificando a academia.
-3. **Credenciais da demonstração:** página `/estudantes/credenciais`, que abre **com ou sem o módulo pago**, mostra o caso e só deixa enviar quando a Gestão Académica está paga.
+3. **Credenciais da demonstração:** página `/estudantes/credenciais`, que abre **com ou sem o módulo pago**, mostra o caso e só deixa enviar quando a Gestão Acadêmica está paga.
 
 Achados relevantes ao ler o código:
 
@@ -48,7 +48,7 @@ Achados relevantes ao ler o código:
 
 - **Academia de ensino superior:** em Avaliações → Avaliações Finais vê o bloco "Guia de avaliação final" (envia o PDF; cada envio cria uma versão; baixa as anteriores). No Guia de Configuração o passo "Enviar o guia de avaliação final" fica concluído com a primeira versão. Escola não vê o bloco.
 - **Administrador (qualquer papel):** Avaliações → Guias de avaliação final lista as academias que enviaram e baixa o PDF.
-- **Academia na demonstração:** cadastra estudantes normalmente; em Estudantes → Credenciais vê as pendências e que o envio só abre com a Gestão Académica paga (com atalho para Assinatura). Com a Gestão paga, o botão envia e mostra quantas foram enviadas e quantas falharam (as que falharam continuam pendentes).
+- **Academia na demonstração:** cadastra estudantes normalmente; em Estudantes → Credenciais vê as pendências e que o envio só abre com a Gestão Acadêmica paga (com atalho para Assinatura). Com a Gestão paga, o botão envia e mostra quantas foram enviadas e quantas falharam (as que falharam continuam pendentes).
 - **Secretário:** vê as páginas novas só com as permissões correspondentes (o servidor continua a decidir).
 - Decisão de UI: formulários sem modal (regra pedida para o projeto); o estilo reaproveita os cartões, tabelas e tokens de cor já usados nas páginas de avaliações e de solicitações de NIF.
 

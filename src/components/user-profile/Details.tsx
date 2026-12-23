@@ -226,7 +226,7 @@ export default function Details({ user }: DetailsProps) {
         <div className="p-5 border border-gray-200 rounded-2xl dark:border-gray-800 lg:p-6">
           <div className="flex flex-col gap-6">
             <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-              Situação Académica
+              Situação Acadêmica
             </h4>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
@@ -275,7 +275,7 @@ export default function Details({ user }: DetailsProps) {
 
               {/* Ano actual */}
               {anoAtual && (
-                <InfoItem label="Ano Académico Actual">
+                <InfoItem label="Ano Acadêmico Actual">
                   <span>{anoAtual}</span>
                 </InfoItem>
               )}

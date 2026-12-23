@@ -71,7 +71,7 @@ const PROJECTIONS: ProjectionMeta[] = [
   {
     name: "notas",
     label: "Notas",
-    description: "Notas académicas de todos os estudantes e períodos.",
+    description: "Notas acadêmicas de todos os estudantes e períodos.",
     tier: 4,
   },
   {

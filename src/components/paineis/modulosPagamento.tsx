@@ -46,7 +46,7 @@ export const COR_DO_ESTADO_PEDIDO: Record<EstadoPedido, "success" | "warning" | 
   falhou: "error",
 };
 
-/** "Gestão Académica · Anual · até 500 estudantes" ou "Excedente de 100 estudante(s)". */
+/** "Gestão Acadêmica · Anual · até 500 estudantes" ou "Excedente de 100 estudante(s)". */
 export function descricaoDoPedido(p: PedidoModulo): string {
   if (p.tipo === "excedente") return `Excedente de ${p.quantidade ?? 0} estudante(s)`;
   const modulo = p.modulo ? NOME_DO_MODULO[p.modulo] ?? p.modulo : "Módulo";
@@ -300,7 +300,7 @@ export function PagamentoDoPedido({
 
       {pedido.estado === "aguardando_pagamento" && (
         <div className="space-y-3">
-          {pedido.metodo === "REF" && <ReferenciaPagamento response={pag?.response} />}
+          {pedido.metodo === "REF" && <ReferenciaPagamento referencia={pag?.referencia} situacao={pag?.referencia_situacao} valor={pedido.valor} />}
           {pedido.metodo === "GPO" && (
             <p className="text-sm text-gray-700 dark:text-gray-300">Enviámos um pedido de pagamento para o seu telefone. Confirme-o no Multicaixa Express.</p>
           )}

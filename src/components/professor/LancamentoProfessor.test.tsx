@@ -47,7 +47,7 @@ describe('auxiliares', () => {
     expect(rotuloPeriodo('2_trimestre')).toBe('2º trimestre');
   });
 
-  it('categorias: só as do ano académico da turma (lista vazia vale para todos)', () => {
+  it('categorias: só as do ano acadêmico da turma (lista vazia vale para todos)', () => {
     const cats = [{ codigo: 'a', nome: 'A', anos_academicos: ['6_ano_fundamental'] }, { codigo: 'b', nome: 'B', anos_academicos: ['7_ano_fundamental'] }, { codigo: 'c', nome: 'C' }];
     expect(categoriasDoAno(cats, '6_ano_fundamental').map((c) => c.codigo)).toEqual(['a', 'c']);
   });

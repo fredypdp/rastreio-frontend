@@ -56,7 +56,7 @@ Nenhuma dessas páginas (exceto a raiz `/financas/configuracoes` e a nova `/fina
 Cada opção agora tem um resumo curto em negrito ("Aplicar retroativamente" / "Aplicar só daqui para frente") e, abaixo, uma frase explicando o efeito — com texto ligeiramente diferente para mensalidade vs. taxa de matrícula, já que o efeito é análogo mas não idêntico (mensalidades em atraso vs. matrículas já aprovadas).
 
 ### "Mês de encerramento da cobrança" (`MensalidadeCriarPainel.tsx`)
-Adicionado um texto abaixo do seletor explicando por que essa escolha existe (níveis académicos diferentes terminam em meses diferentes).
+Adicionado um texto abaixo do seletor explicando por que essa escolha existe (níveis acadêmicos diferentes terminam em meses diferentes).
 
 ### Correções de paleta de cores (dark mode)
 `text-error-500` sem a variante `dark:text-error-400` corrigido em: `src/components/form/input/InputField.tsx` (texto de hint/erro abaixo de qualquer campo), `src/components/form/input/TextArea.tsx`, `financeiroShared.tsx`, `FinanceiroCredenciaisPainel.tsx` (2 lugares). Não toquei em `Alert.tsx` nem `EcommerceMetrics.tsx`, que também usam `text-error-500` sem `dark:` — são componentes fora do escopo desta tarefa (ícone genérico de alerta e um componente de dashboard de e-commerce não relacionado a finanças).

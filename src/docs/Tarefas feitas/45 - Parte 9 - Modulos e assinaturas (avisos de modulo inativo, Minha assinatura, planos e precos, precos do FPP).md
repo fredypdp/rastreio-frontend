@@ -56,7 +56,7 @@ Parte 9 do `Plano de Atualizações 1.md`, lado do front. O back-end (Tarefa 141
 
 **`next build`:** falha em `main` e com esta tarefa pelo mesmo motivo: o ambiente de validação não alcança o Google Fonts (`Failed to fetch Outfit`). Troquei a fonte por uma fonte local **só no ambiente de teste** (arquivo restaurado, não é entregue) e o build **terminou com sucesso**, incluindo as rotas novas `/assinatura`, `/assinatura/[modulo]` e `/configuracoes/modulos-precos`.
 
-**Lógica testada de verdade:** um script executou `moduloDaRota` (22 caminhos, incluindo `/solicitacoes-nif`, que **não** pode herdar a Gestão Académica, `/assinatura`, `/painel`, `/perfil` e `/encarregado`, todos sem módulo), `recursoDaRota`, `diasRestantes`, `situacaoDoPeriodo` (em curso, futuro, terminado, cancelado) e `resumoDoEstado`: todas as verificações passaram.
+**Lógica testada de verdade:** um script executou `moduloDaRota` (22 caminhos, incluindo `/solicitacoes-nif`, que **não** pode herdar a Gestão Acadêmica, `/assinatura`, `/painel`, `/perfil` e `/encarregado`, todos sem módulo), `recursoDaRota`, `diasRestantes`, `situacaoDoPeriodo` (em curso, futuro, terminado, cancelado) e `resumoDoEstado`: todas as verificações passaram.
 
 **Não vi as telas num navegador** (sem navegador neste ambiente): a parte visual (aviso, cartões, modais) foi conferida só por tipos, lint e build. O teste real depende de uma academia sem assinatura, de uma em demonstração e do FPP.
 

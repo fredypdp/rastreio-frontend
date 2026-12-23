@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "Spuri",
     "sistema de gestão",
     "sistema de gestão acadêmica",
-    "sistema de gestão académica",
+    "sistema de gestão acadêmica",
     "sistema de gestão acadêmica",
     "sistema de gestão Angola",
     "sistema de gestão angolano",

@@ -1,6 +1,7 @@
 "use client";
 
 import BotaoVoltar from "@/components/common/BotaoVoltar";
+import AvisoRegrasEmRevisao from "@/components/paineis/AvisoRegrasEmRevisao";
 import React, { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import SearchableSelect from "@/components/form/SearchableSelect";
@@ -8,15 +9,17 @@ import Icon from "@/components/ui/Icon";
 import { useUserType } from "@/hooks/useRoutePermission";
 import { academiaService, adminService, consultasService, documentosService, estudanteService } from "@/lib/api";
 import { formatApiError, tokenStorage } from "@/lib/api/client";
+import { ACOES_DE_SITUACAO_ACADEMICA_ATIVAS, AVISO_SITUACAO_ACADEMICA_EM_REVISAO } from "@/lib/regras-em-revisao";
+import { NOMES_SITUACAO_ACADEMICA } from "@/lib/situacao-academica";
 import type { AcademiaDetalhada, SolicitacaoEdicaoDadoEstudante, SolicitacaoStatusAcademico, SolicitacaoStatusAcademicoTipo, TipoEnsino } from "@/types/api";
 import SubtelaDeTexto from "@/components/common/SubtelaDeTexto";
 
 const botaoVoltarClassName = "inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/20 dark:hover:text-brand-300";
 
 const tipos: { value: SolicitacaoStatusAcademicoTipo; label: string }[] = [
-  { value: "interrupcao", label: "Interrupção" },
-  { value: "desvinculacao", label: "Desvinculação" },
-  { value: "revinculacao", label: "Revinculação" },
+  { value: "interrupcao", label: NOMES_SITUACAO_ACADEMICA.interrupcao },
+  { value: "desvinculacao", label: NOMES_SITUACAO_ACADEMICA.desvinculacao },
+  { value: "revinculacao", label: NOMES_SITUACAO_ACADEMICA.revinculacao },
 ];
 
 type AbaSolicitacao = SolicitacaoStatusAcademicoTipo | "edicao";
@@ -230,6 +233,7 @@ export default function SolicitacoesPageContent() {
 
   async function submitStudentRequest(event: FormEvent) {
     event.preventDefault();
+    if (!ACOES_DE_SITUACAO_ACADEMICA_ATIVAS) return;
     setSaving(true);
     setMessage(null);
     setError(null);
@@ -244,7 +248,7 @@ export default function SolicitacoesPageContent() {
           curso_superior_id: cursoSuperiorId || null,
         });
       }
-      setMessage("Solicitação criada com sucesso.");
+      setMessage(`Solicitação de ${NOMES_SITUACAO_ACADEMICA[tipo].toLocaleLowerCase("pt-AO")} criada com sucesso.`);
       setMotivo("");
       setCodigoAcademia("");
       setTipoEnsino("");
@@ -261,9 +265,10 @@ export default function SolicitacoesPageContent() {
   // A observação (aprovar) ou o motivo (reprovar) vêm de uma subtela. Antes, um `window.prompt`
   // cancelado na aprovação APROVAVA na mesma.
   function decidir(item: SolicitacaoStatusAcademico, action: "aprovar" | "reprovar") {
+    if (!ACOES_DE_SITUACAO_ACADEMICA_ATIVAS) return;
     const aprovar = action === "aprovar";
     setPedidoDeTexto({
-      titulo: aprovar ? "Aprovar solicitação" : "Reprovar solicitação",
+      titulo: `${aprovar ? "Aprovar" : "Reprovar"}: ${tipoLabel(item.tipo)}`,
       rotulo: aprovar ? "Observação da academia" : "Motivo da reprovação",
       obrigatorio: !aprovar,
       confirmar: aprovar ? "Aprovar" : "Reprovar",
@@ -272,6 +277,7 @@ export default function SolicitacoesPageContent() {
   }
 
   async function enviarDecisao(item: SolicitacaoStatusAcademico, action: "aprovar" | "reprovar", texto: string) {
+    if (!ACOES_DE_SITUACAO_ACADEMICA_ATIVAS) return;
     setSaving(true);
     setError(null);
     try {
@@ -287,7 +293,7 @@ export default function SolicitacoesPageContent() {
         if (item.tipo === "desvinculacao") await academiaService.reprovarDesvinculacao(codigo, data);
         if (item.tipo === "revinculacao") await academiaService.reprovarRevinculacao(codigo, data);
       }
-      setMessage(action === "aprovar" ? "Solicitação aprovada." : "Solicitação reprovada.");
+      setMessage(`Solicitação de ${tipoLabel(item.tipo).toLocaleLowerCase("pt-AO")} ${action === "aprovar" ? "aprovada" : "reprovada"}.`);
       await load();
     } catch (err) {
       setError(formatApiError(err, "Não foi possível decidir a solicitação."));
@@ -339,6 +345,10 @@ export default function SolicitacoesPageContent() {
         {message && <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900 dark:bg-green-900/20 dark:text-green-300">{message}</div>}
         {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">{error}</div>}
 
+        {!ACOES_DE_SITUACAO_ACADEMICA_ATIVAS && (isEstudante || (isAcademia && aba !== "edicao")) && (
+          <AvisoRegrasEmRevisao mensagem={AVISO_SITUACAO_ACADEMICA_EM_REVISAO} />
+        )}
+
         {isAcademia && !editSelecionada && (
           <AbasTabelaSolicitacoes
             aba={aba}
@@ -363,7 +373,7 @@ export default function SolicitacoesPageContent() {
             {tipo === "revinculacao" && tipoEnsino === "medio" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Curso médio (opcional)<input value={cursoMedioId} onChange={(e) => setCursoMedioId(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
             {tipo === "revinculacao" && tipoEnsino === "superior" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Curso superior (opcional)<input value={cursoSuperiorId} onChange={(e) => setCursoSuperiorId(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
             <label className="md:col-span-2 text-sm font-medium text-gray-700 dark:text-gray-300">Motivo<textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} required rows={3} className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>
-            <button disabled={saving} className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60">{saving ? "Enviando..." : "Criar solicitação"}</button>
+            <button type="submit" disabled={saving || !ACOES_DE_SITUACAO_ACADEMICA_ATIVAS} className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Enviando..." : "Criar solicitação"}</button>
           </form>
         )}
 
@@ -430,7 +440,7 @@ export default function SolicitacoesPageContent() {
                   {!isAcademia && <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{item.academia_nome ?? item.codigo_academia}</td>}
                   <td className="max-w-xs px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{item.motivo}</td>
                   <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{formatDate(item.created_at)}</td>
-                  <td className="px-4 py-3 text-sm">{canDecide && item.status === "pendente" ? <div className="flex gap-2"><button onClick={() => decidir(item, "aprovar")} disabled={saving} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white">Aprovar</button><button onClick={() => decidir(item, "reprovar")} disabled={saving} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white">Reprovar</button></div> : "—"}</td>
+                  <td className="px-4 py-3 text-sm">{canDecide && item.status === "pendente" ? <div className="flex gap-2"><button type="button" onClick={() => decidir(item, "aprovar")} disabled={saving || !ACOES_DE_SITUACAO_ACADEMICA_ATIVAS} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-60">Aprovar</button><button type="button" onClick={() => decidir(item, "reprovar")} disabled={saving || !ACOES_DE_SITUACAO_ACADEMICA_ATIVAS} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-60">Reprovar</button></div> : "—"}</td>
                 </tr>)}
                 {itemsDaAba.length === 0 && <tr><td colSpan={isAcademia ? 7 : 8} className="px-4 py-10 text-center text-sm text-gray-500">Nenhuma solicitação encontrada.</td></tr>}
               </tbody>

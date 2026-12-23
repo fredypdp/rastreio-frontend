@@ -902,7 +902,7 @@ export default function PageContent() {
     }
 
     if ((tipo === "medio" || tipo === "superior") && anosDisponiveis.length === 0) {
-      addLog(`  ✗ Curso "${cursoAlvo?.nome}" não tem anos académicos configurados`, "err");
+      addLog(`  ✗ Curso "${cursoAlvo?.nome}" não tem anos acadêmicos configurados`, "err");
       return;
     }
 
@@ -2330,7 +2330,7 @@ export default function PageContent() {
                   {turmaConfig.nivel === "random" && (
                     <div style={{ marginTop: 8 }}>
                       <p style={{ margin: "0 0 6px", fontSize: 11, color: "#94a3b8" }}>
-                        Anos académicos (múltipla escolha) — vazio = todos
+                        Anos acadêmicos (múltipla escolha) — vazio = todos
                       </p>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         {ordenarAnosAcademicos(Array.from(new Set(niveisParaTurma))).map(nivel => (
