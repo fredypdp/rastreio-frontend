@@ -27,7 +27,6 @@ import Select from "@/components/form/Select";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ConfirmDialog, METODO_PAGAMENTO_LABEL } from "./financeiroShared";
-import { ManualDeFuncionamento } from "./financeiroNivelShared";
 
 type AlertState = { variant: "success" | "error" | "warning" | "info"; message: string } | null;
 type ContextFilter = "todas" | "spuri" | "academia";
@@ -429,16 +428,6 @@ export default function ProvedorPagamentoPainel() {
         />
       )}
       <BotaoVoltar href="/financas/configuracoes" />
-      <ManualDeFuncionamento>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
-          <li>Cada contexto (cada academia, e o Spuri) usa <b>um único provedor de pagamento</b> de cada vez — não há provedor padrão nem reserva. As <b>cobranças novas</b> são sempre geradas pelo provedor definido.</li>
-          <li>Configure as <b>credenciais</b> do provedor e depois use <b>Definir como provedor</b>. Se o contexto ainda não tem nenhum provedor, o primeiro que você configurar passa a ser o ativo.</li>
-          <li>Os estudantes só veem, ao pagar, os <b>métodos de pagamento</b> que a sua instituição habilitou <b>e</b> que o provedor ativo suporta.</li>
-          <li>Ao <b>trocar de provedor</b>, as cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu; as credenciais do provedor anterior são mantidas. Uma cobrança <b>pendente</b> (sem pagamento) é <b>substituída</b> quando o pagador gerar uma nova referência, qualquer que seja o provedor, e ele é avisado para não pagar pela referência antiga. Se já houver um <b>pagamento em andamento</b>, nada é substituído: a nova referência só pode ser gerada depois da confirmação.</li>
-          <li>Ao <b>editar credenciais</b> (inclusive para <b>trocar de conta</b> no mesmo provedor) com cobranças pendentes, não é preciso remover antes: as credenciais anteriores ficam <b>arquivadas</b> só para concluir essas cobranças, e as novas valem para as cobranças novas. Se nada mudou, ou não há pendentes, nada é arquivado.</li>
-          <li>Ao <b>remover credenciais</b> de um provedor com cobranças pendentes, a remoção é feita e as credenciais ficam <b>arquivadas</b>, só para concluir essas cobranças — são descartadas quando a última for resolvida.</li>
-        </ul>
-      </ManualDeFuncionamento>
       {alert && <Alert variant={alert.variant} title={alert.variant === "success" ? "Sucesso" : "Atenção"} message={alert.message} />}
 
       {novoWebhookSecret && (
@@ -479,7 +468,6 @@ export default function ProvedorPagamentoPainel() {
         )}
       </div>
 
-      {!formOpen && !rotacao && <AdesaoProvedorInfo temProvedorAtivo={temProvedorAtivo} provedor={emFoco ?? undefined} />}
 
       {!formOpen && !rotacao && catalogo.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
@@ -589,7 +577,7 @@ export default function ProvedorPagamentoPainel() {
 
       {formOpen && (
         <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
-          <BotaoVoltar onClick={closeForm} disabled={saving} />
+          <BotaoVoltar onClick={closeForm} disabled={saving} destino="provedores" />
           <div>
             <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{editing ? "Atualizar credencial" : "Configurar credenciais"}</h3>
             {formErrors.contexto && <p className="mt-1 text-xs text-error-500 dark:text-error-400">{formErrors.contexto}</p>}
@@ -640,7 +628,7 @@ export default function ProvedorPagamentoPainel() {
           ) : (
             <Alert variant="info" title="Sem cobranças pendentes" message="Este provedor não tem cobranças pendentes: as credenciais atuais serão simplesmente substituídas pelas que preencher." />
           ))}
-                <AdesaoProvedorInfo temProvedorAtivo={false} provedor={provedorFormInfo} />
+                <InstrucoesDeAdesao provedor={provedorFormInfo} />
               </div>
             )}
             {etapaId === "credenciais" && (
@@ -762,7 +750,7 @@ function RotacaoDoSegredo({ credencialId, provedor, etapa, onMudarEtapa, onFecha
 
   return (
     <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
-      <BotaoVoltar onClick={onFechar} disabled={rotacionar.loading} />
+      <BotaoVoltar onClick={onFechar} disabled={rotacionar.loading} destino="provedores" />
       <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Rotacionar segredo do webhook ({provedor})</h3>
       {segredo ? (
         <>
@@ -872,54 +860,17 @@ function WebhookSecretPanel({ credencialId, podeRotacionar, onRotacionar }: { cr
 }
 
 /**
- * "Antes de configurar as credenciais": quando o contexto AINDA NÃO tem
- * provedor de pagamento ativo, a nota de adesão fica sempre em destaque e
- * visível por inteiro (não pode ficar escondida atrás de um clique nesse
- * momento — é a informação mais importante da tela). Depois que já existe um
- * provedor ativo, a nota passa a vir recolhida por padrão, com um botão para
- * expandir/ocultar (em vez do `<details>`/`<summary>` nativo do navegador,
- * que tem uma UX pobre e visualmente inconsistente com o resto do painel).
- *
- * O texto geral vale para qualquer provedor; as orientações específicas de um
- * provedor (hoje, só as da AppyPay) aparecem apenas quando esse provedor é o
- * que está em foco (o do formulário aberto ou o provedor ativo).
+ * Instruções de adesão ao provedor: o conteúdo da etapa "O que preparar" do assistente (que é a única
+ * fonte; a página já não tem um card de nota à parte). O texto geral vale para qualquer provedor; as
+ * orientações específicas de um provedor (hoje, só as da AppyPay) aparecem quando ele é o escolhido.
  */
-function AdesaoProvedorInfo({ temProvedorAtivo, provedor }: { temProvedorAtivo: boolean; provedor?: FinanceiroProvedor }) {
-  const [aberta, setAberta] = useState(false);
-  const destaque = !temProvedorAtivo;
-  const mostrarConteudo = destaque || aberta;
-
+function InstrucoesDeAdesao({ provedor }: { provedor?: FinanceiroProvedor }) {
   return (
-    <div
-      className={
-        destaque
-          ? "rounded-2xl border border-brand-300 bg-brand-50 p-5 dark:border-brand-500/40 dark:bg-brand-500/10"
-          : "rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]"
-      }
-    >
-      <div className="flex items-start gap-3">
-        <Icon icon="mdi:bank-outline" width={22} className={`mt-0.5 shrink-0 ${destaque ? "text-brand-600 dark:text-brand-300" : "text-brand-500"}`} />
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-gray-800 dark:text-white/90">Antes de configurar as credenciais</h3>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Para ter acesso ao módulo de finanças e fazer cobranças e receber pagamentos dos estudantes, é necessário aderir aos serviços de um provedor de pagamento (PSP) e escolher esse provedor aqui. Os estudantes pagam pelos métodos de pagamento que o provedor escolhido suporta e que a sua instituição habilitou.
-          </p>
-        </div>
-        {!destaque && (
-          <button
-            type="button"
-            onClick={() => setAberta((v) => !v)}
-            className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-white/[0.08] dark:text-gray-300 dark:hover:bg-white/[0.05]"
-          >
-            {aberta ? "Ocultar nota" : "Ver nota de adesão"}
-            <Icon icon={aberta ? "mdi:chevron-up" : "mdi:chevron-down"} width={16} />
-          </button>
-        )}
-      </div>
-      {mostrarConteudo && (
-        <div className={`mt-4 rounded-xl p-4 ${destaque ? "bg-white/60 dark:bg-white/[0.06]" : "bg-gray-50 dark:bg-white/[0.03]"}`}>
-          <p className={`flex items-center gap-2 text-sm font-bold ${destaque ? "text-brand-800 dark:text-brand-100" : "text-gray-700 dark:text-gray-300"}`}><Icon icon="mdi:information-outline" width={18} /> Nota para Adesão ao Serviço</p>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-500 dark:text-gray-400">
+    <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+      <p>
+        Para ter acesso ao módulo de finanças e fazer cobranças e receber pagamentos dos estudantes, é necessário aderir aos serviços de {provedor ? `${provedor.nome}, o provedor de pagamento (PSP) que escolheu` : "um provedor de pagamento (PSP)"}. Os estudantes pagam pelos métodos de pagamento que o provedor suporta e que a sua instituição habilitou.
+      </p>
+      <ol className="list-decimal space-y-2 pl-5">
             <li>É necessário ter uma conta bancária empresarial em um dos bancos angolanos.</li>
             <li>O processo de adesão começa junto ao provedor de pagamento escolhido e/ou ao seu banco comercial: solicite a adesão aos métodos de pagamento que deseja utilizar (Multicaixa Express e/ou Referência).</li>
             {provedor?.id === PROVEDOR_APPYPAY ? (
@@ -931,8 +882,6 @@ function AdesaoProvedorInfo({ temProvedorAtivo, provedor }: { temProvedorAtivo: 
               <li>Depois da adesão, o provedor entrega as credenciais de acesso à API dele: informe-as aqui para habilitar as cobranças.</li>
             )}
           </ol>
-        </div>
-      )}
     </div>
   );
 }
@@ -958,7 +907,7 @@ function PasswordField({ label, value, show, error, onToggle, onChange }: { labe
 /**
  * Subtela de um provedor: situação no contexto (ativo, credenciais, pendentes),
  * métodos suportados e as ações. As credenciais dele ficam na tabela logo abaixo.
- * O manual de adesão vem de AdesaoProvedorInfo (só a AppyPay tem texto próprio; o
+ * As instruções de adesão vêm de InstrucoesDeAdesao (só a AppyPay tem texto próprio; o
  * PayPay ainda não tem manual).
  */
 function SubtelaProvedor({ provedor, doContexto, canCreate, ativando, onConfigurar, onDefinir }: {

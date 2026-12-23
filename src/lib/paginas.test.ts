@@ -1,6 +1,6 @@
 // Testes-guarda do manifesto único de páginas (Parte 14 do Plano de Atualizações 2).
 import { describe, it, expect } from 'vitest';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import contrato from './permissoes-contrato.json';
 import { PAGINAS, ITENS_DA_BARRA, montarBarra, visivelNaBarra, paginaDe, moduloDaPagina, permissaoDaPaginaManifesto, secretarioPodeAbrirPagina, type ContextoDaBarra } from './paginas';
@@ -230,5 +230,44 @@ describe('barra agrupada por contexto', () => {
     expect(item('academia superior', 'Turmas')?.path).toBe('/gerenciamento/turmas');
     expect(item('estudante', 'Solicitações')?.path).toBe('/solicitacoes');
     expect(item('estudante', 'Notas')?.path).toBe('/notas');
+  });
+});
+
+describe('o administrador não vê nem abre páginas que o recusam', () => {
+  const ADMIN_FPP: ContextoDaBarra = { tipo: 'admin', tipoReal: 'admin', papelAdmin: 'fpp', emTestes: false };
+  const GESTAO_DE_COBRANCAS = ['/financas/gestao-cobrancas', '/financas/gestao-cobrancas/anular-mensalidade', '/financas/gestao-cobrancas/reativar-mensalidade', '/financas/gestao-cobrancas/cancelar-cobranca'];
+
+  it('Gestão de Cobranças é só da academia: fora da barra e do acesso do administrador', () => {
+    const barra = montarBarra(ADMIN_FPP);
+    const subitens = barra.flatMap((i) => [i.nome, ...(i.subItems ?? []).map((s) => s.name)]);
+    expect(subitens).not.toContain('Gestão de Cobranças');
+    for (const caminho of GESTAO_DE_COBRANCAS) {
+      expect(paginaDe(caminho)?.tipos, caminho).toEqual(['academia']);
+      expect(checkRoutePermission(caminho, 'admin', true, false, { tipoReal: 'admin' }).allowed, caminho).toBe(false);
+      expect(checkRoutePermission(caminho, 'academia', true, false, { tipoReal: 'academia' }).allowed, caminho).toBe(true);
+    }
+  });
+
+  // Regra de produto: um utilizador não deve nem saber que existe uma página que não é para o seu tipo.
+  // O manifesto (`tipos`) tem de coincidir com o que a própria tela decide; antes, a barra mostrava ao
+  // administrador uma página cuja tela respondia "acesso negado". Heurística sobre o código da tela:
+  // se, para uma página listada ao administrador, a tela (ou o painel que ela usa) diz que o recusa, falha.
+  it('nenhuma página listada ao administrador tem uma tela que o recusa', () => {
+    const RECUSA = [/indisponível para o admin/i, /(?<!!)isFpp\)\s*return\s*<UnauthorizedAccess/, /pertence a cada academia/i, /exclusiv[ao]s? (?:de|para|das) academias?\b/i];
+    // sem comentários: só o código e os textos que o utilizador vê contam
+    const lerArq = (f: string) => { try { return readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1'); } catch { return ''; } };
+    const arquivosDaPagina = (caminho: string): string[] => {
+      const base = paginasDoApp('src/app').find((f) => f.replace(/^src\/app/, '').replace(/\/page\.tsx$/, '').replace(/\/\([^/]*\)/g, '') === caminho);
+      if (!base) return [];
+      const dir = path.dirname(base);
+      const arquivos = [base, path.join(dir, 'PageContent.tsx')];
+      const imports = (lerArq(base) + lerArq(path.join(dir, 'PageContent.tsx'))).matchAll(/from\s+["']@\/components\/([^"']+)["']/g);
+      for (const m of imports) arquivos.push(`src/components/${m[1]}.tsx`);
+      return arquivos;
+    };
+    const culpadas = PAGINAS.filter((p) => Array.isArray(p.tipos) && p.tipos.includes('admin') && !p.path.includes('['))
+      .filter((p) => arquivosDaPagina(p.path).some((f) => RECUSA.some((r) => r.test(lerArq(f)))))
+      .map((p) => p.path);
+    expect(culpadas).toEqual([]);
   });
 });

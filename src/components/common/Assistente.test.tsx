@@ -19,10 +19,10 @@ function Exemplo({ pode = true }: { pode?: boolean }) {
 }
 
 describe('Assistente', () => {
-  it('começa na primeira etapa, sem Voltar e com Continuar', () => {
+  it('começa na primeira etapa, sem "Passo anterior" e com Continuar', () => {
     render(<Exemplo />);
     expect(screen.getByText('conteúdo a')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Passo anterior/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
   });
@@ -32,13 +32,25 @@ describe('Assistente', () => {
     render(<Exemplo />);
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('conteúdo b')).toBeTruthy();
-    await u.click(screen.getByRole('button', { name: 'Voltar' }));
+    await u.click(screen.getByRole('button', { name: /Passo anterior/ }));
     expect(screen.getByText('conteúdo a')).toBeTruthy();
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     await u.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('conteúdo c')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+  });
+
+  it('só as etapas já feitas são botões, e levam de volta a elas', async () => {
+    const u = userEvent.setup();
+    render(<Exemplo />);
+    expect(screen.queryByRole('button', { name: /Voltar ao passo/ })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    await u.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('conteúdo c')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Voltar ao passo 3/ })).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Voltar ao passo 1: Primeira' }));
+    expect(screen.getByText('conteúdo a')).toBeTruthy();
   });
 
   it('não avança quando a validação da etapa falha', async () => {
