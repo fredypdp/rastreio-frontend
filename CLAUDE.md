@@ -134,19 +134,20 @@ O diretório de trabalho **é** o repositório e você tem `git`.
 
 ### 7.4 Bloco git (modo A) e texto de commit (os dois modos)
 
-Um único bloco, **só comandos git**, encadeados com `\` e `&&` (se um passo falhar, nenhum seguinte roda; o `git push` entra na última linha, depois do `EOF`), caminhos relativos à raiz entre aspas se tiverem espaço:
+Um único bloco, **só comandos git**, encadeados com `\` e `&&` (se um passo falhar, nenhum seguinte roda; o `git push` entra **na mesma linha do `git commit`**, porque uma linha que comece por `&&` depois do `EOF` é erro de sintaxe), caminhos relativos à raiz entre aspas se tiverem espaço:
 
 ```
 git rm -q -- <caminhos> \          # omita se não houver o que apagar
 && git mv <origem> <destino> \     # omita se não houver o que renomear ou mover
 && git add -A \
-&& git commit -F - <<'EOF'
+&& git commit -F - <<'EOF' && git push origin main
 tipo(escopo): resumo (tarefa N)
 
 - item
 - item
 EOF
-&& git push origin main
 ```
+
+**Vale para toda entrega de pacote**, com ou sem tarefa (só plano ou só documentação incluídos): o bloco vem em ```` ```bash ````, precedido de **"Back-end:"** ou **"Front-end:"**. Sem tarefa, o título não leva `(tarefa N)`.
 
 Mensagem em **ASCII, sem acentos**: título `tipo(escopo): resumo (tarefa N)`, linha em branco e linhas `- item`. Se não houver o que apagar, renomear ou mover, **diga isso** e comece o bloco em `git add -A`.
