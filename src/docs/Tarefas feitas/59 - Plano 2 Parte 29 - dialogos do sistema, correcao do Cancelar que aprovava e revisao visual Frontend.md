@@ -1,6 +1,6 @@
-# Tarefa 59 — Diálogos do sistema, correção do «Cancelar» que aprovava e revisão visual (frontend)
+# (feito) Tarefa 59 — Diálogos do sistema, correção do «Cancelar» que aprovava e revisão visual (frontend)
 
-**Estado:** pendente (implementada e validada; passa a "feito" depois de aplicada)
+**Estado:** feito
 **Repositório:** https://github.com/fredypdp/rastreio-frontend
 **Gerado sobre:** `main` @ `584d003` (Tarefa 57: termos Disciplina/Cadeira)
 **Junção com a Tarefa 57 (termos):** o `main` avançou durante o trabalho e a Tarefa 57 usa os mesmos números que eu tinha reservado, por isso renumerei as minhas (58 e 59; back-end 155). Os conflitos (`CLAUDE.md`, `lib/paginas.ts`, `professores/PageContent.tsx`, `AvaliacaoFinalRulesSection.tsx`) foram resolvidos mantendo **os dois lados**; tudo foi reverificado depois (`tsc`, `eslint`, 132 testes).
@@ -77,9 +77,9 @@ Esperado: tudo passa e o `grep` não devolve nada. À mão: em `/solicitacoes`, 
 - Os botões de anular e cancelar cobrança (já desabilitados na Tarefa 53) e as regras novas deles (Parte 28).
 - Regra de "cancelar pedido de módulo" no servidor: não muda.
 
-## Marcar como feito
+## Resultado
 
-`**Estado:** feito`, `(feito)` no título, secção **Resultado** e mover para `src/docs/Tarefas feitas/`.
+Publicada no `main` no commit `81c62f9` (2026-12-22), junto com a Tarefa 58. Desvios: renumerada de 58 para 59; a regra do `CLAUDE.md` é a **26**, porque a 25 já era a dos termos (Tarefa 57).
 
 ## Checklist
 

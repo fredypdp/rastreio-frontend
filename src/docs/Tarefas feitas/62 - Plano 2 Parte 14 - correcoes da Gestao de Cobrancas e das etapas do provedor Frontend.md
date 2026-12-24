@@ -1,6 +1,6 @@
-# Tarefa 62 — Correções da Gestão de Cobranças e das etapas do provedor (frontend)
+# (feito) Tarefa 62 — Correções da Gestão de Cobranças e das etapas do provedor (frontend)
 
-**Estado:** pendente (implementada e validada; passa a "feito" depois de aplicada)
+**Estado:** feito
 **Repositório:** https://github.com/fredypdp/rastreio-frontend
 **Gerado sobre:** `main` @ `50e2d2e` (Tarefa 61: superior fixo no código, passo do limite de faltas e selo de recálculo)
 **Entrega:** arquivos completos e atualizados na pasta `rastreio-frontend/`, com os mesmos caminhos do repositório. **Nenhum arquivo a apagar, mover ou renomear.**
@@ -77,7 +77,7 @@ Esperado: tudo passa (162 testes). À mão: como administrador, a barra não tem
 
 ## Observação sobre a Tarefa 61
 
-Com o `main` @ `50e2d2e` e o back-end ainda em `bcea630` (a Tarefa 157 não está publicada), a sessão do administrador faz `GET /dominis/avaliacao-final/sem-mecanismo` e recebe **404** (3 vezes ao abrir o painel). Vem da Tarefa 61, não desta; some quando o back-end 157 for publicado.
+Quando esta tarefa foi gerada, o back-end 157 ainda não estava no `main` e o administrador recebia **404** em `GET /dominis/avaliacao-final/sem-mecanismo` ao abrir o painel (vinha da Tarefa 61, não desta). **Verificado em 2026-12-24 com o back-end 157 no `main`:** o 404 desapareceu e o administrador não tem nenhum 404/500 da API.
 
 ## Fora de escopo
 
@@ -86,9 +86,9 @@ Com o `main` @ `50e2d2e` e o back-end ainda em `bcea630` (a Tarefa 157 não est�
 - Confirmação antes de sair do assistente com dados preenchidos ("Voltar para provedores" descarta o formulário, como "Cancelar").
 - Páginas restritas do secretário e do professor: a auditoria cobriu administrador, academia (superior e escola) e estudante; **não** criei contas de secretário nem de professor, por isso as páginas restritas a esses perfis ficam por auditar.
 
-## Marcar como feito
+## Resultado
 
-`**Estado:** feito`, `(feito)` no título, secção **Resultado** e mover para `src/docs/Tarefas feitas/`.
+Publicada no `main` no commit `9c3260f` (2026-12-23). Desvio: renumerada de 61 para 62 (a Tarefa 61 do repositório é a das Partes 3, 32 e 35). Verificada de novo em 2026-12-24 sobre o `main` completo (front-end `9c3260f` e back-end `879b3ca`, com a Tarefa 157): 15 verificações no navegador e auditoria de todas as páginas do administrador sem "Acesso Negado".
 
 ## Checklist
 

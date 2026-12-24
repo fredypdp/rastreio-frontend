@@ -1,6 +1,6 @@
-# Tarefa 56 — O professor lança, corrige e remove notas e faltas; a academia só consulta (frontend)
+# (feito) Tarefa 56 — O professor lança, corrige e remove notas e faltas; a academia só consulta (frontend)
 
-**Estado:** pendente (implementada e validada; passa a "feito" depois de aplicada)
+**Estado:** feito
 **Repositório:** https://github.com/fredypdp/rastreio-frontend
 **Gerado sobre:** `main` @ `25ddce0` (Tarefa 55)
 **Entrega:** arquivos completos e atualizados na pasta `rastreio-frontend/`, com os mesmos caminhos do repositório, mais a lista de arquivos a apagar
@@ -67,9 +67,9 @@ Esperado: `tsc` sem erros; 104 testes; `eslint` limpo. Descarte qualquer altera�
 
 - Mostrar a avaliação final recalculada (`motivo_recalculo`, `nota_final_anterior`, selo "Recalculada") nas telas de avaliações: é a **Parte 32** do Plano 2; a API já devolve os campos.
 
-## Marcar como feito
+## Resultado
 
-`**Estado:** feito`, `(feito)` no título, secção **Resultado**, mover para `src/docs/Tarefas feitas/`.
+Publicada no `main` no commit `52ade5b` (2026-12-20).
 
 ## Checklist
 
