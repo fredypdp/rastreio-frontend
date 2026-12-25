@@ -32,6 +32,8 @@ const abasSolicitacoes: { value: AbaSolicitacao; label: string }[] = [
 const camposEdicaoLabel: Record<string, string> = {
   nome: "Nome",
   bilhete_identidade: "BI do estudante",
+  passaporte: "Passaporte do estudante",
+  // Solicitações antigas, de antes de o documento passar para a conta do encarregado.
   bilhete_identidade_encarregado: "BI do encarregado",
   data_nascimento: "Data de nascimento",
 };

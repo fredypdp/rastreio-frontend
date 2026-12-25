@@ -104,8 +104,9 @@ export default function SecretariosPageContent() {
       setErroForm('Informe um telefone móvel com 9 dígitos, começando por 9 (ex.: 923456789).');
       return;
     }
-    if (emDemonstracao && !editando && !form.email.trim()) {
-      setErroForm('Durante a demonstração gratuita as credenciais são enviadas por e-mail: informe o e-mail.');
+    // Parte 31: o e-mail é obrigatório e é para ele que as credenciais seguem.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setErroForm('Informe o e-mail do secretário: as credenciais são enviadas para ele.');
       return;
     }
     if (form.permissoes.length === 0) {
@@ -120,7 +121,7 @@ export default function SecretariosPageContent() {
           genero: form.genero,
           data_nascimento: form.data_nascimento,
           telefone: form.telefone,
-          email: form.email || undefined,
+          email: form.email.trim(),
           permissoes: form.permissoes,
         });
         setMensagem('Secretário atualizado.');
@@ -130,7 +131,7 @@ export default function SecretariosPageContent() {
           genero: form.genero,
           data_nascimento: form.data_nascimento,
           telefone: form.telefone,
-          email: form.email || undefined,
+          email: form.email.trim(),
           permissoes: form.permissoes,
         };
         const r = await secretarioService.criar(corpo);
@@ -292,8 +293,8 @@ export default function SecretariosPageContent() {
               <InputField value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} inputMode="tel" placeholder="923456789" />
             </div>
             <div>
-              <Label>E-mail (opcional)</Label>
-              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={emDemonstracao && !editando ? "Obrigatório na demonstração gratuita: as credenciais são enviadas por e-mail, não por SMS." : undefined} />
+              <Label>E-mail *</Label>
+              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={editando ? undefined : "As credenciais de acesso são enviadas para este e-mail."} />
             </div>
           </div>
 

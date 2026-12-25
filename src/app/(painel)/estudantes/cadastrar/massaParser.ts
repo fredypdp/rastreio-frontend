@@ -8,6 +8,7 @@
 // acontece apenas no momento do envio (ver massaHelpers.dividirEmLotes e
 // CadastroMassaForm.tsx).
 
+import { normalizarPassaporte, passaporteValido } from '@/lib/documento-identificacao';
 import * as XLSX from 'xlsx';
 import type { ContextoModelo, EstudanteBulkRow, ErroValidacao, ResultadoAnalise } from './massaTypes';
 import type { NivelBulk } from './massaHelpers';
@@ -22,7 +23,7 @@ const REGEX_EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const REGEX_EMAIL_CARACTERES_BLOQUEADOS = /['\-;]|--/;
 const REGEX_NOME = /^[\p{L}\p{M} '’ʻ]+$/u;
 const REGEX_CARACTERES_BLOQUEADOS = /[;\"`]|--|\/\*|\*\//;
-const TOTAL_COLUNAS = 14;
+const TOTAL_COLUNAS = 16;
 
 function celulaTexto(ws: any, r: number, c: number): string {
   const addr = XLSX.utils.encode_cell({ r, c });
@@ -269,19 +270,19 @@ function validarLinha(linha: EstudanteBulkRow, contexto: ContextoModelo): ErroVa
   const biEstudante = linha.bilheteIdentidade.toUpperCase();
   const biEncarregado = linha.bilheteIdentidadeEncarregado.toUpperCase();
 
-  if (primeiroAnoFundamental && linha.bilheteIdentidade) {
+  if (primeiroAnoFundamental && (linha.bilheteIdentidade || linha.passaporte)) {
     add(
-      'D',
-      'BI do Estudante',
-      linha.bilheteIdentidade,
+      linha.bilheteIdentidade ? 'D' : 'O',
+      linha.bilheteIdentidade ? 'BI do Estudante' : 'Passaporte do Estudante',
+      linha.bilheteIdentidade || linha.passaporte,
       'Para o 1ª Classe, deixe este campo em branco. Este ano usa Cédula, anexada depois na ficha do estudante.'
     );
-  } else if (isSuperior && !linha.bilheteIdentidade) {
+  } else if (isSuperior && !linha.bilheteIdentidade && !linha.passaporte) {
     add(
       'D',
       'BI do Estudante',
       linha.bilheteIdentidade,
-      'No ensino superior, o Bilhete de Identidade do estudante é obrigatório.'
+      'No ensino superior, o Bilhete de Identidade (ou o passaporte, coluna O) do estudante é obrigatório.'
     );
   } else if (linha.bilheteIdentidade && !REGEX_BI.test(biEstudante)) {
     add(
@@ -292,12 +293,12 @@ function validarLinha(linha: EstudanteBulkRow, contexto: ContextoModelo): ErroVa
     );
   }
 
-  if (!isSuperior && !primeiroAnoFundamental && !linha.bilheteIdentidadeEncarregado) {
+  if (!isSuperior && !primeiroAnoFundamental && !linha.bilheteIdentidadeEncarregado && !linha.passaporteEncarregado) {
     add(
       'E',
       'BI do Encarregado',
       linha.bilheteIdentidadeEncarregado,
-      'O Bilhete de Identidade do encarregado de educação é obrigatório para o ensino fundamental/médio.'
+      'O Bilhete de Identidade (ou o passaporte, coluna P) do encarregado de educação é obrigatório para o ensino fundamental/médio.'
     );
   } else if (linha.bilheteIdentidadeEncarregado && !REGEX_BI.test(biEncarregado)) {
     add(
@@ -308,6 +309,15 @@ function validarLinha(linha: EstudanteBulkRow, contexto: ContextoModelo): ErroVa
     );
   }
 
+  for (const [coluna, campo, bi, passaporte] of [
+    ['O', 'Passaporte do Estudante', linha.bilheteIdentidade, linha.passaporte],
+    ['P', 'Passaporte do Encarregado', linha.bilheteIdentidadeEncarregado, linha.passaporteEncarregado],
+  ] as const) {
+    if (!passaporte) continue;
+    if (bi) add(coluna, campo, passaporte, 'Preencha o BI OU o passaporte, nunca os dois.');
+    else if (!passaporteValido(passaporte)) add(coluna, campo, passaporte, 'Formato inválido. O passaporte tem de 6 a 9 letras ou números.');
+  }
+
   if (linha.bilheteIdentidade && linha.bilheteIdentidadeEncarregado && biEstudante === biEncarregado) {
     add(
       'E',
@@ -315,6 +325,9 @@ function validarLinha(linha: EstudanteBulkRow, contexto: ContextoModelo): ErroVa
       linha.bilheteIdentidadeEncarregado,
       'O BI do encarregado de educação não pode ser igual ao BI do estudante.'
     );
+  }
+  if (linha.passaporte && linha.passaporteEncarregado && normalizarPassaporte(linha.passaporte) === normalizarPassaporte(linha.passaporteEncarregado)) {
+    add('P', 'Passaporte do Encarregado', linha.passaporteEncarregado, 'O passaporte do encarregado não pode ser igual ao do estudante.');
   }
 
   return erros;
@@ -419,6 +432,8 @@ export async function analisarPlanilha(
       encarregadoEmail: valores[11],
       encarregadoRelacao: valores[12],
       encarregadoRelacaoOutro: valores[13],
+      passaporte: valores[14],
+      passaporteEncarregado: valores[15],
     };
 
     linhas.push(linha);

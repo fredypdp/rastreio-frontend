@@ -88,7 +88,6 @@ export interface CriarEscolaRequest {
   type: AcademiaType;
   nome: string;
   nif: string;
-  alvara?: File;
   provincia: string;
   endereco: string;
   telefone?: string;
@@ -109,7 +108,6 @@ export interface CriarUniversidadeRequest {
   type: AcademiaType;
   nome: string;
   nif: string;
-  alvara?: File;
   provincia: string;
   endereco: string;
   telefone?: string;
@@ -188,10 +186,9 @@ export interface CriarEstudanteRequest {
    * não tem conta; com um encarregado já existente basta o telefone.
    */
   encarregado?: import('@/types/contas').BlocoEncarregado;
-  /** Não pode ser igual ao BI do encarregado de educação (trim + case-insensitive). */
+  /** BI OU passaporte do estudante (nunca os dois). O do encarregado vai no bloco `encarregado`. */
   bilhete_identidade?: string;
-  /** Não pode ser igual ao BI do estudante (trim + case-insensitive). */
-  bilhete_identidade_encarregado?: string;
+  passaporte?: string;
   ano_escolar_fundamental?: string | null;
   ano_escolar_medio?: string | null;
   curso_medio_id?: string | null;
@@ -202,7 +199,10 @@ export interface CriarEstudanteRequest {
   /** Obrigatório quando `declaracao` for enviada; deve ser o ano acadêmico imediatamente anterior. */
   declaracao_ano_academico?: string;
   bi_estudante?: File;
+  passaporte_estudante?: File;
+  /** PDF do documento da CONTA do encarregado. */
   bi_encarregado?: File;
+  passaporte_encarregado?: File;
   cedula_estudante?: File;
   declaracao?: File;
   certificado_6_ano_fundamental?: File;
@@ -498,7 +498,7 @@ export interface AtualizarMateriaRequest {
 export type CampoEdicaoDadoEstudante =
   | 'nome'
   | 'bilhete_identidade'
-  | 'bilhete_identidade_encarregado'
+  | 'passaporte'
   | 'data_nascimento';
 
 export type StatusSolicitacaoEdicaoDadoEstudante = 'pendente' | 'aprovada' | 'reprovada';
@@ -511,21 +511,8 @@ export type StatusSolicitacaoEdicaoDadoEstudante = 'pendente' | 'aprovada' | 're
  */
 export interface AtualizarDadosPessoaisEstudanteRequest {
   nome?: string;
-  /** Quando ambos forem enviados, não podem ser iguais (trim + case-insensitive). */
   bilhete_identidade?: string;
-  bilhete_identidade_encarregado?: string;
   data_nascimento?: ApiDate;
-}
-
-/**
- * PUT /estudante/bilhete-identidade — autoatualização do BI do próprio
- * estudante, sem aprovação. Só é aceita pela API quando o estudante NÃO
- * está vinculado a uma academia no momento (status 'inativo'). Quando
- * vinculado (status 'ativo' ou 'pendente_documentos'), use
- * criarSolicitacaoEdicao('bilhete_identidade', ...) em vez desta.
- */
-export interface AtualizarBilheteIdentidadeSemAcademiaRequest {
-  bilhete_identidade: string;
 }
 
 export interface CriarSolicitacaoEdicaoDadoEstudanteRequest {
@@ -1995,7 +1982,14 @@ export interface EstudanteDetalhado {
   telefone_encarregado_verificado: boolean;
   email_verificado: boolean;
   bilhete_identidade?: string;
-  bilhete_identidade_encarregado?: string;
+  passaporte?: string;
+  /** Encarregado atual; o documento é lido da conta dele. */
+  encarregado?: {
+    codigo?: string;
+    nome: string;
+    telefone?: string;
+    documento?: import('@/lib/documento-identificacao').DocumentoDaConta;
+  } | null;
   genero: Genero;
   data_nascimento: ApiDate;
   codigo_academia?: string;

@@ -234,6 +234,9 @@ export interface BlocoEncarregado {
   relacao?: RelacaoEncarregado;
   /** Obrigatório quando relacao === 'outro'. */
   relacao_outro?: string;
+  /** Parte 9: BI OU passaporte, gravado na conta do encarregado (o PDF vai à parte). */
+  bilhete_identidade?: string;
+  passaporte?: string;
 }
 
 /** `fase`: "acao" = faz tudo o que o estudante faz; "leitura" = só consulta notas e faltas do período escolar. */
@@ -268,6 +271,8 @@ export interface BuscarEncarregadoResponse {
           telefone_mascarado: string;
           total_educandos: number;
           status: StatusConta;
+          /** Estado do documento na conta (sem o número). */
+          documento?: { tipo: 'bi' | 'passaporte' | null; completo: boolean };
         };
       };
 }

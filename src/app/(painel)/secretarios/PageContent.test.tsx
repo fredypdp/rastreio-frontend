@@ -86,3 +86,20 @@ describe('Secretários: Reenviar credenciais', () => {
     expect(screen.queryByRole('button', { name: 'Reenviar credenciais' })).toBeNull();
   });
 });
+
+describe('Secretários: e-mail obrigatório (Parte 31)', () => {
+  beforeEach(() => {
+    Object.values(servico).forEach((f) => f.mockReset());
+    servico.listar.mockResolvedValue({ data: [], total: 0 });
+    servico.listarPermissoes.mockResolvedValue({ data: [{ chave: 'turmas.ver', rotulo: 'Ver turmas', descricao: '', grupo: 'Turmas' }] });
+  });
+
+  it('o formulário marca o e-mail como obrigatório e não envia sem ele', async () => {
+    render(<SecretariosPageContent />);
+    const novo = await screen.findByRole('button', { name: 'Novo secretário' });
+    await waitFor(() => expect((novo as HTMLButtonElement).disabled).toBe(false));
+    await userEvent.click(novo);
+    expect(screen.getByText('E-mail *')).toBeTruthy();
+    expect(servico.criar).not.toHaveBeenCalled();
+  });
+});

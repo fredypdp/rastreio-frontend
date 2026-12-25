@@ -26,7 +26,7 @@ function chaveEstudante(estudante: CriarEstudanteRequest): string {
     telefone_encarregado: estudante.telefone_encarregado || '',
     encarregado: estudante.encarregado || null,
     bilhete_identidade: estudante.bilhete_identidade || '',
-    bilhete_identidade_encarregado: estudante.bilhete_identidade_encarregado || '',
+    passaporte: estudante.passaporte || '',
     ano_escolar_fundamental: estudante.ano_escolar_fundamental || '',
     ano_escolar_medio: estudante.ano_escolar_medio || '',
     ano_superior: estudante.ano_superior || '',

@@ -85,7 +85,6 @@ import type {
   ListarCursosResponse,
   ListarMateriasResponse,
   AtualizarDadosPessoaisEstudanteRequest,
-  AtualizarBilheteIdentidadeSemAcademiaRequest,
   CriarSolicitacaoEdicaoDadoEstudanteRequest,
   CriarSolicitacaoEdicaoDadoEstudanteResponse,
   CampoEdicaoDadoEstudante,
@@ -318,16 +317,10 @@ function normalizarBilheteIdentidade(value?: string): string | undefined {
   return value?.trim() || undefined;
 }
 
-function ensureBilhetesDiferentes(
-  bilheteIdentidade?: string,
-  bilheteIdentidadeEncarregado?: string
-): void {
-  if (
-    bilheteIdentidade &&
-    bilheteIdentidadeEncarregado &&
-    bilheteIdentidade.trim().toLowerCase() === bilheteIdentidadeEncarregado.trim().toLowerCase()
-  ) {
-    throw new Error('O BI do estudante não pode ser igual ao BI do encarregado de educação');
+function ensureDocumentosDiferentes(estudante: { bilhete_identidade?: string; passaporte?: string }, encarregado?: BlocoEncarregado): void {
+  const iguais = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (iguais(estudante.bilhete_identidade, encarregado?.bilhete_identidade) || iguais(estudante.passaporte, encarregado?.passaporte)) {
+    throw new Error('O documento do estudante não pode ser igual ao do encarregado de educação');
   }
 }
 
@@ -335,7 +328,7 @@ function ensureBilhetesDiferentes(
 function limparBlocoEncarregado(bloco?: BlocoEncarregado): BlocoEncarregado | undefined {
   if (!bloco) return undefined;
   const limpo: BlocoEncarregado = { telefone: bloco.telefone?.trim() ?? '' };
-  (['nome', 'genero', 'data_nascimento', 'email', 'relacao', 'relacao_outro'] as const).forEach((k) => {
+  (['nome', 'genero', 'data_nascimento', 'email', 'relacao', 'relacao_outro', 'bilhete_identidade', 'passaporte'] as const).forEach((k) => {
     const v = typeof bloco[k] === 'string' ? (bloco[k] as string).trim() : bloco[k];
     if (v) (limpo as unknown as Record<string, unknown>)[k] = v;
   });
@@ -352,13 +345,15 @@ function achatarEncarregado(bloco?: BlocoEncarregado): Record<string, string> {
   if (bloco.email) campos.encarregado_email = bloco.email;
   if (bloco.relacao) campos.encarregado_relacao = bloco.relacao;
   if (bloco.relacao_outro) campos.encarregado_relacao_outro = bloco.relacao_outro;
+  if (bloco.bilhete_identidade) campos.encarregado_bilhete_identidade = bloco.bilhete_identidade;
+  if (bloco.passaporte) campos.encarregado_passaporte = bloco.passaporte;
   return campos;
 }
 
 function prepareCriarEstudante(data: CriarEstudanteRequest): CriarEstudanteRequest {
   const bilheteIdentidade = normalizarBilheteIdentidade(data.bilhete_identidade);
-  const bilheteIdentidadeEncarregado = normalizarBilheteIdentidade(data.bilhete_identidade_encarregado);
-  ensureBilhetesDiferentes(bilheteIdentidade, bilheteIdentidadeEncarregado);
+  const passaporte = data.passaporte?.trim() || undefined;
+  ensureDocumentosDiferentes({ bilhete_identidade: bilheteIdentidade, passaporte }, data.encarregado);
 
   const payload: CriarEstudanteRequest = {
     nome: data.nome?.trim(),
@@ -369,7 +364,7 @@ function prepareCriarEstudante(data: CriarEstudanteRequest): CriarEstudanteReque
     telefone_encarregado: data.telefone_encarregado?.trim() || undefined,
     encarregado: limparBlocoEncarregado(data.encarregado),
     bilhete_identidade: bilheteIdentidade,
-    bilhete_identidade_encarregado: bilheteIdentidadeEncarregado,
+    passaporte,
     ano_escolar_fundamental: data.ano_escolar_fundamental ?? null,
     ano_escolar_medio: data.ano_escolar_medio ?? null,
     curso_medio_id: data.curso_medio_id ?? null,
@@ -387,7 +382,9 @@ function prepareCriarEstudanteForm(data: CriarEstudanteRequest): FormData {
   const form = new FormData();
   const entries = Object.entries({ ...payload, ...achatarEncarregado(encarregado),
     bi_estudante: data.bi_estudante,
+    passaporte_estudante: data.passaporte_estudante,
     bi_encarregado: data.bi_encarregado,
+    passaporte_encarregado: data.passaporte_encarregado,
     cedula_estudante: data.cedula_estudante,
     declaracao: data.declaracao,
     certificado_6_ano_fundamental: data.certificado_6_ano_fundamental,
@@ -413,14 +410,10 @@ function prepareAtualizarDadosPessoaisEstudante(
   data: AtualizarDadosPessoaisEstudanteRequest
 ): AtualizarDadosPessoaisEstudanteRequest {
   const bilheteIdentidade = normalizarBilheteIdentidade(data.bilhete_identidade);
-  const bilheteIdentidadeEncarregado = normalizarBilheteIdentidade(data.bilhete_identidade_encarregado);
-  ensureBilhetesDiferentes(bilheteIdentidade, bilheteIdentidadeEncarregado);
-
   return {
     ...data,
     nome: data.nome?.trim() || undefined,
     bilhete_identidade: bilheteIdentidade,
-    bilhete_identidade_encarregado: bilheteIdentidadeEncarregado,
     data_nascimento: ensureApiDate(data.data_nascimento, 'Data de nascimento'),
   };
 }
@@ -1077,12 +1070,17 @@ export const estudanteService = {
    * academia vinculada, a API rejeita e o caminho correto é
    * criarSolicitacaoEdicao('bilhete_identidade', ...).
    */
-  atualizarBilheteIdentidadeSemAcademia: (data: AtualizarBilheteIdentidadeSemAcademiaRequest, token?: string) =>
-    api.put<{ message: string; bilhete_identidade: string }>(
-      '/estudante/bilhete-identidade',
-      data,
+  atualizarDocumentoSemAcademia: (tipo: 'bi' | 'passaporte', numero: string, documento: File, token?: string) => {
+    const campo = tipo === 'bi' ? 'bilhete_identidade' : 'passaporte';
+    const form = new FormData();
+    form.append(campo, numero.trim());
+    form.append('documento', documento);
+    return api.putForm<{ message: string }>(
+      tipo === 'bi' ? '/estudante/bilhete-identidade' : '/estudante/passaporte',
+      form,
       { token: token || tokenStorage.get() || undefined }
-    ),
+    );
+  },
 
   listarMinhasSolicitacoesEdicao: (params?: ListarSolicitacoesEdicaoDadoEstudanteParams, token?: string) =>
     api.get<ListarSolicitacoesEdicaoDadoEstudanteResponse>(
@@ -1094,7 +1092,7 @@ export const estudanteService = {
     const endpointByCampo: Record<CampoEdicaoDadoEstudante, string> = {
       nome: '/estudante/solicitacoes-edicao/nome',
       bilhete_identidade: '/estudante/solicitacoes-edicao/bilhete-identidade',
-      bilhete_identidade_encarregado: '/estudante/solicitacoes-edicao/bilhete-identidade-encarregado',
+      passaporte: '/estudante/solicitacoes-edicao/passaporte',
       data_nascimento: '/estudante/solicitacoes-edicao/data-nascimento',
     };
     return api.postForm<CriarSolicitacaoEdicaoDadoEstudanteResponse>(
@@ -1165,33 +1163,6 @@ function normalizarDocumentoEndpoint(downloadUrl: string, prefixoPermitido: stri
 }
 
 export const documentosService = {
-  baixarAlvaraAcademia: (codigoAcademia: string, token?: string) =>
-    fetchApiBlob(
-      `/documentos/academias/${encodeURIComponent(codigoAcademia)}/alvara/download`,
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  baixarAlvaraAcademiaPorUrl: (downloadUrl: string, token?: string) =>
-    fetchApiBlob(
-      normalizarDocumentoEndpoint(downloadUrl, '/documentos/academias/'),
-      { token: token || tokenStorage.get() || undefined }
-    ),
-
-  // Envia (ou substitui) o alvará de uma academia depois do cadastro — o
-  // alvará agora é opcional em POST /dominis/academia/cadastro e
-  // POST /academia/cadastro. Usado tanto pelo admin (qualquer codigo) quanto
-  // pela própria academia (seu próprio codigo) — mesma regra de permissão
-  // do download, validada no backend.
-  enviarAlvaraAcademia: (codigoAcademia: string, alvara: File, token?: string) => {
-    const formData = new FormData();
-    formData.append('alvara', alvara);
-    return api.postForm<{ message: string; codigo_academia: string; download_url: string }>(
-      `/documentos/academias/${encodeURIComponent(codigoAcademia)}/alvara/upload`,
-      formData,
-      { token: token || tokenStorage.get() || undefined }
-    );
-  },
-
   baixarDocumentoEstudante: (codigoEstudante: string, campo: string, token?: string, params?: { nivel?: string; ano_academico?: string }) => {
     const qs = new URLSearchParams();
     if (params?.nivel) qs.set('nivel', params.nivel);

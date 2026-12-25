@@ -33,6 +33,8 @@ export const COLUNAS_MODELO_MASSA = [
   'Email do Encarregado (opcional)',
   'Relação com o estudante (opcional: pai, mae, irmao, irma ou outro)',
   'Descrição da relação (se for "outro")',
+  'Passaporte do Estudante (no lugar do BI)',
+  'Passaporte do Encarregado (no lugar do BI)',
 ];
 
 function slugify(value: string): string {
@@ -87,6 +89,8 @@ function montarLinhasInstrucoes(contexto: ContextoModelo): (string | undefined)[
   ]);
   linhas.push(['11. A Relação (coluna M) é opcional: pai, mae, irmao, irma ou outro. Se for "outro", descreva-a na coluna N.']);
 
+  linhas.push(['Passaporte: pode substituir o BI (colunas O e P). Preencha BI OU passaporte, nunca os dois; 6 a 9 letras ou números. A instituição pode ter o passaporte desativado.']);
+
   if (contexto.anoAcademico === '1_ano_fundamental') {
     linhas.push([
       '12. Para o 1ª Classe, deixe o Bilhete de Identidade do Estudante em branco — este ano usa Cédula, anexada depois.',
@@ -112,7 +116,7 @@ export function gerarModeloExcel(contexto: ContextoModelo): void {
   const wsDados: any = XLSX.utils.aoa_to_sheet([COLUNAS_MODELO_MASSA]);
   wsDados['!cols'] = [
     { wch: 30 }, { wch: 24 }, { wch: 24 }, { wch: 22 }, { wch: 22 }, { wch: 20 }, { wch: 24 }, { wch: 28 },
-    { wch: 34 }, { wch: 24 }, { wch: 26 }, { wch: 28 }, { wch: 30 }, { wch: 26 },
+    { wch: 34 }, { wch: 24 }, { wch: 26 }, { wch: 28 }, { wch: 30 }, { wch: 26 }, { wch: 30 }, { wch: 30 },
   ];
 
   for (let c = 0; c < COLUNAS_MODELO_MASSA.length; c++) {

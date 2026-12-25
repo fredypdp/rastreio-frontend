@@ -1,5 +1,6 @@
 // src/app/(painel)/estudantes/PageContent.tsx
 "use client"
+import { textoDoDocumento } from '@/lib/documento-identificacao';
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import TrocarEncarregadoModal from '@/components/estudantes/TrocarEncarregadoModal';
 import { temPermissao } from '@/lib/perfil-efetivo';
@@ -326,7 +327,7 @@ function FiltrosPanel({ filtros, setFiltros, isAdmin, onAplicar, visibilidade, c
 
 const DOCUMENT_LABELS: Record<string, string> = {
   bi_estudante: 'BI do estudante',
-  bi_encarregado: 'BI do encarregado de educação',
+  passaporte_estudante: 'Passaporte do estudante',
   cedula_estudante: 'Cédula do estudante',
   declaracao: 'Declaração',
   certificado_6_ano_fundamental: 'Certificado da 6ª classe',
@@ -374,14 +375,10 @@ function getCamposDocumentosPendentes(estudante: EstudanteDetalhado): string[] {
   const pendentes: string[] = [];
   const add = (campo?: string) => { if (campo && !documentoEnviado(enviados, campo, estudante) && !pendentes.includes(campo)) pendentes.push(campo); };
 
-  if (isSuperior) {
-    if (estudante.bilhete_identidade) add('bi_estudante');
-    if (estudante.bilhete_identidade_encarregado) add('bi_encarregado');
-  } else {
-    if (estudante.bilhete_identidade_encarregado) add('bi_encarregado');
-    if (estudante.bilhete_identidade) add('bi_estudante');
-    else add('cedula_estudante');
-  }
+  // Parte 9: o documento do encarregado é da conta dele, não do estudante.
+  if (estudante.bilhete_identidade) add('bi_estudante');
+  if (estudante.passaporte) add('passaporte_estudante');
+  if (!isSuperior && !estudante.bilhete_identidade && !estudante.passaporte) add('cedula_estudante');
 
   const academico = getDocumentoAcademicoObrigatorio(anoAtual);
   if (academico === 'declaracao') add('declaracao');
@@ -690,8 +687,14 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
       <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"><h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">Identificação</h4><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <DetailItem label="Género" value={estudanteConsultado.genero || '-'} className="capitalize" />
         <DetailItem label="Nascimento" value={`${formatarDataNasc(estudanteConsultado.data_nascimento)}${estudanteConsultado.data_nascimento ? ` (${calcularIdade(estudanteConsultado.data_nascimento)} anos)` : ''}`} />
-        <DetailItem label="BI estudante" value={estudanteConsultado.bilhete_identidade || '-'} />
-        <DetailItem label="BI encarregado de educação" value={estudanteConsultado.bilhete_identidade_encarregado || '-'} />
+        <DetailItem label="BI do estudante" value={estudanteConsultado.bilhete_identidade || '-'} />
+        <DetailItem label="Passaporte do estudante" value={estudanteConsultado.passaporte || '-'} />
+        {estudanteConsultado.encarregado && (
+          <>
+            <DetailItem label="Encarregado de educação" value={estudanteConsultado.encarregado.nome} />
+            <DetailItem label="Documento do encarregado" value={textoDoDocumento(estudanteConsultado.encarregado.documento)} />
+          </>
+        )}
       </div></section>
       <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"><h4 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">Contatos</h4><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <DetailItem label="E-mail do estudante" value={estudanteConsultado.email || '-'} />

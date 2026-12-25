@@ -89,15 +89,6 @@ export default function SolicitacoesCadastroPageContent() {
     }
   };
 
-  const baixar = async (s: SolicitacaoCadastroAcademia) => {
-    setErro(null);
-    try {
-      baixarBlob(await solicitacoesCadastroService.baixarDocumento(s.id), `documento-${s.nif}.pdf`);
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível baixar o documento."));
-    }
-  };
-
   if (loadingUser) return <p className="text-sm text-gray-500">Carregando…</p>;
   if (!isAdmin) return <p className="text-sm text-gray-600 dark:text-gray-300">Esta página é dos administradores do Spuri.</p>;
 
@@ -149,7 +140,6 @@ export default function SolicitacoesCadastroPageContent() {
                   </div>
                   {s.status === "pendente" && (
                     <div className="flex flex-wrap gap-2">
-                      {s.documento_nif_anexado && <Button size="sm" variant="outline" onClick={() => baixar(s)}>Documento</Button>}
                       <Button size="sm" disabled={ocupado === s.id} onClick={() => aprovar(s)}>{ocupado === s.id ? "Aprovando…" : "Aprovar"}</Button>
                       <Button size="sm" variant="danger" disabled={ocupado === s.id} onClick={() => { setErroMotivo(null); setMotivo(""); setAReprovar(s); }}>Reprovar</Button>
                     </div>

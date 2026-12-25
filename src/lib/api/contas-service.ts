@@ -235,9 +235,18 @@ export const encarregadoService = {
   buscar: (filtro: { telefone?: string; email?: string }, token?: string) =>
     api.get<BuscarEncarregadoResponse>(`/academia/encarregados/buscar${consulta(filtro)}`, opcoes(token)),
 
-  /** PUT /academia/estudante/:codigo/encarregado — troca o encarregado (academia, ou secretário com estudantes.dados). */
-  trocar: (codigoEstudante: string, encarregado: BlocoEncarregado, token?: string) =>
-    api.put<TrocarEncarregadoResponse, { encarregado: BlocoEncarregado }>(`/academia/estudante/${id(codigoEstudante)}/encarregado`, { encarregado }, opcoes(token)),
+  /**
+   * PUT /academia/estudante/:codigo/encarregado — troca o encarregado (academia, ou secretário com estudantes.dados).
+   * Com o PDF do documento (Parte 9) o pedido vai em multipart, com os campos `encarregado_*`.
+   */
+  trocar: (codigoEstudante: string, encarregado: BlocoEncarregado, arquivo?: File, token?: string) => {
+    const url = `/academia/estudante/${id(codigoEstudante)}/encarregado`;
+    if (!arquivo) return api.put<TrocarEncarregadoResponse, { encarregado: BlocoEncarregado }>(url, { encarregado }, opcoes(token));
+    const form = new FormData();
+    Object.entries(encarregado).forEach(([k, v]) => { if (v) form.append(`encarregado_${k}`, String(v)); });
+    form.append(encarregado.passaporte ? 'passaporte_encarregado' : 'bi_encarregado', arquivo);
+    return api.putForm<TrocarEncarregadoResponse>(url, form, opcoes(token));
+  },
 
   /** DELETE /estudante/encarregado — o estudante só se desvincula depois de concluir o nível escolar. */
   desvincularDoEstudante: (token?: string) => api.delete<{ message: string }>('/estudante/encarregado', opcoes(token)),

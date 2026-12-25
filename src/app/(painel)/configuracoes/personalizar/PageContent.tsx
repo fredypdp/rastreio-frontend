@@ -8,13 +8,15 @@ import { academiaService, adminService, encarregadoService, estudanteService, pe
 import { formatApiError } from "@/lib/api/client";
 import { setCookie } from "@/lib/utils/cookies";
 import type { CampoEdicaoDadoEstudante, MeuPerfilResponse } from "@/types/api";
-import AlvaraSettingsCard from "../AlvaraSettingsCard";
+import PassaporteSettingsCard from "../PassaporteSettingsCard";
+import SeletorTipoDocumento from "@/components/documentos/SeletorTipoDocumento";
+import { ROTULO_DOCUMENTO, erroDoNumero, type TipoDocumento } from "@/lib/documento-identificacao";
 import NIFSettingsCard from "../NIFSettingsCard";
 
 type DadosForm = {
   nome: string;
   bilhete_identidade: string;
-  bilhete_identidade_encarregado: string;
+  passaporte: string;
   data_nascimento: string;
   provincia: string;
   endereco: string;
@@ -25,7 +27,7 @@ type ContatoForm = { email: string; telefone: string };
 const emptyDados: DadosForm = {
   nome: "",
   bilhete_identidade: "",
-  bilhete_identidade_encarregado: "",
+  passaporte: "",
   data_nascimento: "",
   provincia: "",
   endereco: "",
@@ -35,22 +37,20 @@ const emptyDados: DadosForm = {
 const sensitiveStudentFields: Array<{ campo: CampoEdicaoDadoEstudante; key: keyof DadosForm; label: string; type?: string }> = [
   { campo: "nome", key: "nome", label: "Nome" },
   { campo: "data_nascimento", key: "data_nascimento", label: "Data de nascimento", type: "date" },
-  { campo: "bilhete_identidade_encarregado", key: "bilhete_identidade_encarregado", label: "BI do encarregado" },
 ];
 
-// BI do estudante é tratado à parte (fora de sensitiveStudentFields) porque,
+// O documento do estudante (BI ou passaporte) é tratado à parte (fora de sensitiveStudentFields) porque,
 // diferente dos outros 3 campos sensíveis, tem dois caminhos possíveis:
 // solicitação com aprovação (vinculado a uma academia) ou autoatualização
 // direta (sem academia vinculada no momento). Ver StudentBilheteIdentidadeCard.
-const bilheteIdentidadeField: (typeof sensitiveStudentFields)[number] = {
-  campo: "bilhete_identidade",
-  key: "bilhete_identidade",
-  label: "BI do estudante",
+const camposDoDocumento: Record<TipoDocumento, (typeof sensitiveStudentFields)[number]> = {
+  bi: { campo: "bilhete_identidade", key: "bilhete_identidade", label: "BI do estudante" },
+  passaporte: { campo: "passaporte", key: "passaporte", label: "Passaporte do estudante" },
 };
 
 function onlyDigits(value: string): string { return value.replace(/\D/g, "").slice(0, 9); }
 function getDadosInitial(user: MeuPerfilResponse): DadosForm {
-  if (user.estudante) return { ...emptyDados, nome: user.estudante.nome ?? "", bilhete_identidade: user.estudante.bilhete_identidade ?? "", bilhete_identidade_encarregado: user.estudante.bilhete_identidade_encarregado ?? "", data_nascimento: user.estudante.data_nascimento?.slice(0, 10) ?? "" };
+  if (user.estudante) return { ...emptyDados, nome: user.estudante.nome ?? "", bilhete_identidade: user.estudante.bilhete_identidade ?? "", passaporte: user.estudante.passaporte ?? "", data_nascimento: user.estudante.data_nascimento?.slice(0, 10) ?? "" };
   if (user.academia) return { ...emptyDados, nome: user.academia.nome ?? "", provincia: user.academia.provincia ?? "", endereco: user.academia.endereco ?? "", website: user.academia.website ?? "" };
   return { ...emptyDados, nome: user.admin?.nome ?? "" };
 }
@@ -85,42 +85,47 @@ function StudentEditRequestCard({ field, initialValue, onCreated }: { field: (ty
   return <form onSubmit={submit} className="rounded-xl border border-gray-100 p-4 dark:border-gray-800"><div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"><Field id={`personalizar-${field.campo}`} label={field.label} type={field.type} value={value} disabled={saving} onChange={setValue} /><div className="flex flex-col gap-2 md:w-64"><input aria-label={`Documento comprovativo para ${field.label}`} type="file" accept="application/pdf,.pdf" disabled={saving} onChange={(event) => setDocumento(event.target.files?.[0] ?? null)} className="block w-full text-xs text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-600 hover:file:bg-brand-100 disabled:opacity-60 dark:text-gray-400 dark:file:bg-brand-500/10 dark:file:text-brand-300" /><button type="submit" disabled={saving} className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50">{saving ? "Enviando..." : "Enviar solicitação"}</button></div></div>{error && <div className="mt-3"><Alert title="Erro" message={error} variant="error" /></div>}{success && <div className="mt-3"><Alert title="Solicitação enviada" message={success} variant="success" /></div>}</form>;
 }
 
-// Autoatualização direta do BI (sem aprovação) — só é usada quando o
-// estudante não está vinculado a nenhuma academia no momento. Espelha
-// StudentGuardianPhoneCard (mesmo padrão de "campo único + botão salvar",
-// sem upload de documento), não StudentEditRequestCard.
-function StudentBilheteIdentidadeDirectCard({ initialValue, onUpdated }: { initialValue: string; onUpdated: () => Promise<unknown> | void }) {
+// Autoatualização direta (sem aprovação), só para quem não está vinculado a uma academia. O número
+// vai sempre com o PDF (Parte 9: número sem documento é recusado).
+function StudentDocumentoDiretoCard({ tipo, initialValue, onUpdated }: { tipo: TipoDocumento; initialValue: string; onUpdated: () => Promise<unknown> | void }) {
   const [value, setValue] = useState(initialValue);
+  const [documento, setDocumento] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => setValue(initialValue), [initialValue]);
+  useEffect(() => { setValue(initialValue); setDocumento(null); }, [initialValue, tipo]);
+  const rotulo = ROTULO_DOCUMENTO[tipo];
 
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setSuccess(""); setError("");
     const novoValor = value.trim();
-    if (!novoValor) return setError("BI do estudante é obrigatório.");
-    if (novoValor === initialValue.trim()) return setError("Altere o valor antes de guardar.");
+    if (!novoValor) return setError(`${rotulo} é obrigatório.`);
+    const erroNumero = erroDoNumero(tipo, novoValor);
+    if (erroNumero) return setError(erroNumero);
+    if (!documento) return setError("Anexe o PDF do documento.");
     setSaving(true);
     try {
-      await estudanteService.atualizarBilheteIdentidadeSemAcademia({ bilhete_identidade: novoValor });
+      await estudanteService.atualizarDocumentoSemAcademia(tipo, novoValor, documento);
       await onUpdated();
-      setSuccess("BI atualizado com sucesso.");
-    } catch (err) { setError(formatApiError(err, "Não foi possível atualizar o BI.")); } finally { setSaving(false); }
+      setSuccess("Documento atualizado com sucesso.");
+    } catch (err) { setError(formatApiError(err, "Não foi possível atualizar o documento.")); } finally { setSaving(false); }
   }
 
-  return <form onSubmit={submit} className="rounded-xl border border-gray-100 p-4 dark:border-gray-800"><div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"><Field id="personalizar-bi-direto" label="BI do estudante" value={value} disabled={saving} onChange={setValue} /><button type="submit" disabled={saving} className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50">{saving ? "A guardar..." : "Guardar BI"}</button></div><p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Você não está vinculado a nenhuma academia no momento, por isso pode atualizar o BI diretamente, sem aprovação.</p>{error && <div className="mt-3"><Alert title="Erro" message={error} variant="error" /></div>}{success && <div className="mt-3"><Alert title="BI atualizado" message={success} variant="success" /></div>}</form>;
+  return <form onSubmit={submit} className="rounded-xl border border-gray-100 p-4 dark:border-gray-800"><div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"><Field id="personalizar-documento-direto" label={`${rotulo} do estudante`} value={value} disabled={saving} onChange={setValue} /><div className="flex flex-col gap-2 md:w-64"><input aria-label={`PDF do ${rotulo.toLowerCase()}`} type="file" accept="application/pdf,.pdf" disabled={saving} onChange={(event) => setDocumento(event.target.files?.[0] ?? null)} className="block w-full text-xs text-gray-500" /><button type="submit" disabled={saving} className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50">{saving ? "A guardar..." : "Guardar documento"}</button></div></div><p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Você não está vinculado a nenhuma academia no momento, por isso pode atualizar o documento diretamente, sem aprovação.</p>{error && <div className="mt-3"><Alert title="Erro" message={error} variant="error" /></div>}{success && <div className="mt-3"><Alert title="Documento atualizado" message={success} variant="success" /></div>}</form>;
 }
 
-// Decide entre os dois caminhos do BI do estudante: solicitação com
-// aprovação (vinculado) ou autoatualização direta (não vinculado). Ver
-// "Decisões de design já tomadas" no documento desta tarefa para a origem
-// exata da regra `vinculado`.
-function StudentBilheteIdentidadeCard({ vinculado, initialValue, onUpdated }: { vinculado: boolean; initialValue: string; onUpdated: () => Promise<unknown> | void }) {
-  if (vinculado) {
-    return <StudentEditRequestCard field={bilheteIdentidadeField} initialValue={initialValue} onCreated={onUpdated} />;
-  }
-  return <StudentBilheteIdentidadeDirectCard initialValue={initialValue} onUpdated={onUpdated} />;
+// Vinculado: solicitação com aprovação da academia; sem academia: atualização direta.
+function StudentDocumentoCard({ vinculado, inicial, onUpdated }: { vinculado: boolean; inicial: DadosForm; onUpdated: () => Promise<unknown> | void }) {
+  const [tipo, setTipo] = useState<TipoDocumento>(inicial.passaporte ? "passaporte" : "bi");
+  const campo = camposDoDocumento[tipo];
+  return (
+    <div className="space-y-3">
+      <SeletorTipoDocumento id="personalizar-tipo-documento" rotulo="Documento de identificação" value={tipo} onChange={setTipo} />
+      {vinculado
+        ? <StudentEditRequestCard key={tipo} field={campo} initialValue={inicial[campo.key]} onCreated={onUpdated} />
+        : <StudentDocumentoDiretoCard key={tipo} tipo={tipo} initialValue={inicial[campo.key]} onUpdated={onUpdated} />}
+    </div>
+  );
 }
 
 // (Parte 5) O telefone do encarregado já não se edita aqui: pertence à CONTA do encarregado
@@ -192,7 +197,7 @@ function DadosPessoaisSection({ user, onUpdated }: { user: MeuPerfilResponse; on
 
   if (isEstudante) {
     const vinculado = user.estudante?.status === "ativo" || user.estudante?.status === "pendente_documentos";
-    return <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"><CardHeader icon="mdi:account-edit-outline" title="Dados do estudante" description="Cada dado é editado em uma seção separada. Dados sensíveis criam solicitações com PDF comprovativo para aprovação da academia." /><div className="space-y-4"><StudentGuardianCard user={user} onUpdated={onUpdated} /><StudentBilheteIdentidadeCard vinculado={vinculado} initialValue={initial.bilhete_identidade} onUpdated={onUpdated} />{sensitiveStudentFields.map((field) => <StudentEditRequestCard key={field.campo} field={field} initialValue={initial[field.key]} onCreated={onUpdated} />)}</div></section>;
+    return <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"><CardHeader icon="mdi:account-edit-outline" title="Dados do estudante" description="Cada dado é editado em uma seção separada. Dados sensíveis criam solicitações com PDF comprovativo para aprovação da academia." /><div className="space-y-4"><StudentGuardianCard user={user} onUpdated={onUpdated} /><StudentDocumentoCard vinculado={vinculado} inicial={initial} onUpdated={onUpdated} />{sensitiveStudentFields.map((field) => <StudentEditRequestCard key={field.campo} field={field} initialValue={initial[field.key]} onCreated={onUpdated} />)}</div></section>;
   }
 
   return <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"><CardHeader icon="mdi:account-edit-outline" title="Dados pessoais" description="Atualize apenas os campos aceitos pela rota de dados do seu tipo de usuário." /><form onSubmit={handleSubmit} className="space-y-4"><div className="grid grid-cols-1 gap-4 md:grid-cols-2"><Field id="personalizar-nome" label="Nome" value={form.nome} disabled={saving} onChange={(value) => setField("nome", value)} />{isAcademia && <Field id="personalizar-endereco" label="Endereço" value={form.endereco} disabled={saving} onChange={(value) => setField("endereco", value)} />}{isAcademia && <Field id="personalizar-website" label="Website" type="url" value={form.website} disabled={saving} onChange={(value) => setField("website", value)} />}</div>{error && <Alert title="Erro ao atualizar dados" message={error} variant="error" />}{success && <Alert title="Dados atualizados" message={success} variant="success" />}<div className="flex justify-end"><button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50">{saving ? "A guardar..." : "Guardar dados"}</button></div></form></section>;
@@ -212,5 +217,5 @@ export default function PersonalizarPageContent() {
   const { data: profile, loading, error, execute: loadProfile } = useApi(perfilService.meuPerfil);
   useEffect(() => { loadProfile().catch(() => undefined); }, [loadProfile]);
   useEffect(() => { if (profile) setCookie("user", JSON.stringify(profile), 1); }, [profile]);
-  return <div><PageBreadcrumb pageTitle="Personalizar" />{loading && !profile ? <ProfileSkeleton /> : error ? <Alert title="Não foi possível carregar seu perfil" message="Tente atualizar a página. Se o problema continuar, entre novamente na sua conta." variant="error" /> : profile ? <div className="space-y-6"><DadosPessoaisSection user={profile} onUpdated={loadProfile} /><ContatoSection user={profile} onUpdated={loadProfile} />{profile.tipo === "academia" && <AlvaraSettingsCard />}{profile.tipo === "academia" && <NIFSettingsCard nif={profile.academia?.nif} />}</div> : null}</div>;
+  return <div><PageBreadcrumb pageTitle="Personalizar" />{loading && !profile ? <ProfileSkeleton /> : error ? <Alert title="Não foi possível carregar seu perfil" message="Tente atualizar a página. Se o problema continuar, entre novamente na sua conta." variant="error" /> : profile ? <div className="space-y-6"><DadosPessoaisSection user={profile} onUpdated={loadProfile} /><ContatoSection user={profile} onUpdated={loadProfile} />{profile.tipo === "academia" && <PassaporteSettingsCard />}{profile.tipo === "academia" && <NIFSettingsCard nif={profile.academia?.nif} />}</div> : null}</div>;
 }

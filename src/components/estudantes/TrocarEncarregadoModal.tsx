@@ -8,11 +8,13 @@ import CredenciaisEnvioAviso from '@/components/common/CredenciaisEnvioAviso';
 import EncarregadoCadastroFields, {
   ENCARREGADO_FORM_VAZIO,
   blocoDoFormulario,
+  documentoJaNaConta,
   validarEncarregadoForm,
   type EncarregadoForm,
   type EstadoEncarregado,
 } from './EncarregadoCadastroFields';
 import { encarregadoService } from '@/lib/api';
+import { useAceitaPassaporte } from '@/hooks/useAceitaPassaporte';
 import { formatApiError } from '@/lib/api/client';
 import type { TrocarEncarregadoResponse } from '@/types/contas';
 
@@ -36,6 +38,7 @@ export default function TrocarEncarregadoModal({ isOpen, onClose, codigoEstudant
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [resultado, setResultado] = useState<TrocarEncarregadoResponse | null>(null);
+  const aceitaPassaporte = useAceitaPassaporte(isOpen);
 
   const fechar = () => {
     setForm(ENCARREGADO_FORM_VAZIO);
@@ -54,7 +57,8 @@ export default function TrocarEncarregadoModal({ isOpen, onClose, codigoEstudant
     setErro(null);
     setSalvando(true);
     try {
-      const r = await encarregadoService.trocar(codigoEstudante, blocoDoFormulario(form, estado));
+      const arquivo = documentoJaNaConta(estado) ? undefined : form.arquivo_documento;
+      const r = await encarregadoService.trocar(codigoEstudante, blocoDoFormulario(form, estado), arquivo);
       setResultado(r);
       onTrocado?.();
     } catch (e) {
@@ -81,7 +85,7 @@ export default function TrocarEncarregadoModal({ isOpen, onClose, codigoEstudant
           </div>
         ) : (
           <>
-            <EncarregadoCadastroFields valor={form} onChange={setForm} estado={estado} onEstado={setEstado} disabled={salvando} />
+            <EncarregadoCadastroFields valor={form} onChange={setForm} estado={estado} onEstado={setEstado} disabled={salvando} aceitaPassaporte={aceitaPassaporte} />
             {erro && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
             <div className="flex justify-end gap-3">
               <Button size="sm" variant="outline" onClick={fechar} disabled={salvando}>Cancelar</Button>

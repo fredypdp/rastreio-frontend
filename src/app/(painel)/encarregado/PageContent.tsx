@@ -10,6 +10,7 @@ import { Subtela } from '@/components/ui/subtela';
 import InputField from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
 import { encarregadoService } from '@/lib/api';
+import MeuDocumentoCard from './MeuDocumentoCard';
 import { formatApiError } from '@/lib/api/client';
 import { removeCookie } from '@/lib/utils/cookies';
 import { educandoStorage } from '@/lib/utils/educando';
@@ -97,6 +98,7 @@ export default function EncarregadoPageContent() {
   return (
     <div>
       <PageBreadcrumb pageTitle="Meus educandos" />
+      <MeuDocumentoCard />
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">
           Escolha o educando em nome de quem quer agir: pagamentos, serviços, notas e faltas. Quando o educando concluir o nível escolar,

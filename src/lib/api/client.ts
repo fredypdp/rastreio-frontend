@@ -407,6 +407,9 @@ export const api = {
       body: data,
     }),
 
+  putForm: <T>(endpoint: string, data: FormData, options?: FetchOptions) =>
+    fetchApi<T>(endpoint, { ...options, method: 'PUT', body: data }),
+
   put: <T, TBody = unknown>(endpoint: string, data?: TBody, options?: FetchOptions) =>
     fetchApi<T>(endpoint, {
       ...options,

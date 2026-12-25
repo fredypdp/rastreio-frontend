@@ -1,6 +1,9 @@
 // src/app/(painel)/estudantes/cadastrar/CadastroSingularForm.tsx
 "use client"
 import { useState, useEffect } from "react";
+import SeletorTipoDocumento from "@/components/documentos/SeletorTipoDocumento";
+import { useAceitaPassaporte } from "@/hooks/useAceitaPassaporte";
+import { ROTULO_DOCUMENTO, arquivoDoEncarregado, arquivoDoEstudante, erroDoNumero, normalizarPassaporte, type TipoDocumento } from "@/lib/documento-identificacao";
 import Link from "next/link";
 import { useApi, academiaService, tokenStorage } from '@/lib/api';
 import { useUserCookie } from "@/hooks/useUserCookie";
@@ -19,6 +22,7 @@ import EncarregadoCadastroFields, {
   ENCARREGADO_FORM_VAZIO,
   blocoDoFormulario,
   validarEncarregadoForm,
+  documentoJaNaConta,
   type EncarregadoForm,
   type EstadoEncarregado,
 } from "@/components/estudantes/EncarregadoCadastroFields";
@@ -41,7 +45,7 @@ interface ResultadoCadastro {
   encarregado?: EncarregadoDoCadastro;
 }
 
-type FileKey = "bi_estudante" | "bi_encarregado" | "cedula_estudante" | "declaracao" | "certificado_6_ano_fundamental" | "certificado_9_ano_fundamental" | "certificado_ensino_medio";
+type FileKey = "bi_estudante" | "passaporte_estudante" | "cedula_estudante" | "declaracao" | "certificado_6_ano_fundamental" | "certificado_9_ano_fundamental" | "certificado_ensino_medio";
 interface DocumentoOpcao { key: FileKey; label: string; obrigatorio: boolean }
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -60,7 +64,7 @@ const ANOS_FUNDAMENTAL_LIST: AnoEscolar[] = [
 
 const documentLabels: Record<FileKey, string> = {
   bi_estudante: 'Bilhete de identidade do estudante',
-  bi_encarregado: 'Bilhete de identidade do encarregado de educação',
+  passaporte_estudante: 'Passaporte do estudante',
   cedula_estudante: 'Cédula do estudante',
   declaracao: 'Declaração',
   certificado_6_ano_fundamental: 'Certificado da 6.ª classe',
@@ -211,14 +215,17 @@ export default function CadastroSingularForm() {
   // Telefone do encarregado = contato do estudante escolar (Parte 5).
   const telefoneEncarregado = encarregado.telefone;
   const [bilheteIdentidade, setBilheteIdentidade] = useState('');
-  const [bilheteEncarregado, setBilheteEncarregado] = useState('');
+  // Parte 9: o estudante usa BI ou passaporte (o número fica em `bilheteIdentidade`).
+  const [tipoDocumento, setTipoDocumento] = useState<TipoDocumento>('bi');
+  const aceitaPassaporte = useAceitaPassaporte();
+  const chaveDocumento = arquivoDoEstudante(tipoDocumento);
+  const rotuloDocumento = ROTULO_DOCUMENTO[tipoDocumento];
   const [dataNascimento, setDataNascimento] = useState('');
   const [anoEscolarSelecionado, setAnoEscolarSelecionado] = useState<string | null>(null);
   const [genero, setGenero] = useState<Genero>('masculino');
   const [cursoSelecionado, setCursoSelecionado] = useState<Curso | null>(null);
   const [turmaSelecionada, setTurmaSelecionada] = useState('');
   const [biEstudanteFile, setBiEstudanteFile] = useState<File | undefined>();
-  const [biEncarregadoFile, setBiEncarregadoFile] = useState<File | undefined>();
   const [cedulaEstudanteFile, setCedulaEstudanteFile] = useState<File | undefined>();
   const [declaracaoFile, setDeclaracaoFile] = useState<File | undefined>();
   const [certificado6File, setCertificado6File] = useState<File | undefined>();
@@ -298,13 +305,11 @@ export default function CadastroSingularForm() {
     return ANOS_FUNDAMENTAL_LIST;
   };
 
-  const bilhetesIdentidadeIguais = (): boolean => {
-    return (
-      !!bilheteIdentidade.trim() &&
-      !!bilheteEncarregado.trim() &&
-      bilheteIdentidade.trim().toLowerCase() === bilheteEncarregado.trim().toLowerCase()
-    );
-  };
+  const bilhetesIdentidadeIguais = (): boolean => (
+    !!bilheteIdentidade.trim() &&
+    tipoDocumento === encarregado.tipo_documento &&
+    bilheteIdentidade.trim().toLowerCase() === encarregado.numero_documento.trim().toLowerCase()
+  );
 
   const deveMostrarCurso = (): boolean => {
     if (isSuperior) return true;
@@ -328,15 +333,13 @@ export default function CadastroSingularForm() {
     const docs: DocumentoOpcao[] = [];
 
     if (estudanteSuperior) {
-      docs.push({ key: 'bi_estudante', label: documentLabels.bi_estudante, obrigatorio: true });
-      if (bilheteEncarregado.trim() || biEncarregadoFile) docs.push({ key: 'bi_encarregado', label: documentLabels.bi_encarregado, obrigatorio: !!bilheteEncarregado.trim() });
+      docs.push({ key: chaveDocumento, label: documentLabels[chaveDocumento], obrigatorio: true });
     } else {
-      docs.push({ key: 'bi_encarregado', label: documentLabels.bi_encarregado, obrigatorio: true });
       if (anoAtual === '1_ano_fundamental') {
         docs.push({ key: 'cedula_estudante', label: documentLabels.cedula_estudante, obrigatorio: true });
       } else {
         if (!cedulaEstudanteFile) {
-          docs.push({ key: 'bi_estudante', label: documentLabels.bi_estudante, obrigatorio: temBiEstudanteTexto || !!biEstudanteFile });
+          docs.push({ key: chaveDocumento, label: documentLabels[chaveDocumento], obrigatorio: temBiEstudanteTexto || !!biEstudanteFile });
         }
         if (!biEstudanteFile) {
           docs.push({ key: 'cedula_estudante', label: documentLabels.cedula_estudante, obrigatorio: !temBiEstudanteTexto });
@@ -371,7 +374,7 @@ export default function CadastroSingularForm() {
 
   const getDocumentoFile = (key: FileKey): File | undefined => ({
     bi_estudante: biEstudanteFile,
-    bi_encarregado: biEncarregadoFile,
+    passaporte_estudante: biEstudanteFile,
     cedula_estudante: cedulaEstudanteFile,
     declaracao: declaracaoFile,
     certificado_6_ano_fundamental: certificado6File,
@@ -384,19 +387,18 @@ export default function CadastroSingularForm() {
     doc.key === 'certificado_9_ano_fundamental' ||
     doc.key === 'certificado_ensino_medio'
   )?.key;
-  const mostrarAlternativaDocumentoEstudante = documentos.some((doc) => doc.key === 'bi_estudante') && documentos.some((doc) => doc.key === 'cedula_estudante');
+  const mostrarAlternativaDocumentoEstudante = documentos.some((doc) => doc.key === chaveDocumento) && documentos.some((doc) => doc.key === 'cedula_estudante');
   const mostrarAlternativaAcademica = documentos.some((doc) => doc.key === 'declaracao') && !!certificadoAlternativoKey;
   const documentosSemAlternativas = documentos.filter((doc) => {
-    if (mostrarAlternativaDocumentoEstudante && (doc.key === 'bi_estudante' || doc.key === 'cedula_estudante')) return false;
+    if (mostrarAlternativaDocumentoEstudante && (doc.key === chaveDocumento || doc.key === 'cedula_estudante')) return false;
     if (mostrarAlternativaAcademica && (doc.key === 'declaracao' || doc.key === certificadoAlternativoKey)) return false;
     return true;
   });
-  const documentosEstudanteAlternativos = documentos.filter((doc) => doc.key === 'bi_estudante' || doc.key === 'cedula_estudante');
+  const documentosEstudanteAlternativos = documentos.filter((doc) => doc.key === chaveDocumento || doc.key === 'cedula_estudante');
   const documentosAcademicosAlternativos = documentos.filter((doc) => doc.key === 'declaracao' || doc.key === certificadoAlternativoKey);
 
   const limparDocumentos = () => {
     setBiEstudanteFile(undefined);
-    setBiEncarregadoFile(undefined);
     setCedulaEstudanteFile(undefined);
     setDeclaracaoFile(undefined);
     setCertificado6File(undefined);
@@ -408,7 +410,7 @@ export default function CadastroSingularForm() {
   const setDocumentoFile = (key: FileKey, file?: File) => {
     const setters: Record<FileKey, (file?: File) => void> = {
       bi_estudante: setBiEstudanteFile,
-      bi_encarregado: setBiEncarregadoFile,
+      passaporte_estudante: setBiEstudanteFile,
       cedula_estudante: setCedulaEstudanteFile,
       declaracao: setDeclaracaoFile,
       certificado_6_ano_fundamental: setCertificado6File,
@@ -418,7 +420,7 @@ export default function CadastroSingularForm() {
 
     setters[key](file);
 
-    if (file && key === 'bi_estudante') setCedulaEstudanteFile(undefined);
+    if (file && key === chaveDocumento) setCedulaEstudanteFile(undefined);
     if (file && key === 'cedula_estudante') {
       setBiEstudanteFile(undefined);
       setBilheteIdentidade('');
@@ -442,10 +444,7 @@ export default function CadastroSingularForm() {
     if (!genero) erros.push('Gênero é obrigatório');
     if (!anoEscolarSelecionado) erros.push('Ano escolar é obrigatório');
     if (isEstudanteSuperior(anoEscolarSelecionado) && !bilheteIdentidade.trim()) {
-      erros.push('BI do estudante é obrigatório no ensino superior');
-    }
-    if (!isEstudanteSuperior(anoEscolarSelecionado) && !bilheteEncarregado.trim()) {
-      erros.push('BI do encarregado de educação é obrigatório para estudantes escolares');
+      erros.push(`${rotuloDocumento} do estudante é obrigatório no ensino superior`);
     }
     if (isEstudanteSuperior(anoEscolarSelecionado) && !telefone.trim()) {
       erros.push('Telefone do estudante é obrigatório no ensino superior');
@@ -454,7 +453,7 @@ export default function CadastroSingularForm() {
       erros.push(...validarEncarregadoForm(encarregado, estadoEncarregado));
     }
     if (bilhetesIdentidadeIguais()) {
-      erros.push('O BI do estudante não pode ser igual ao BI do encarregado de educação');
+      erros.push('O documento do estudante não pode ser igual ao do encarregado de educação');
     }
     if (deveMostrarCurso() && !cursoSelecionado) {
       erros.push('Para este nível, o curso é obrigatório');
@@ -473,15 +472,20 @@ export default function CadastroSingularForm() {
     }
     if (telefone.trim() && normalizePhone(telefone).length !== 9) erros.push('Telefone do estudante deve ter exatamente 9 dígitos locais');
     if (telefone.trim() && telefoneEncarregado.trim() && normalizePhone(telefone) === normalizePhone(telefoneEncarregado)) erros.push('Os telefones do estudante e do encarregado de educação não podem ser iguais');
-    if (anoEscolarSelecionado !== '1_ano_fundamental' && !isBiValido(bilheteIdentidade)) erros.push('BI do estudante deve usar o formato 123456789LA041');
-    if (!isBiValido(bilheteEncarregado)) erros.push('BI do encarregado de educação deve usar o formato 123456789LA041');
-    if (bilheteIdentidade.trim() && !biEstudanteFile) erros.push('Anexe o documento: Bilhete de identidade do estudante');
-    if (bilheteEncarregado.trim() && !biEncarregadoFile) erros.push('Anexe o documento: Bilhete de identidade do encarregado de educação');
+    if (anoEscolarSelecionado !== '1_ano_fundamental') {
+      if (tipoDocumento === 'bi' && !isBiValido(bilheteIdentidade)) erros.push('BI do estudante deve usar o formato 123456789LA041');
+      const erroNumero = erroDoNumero(tipoDocumento, bilheteIdentidade);
+      if (erroNumero) erros.push(`Estudante: ${erroNumero}`);
+    }
+    if (!isEstudanteSuperior(anoEscolarSelecionado) && encarregado.tipo_documento === 'bi' && !documentoJaNaConta(estadoEncarregado) && !isBiValido(encarregado.numero_documento)) {
+      erros.push('BI do encarregado de educação deve usar o formato 123456789LA041');
+    }
+    if (bilheteIdentidade.trim() && !biEstudanteFile) erros.push(`Anexe o documento: ${rotuloDocumento} do estudante`);
     if (!isEstudanteSuperior(anoEscolarSelecionado) && anoEscolarSelecionado !== '1_ano_fundamental') {
       const temBiEstudanteCompleto = !!bilheteIdentidade.trim() && !!biEstudanteFile;
       const temCedulaEstudante = !!cedulaEstudanteFile;
-      if (temBiEstudanteCompleto && temCedulaEstudante) erros.push('Anexe apenas BI do estudante ou cédula do estudante, nunca os dois');
-      if (!temBiEstudanteCompleto && !temCedulaEstudante) erros.push('Anexe o BI do estudante com o número informado ou a cédula do estudante');
+      if (temBiEstudanteCompleto && temCedulaEstudante) erros.push('Anexe apenas o documento de identificação ou a cédula do estudante, nunca os dois');
+      if (!temBiEstudanteCompleto && !temCedulaEstudante) erros.push('Anexe o BI ou passaporte do estudante com o número informado, ou a cédula do estudante');
     }
     documentos.forEach((doc) => {
       if (doc.obrigatorio && !getDocumentoFile(doc.key)) erros.push(`Anexe o documento: ${doc.label}`);
@@ -500,12 +504,12 @@ export default function CadastroSingularForm() {
     setEncarregado(ENCARREGADO_FORM_VAZIO);
     setEstadoEncarregado({ tipo: 'desconhecido' });
     setBilheteIdentidade('');
-    setBilheteEncarregado('');
+    setTipoDocumento('bi');
     setDataNascimento('');
     setAnoEscolarSelecionado(null);
     setCursoSelecionado(null);
     setGenero('masculino');
-    setBiEstudanteFile(undefined); setBiEncarregadoFile(undefined); setCedulaEstudanteFile(undefined);
+    setBiEstudanteFile(undefined); setCedulaEstudanteFile(undefined);
     setDeclaracaoFile(undefined); setCertificado6File(undefined); setCertificado9File(undefined); setCertificadoMedioFile(undefined);
     setValidationErrors([]);
     setTurmaSelecionada('');
@@ -526,8 +530,8 @@ export default function CadastroSingularForm() {
       telefone: normalizePhone(telefone) || undefined,
       telefone_encarregado: isEstudanteSuperior(anoEscolarSelecionado) ? undefined : (normalizePhone(telefoneEncarregado) || undefined),
       encarregado: isEstudanteSuperior(anoEscolarSelecionado) ? undefined : blocoDoFormulario(encarregado, estadoEncarregado),
-      bilhete_identidade: anoEscolarSelecionado === '1_ano_fundamental' ? undefined : bilheteIdentidade.trim().toUpperCase() || undefined,
-      bilhete_identidade_encarregado: bilheteEncarregado.trim().toUpperCase() || undefined,
+      bilhete_identidade: anoEscolarSelecionado === '1_ano_fundamental' || tipoDocumento !== 'bi' ? undefined : bilheteIdentidade.trim().toUpperCase() || undefined,
+      passaporte: anoEscolarSelecionado === '1_ano_fundamental' || tipoDocumento !== 'passaporte' ? undefined : normalizarPassaporte(bilheteIdentidade) || undefined,
       ano_escolar_fundamental:
         isAnoMedio(anoEscolarSelecionado) || isAnoSuperior(anoEscolarSelecionado)
           ? undefined
@@ -546,8 +550,10 @@ export default function CadastroSingularForm() {
         isAnoSuperior(anoEscolarSelecionado) && cursoSelecionado ? cursoSelecionado.id : undefined,
       declaracao_ano_academico: declaracaoFile ? declaracaoAnoAcademico : undefined,
       codigo_turma: turmaSelecionada || undefined,
-      bi_estudante: biEstudanteFile,
-      bi_encarregado: biEncarregadoFile,
+      [chaveDocumento]: biEstudanteFile,
+      ...(isEstudanteSuperior(anoEscolarSelecionado) || documentoJaNaConta(estadoEncarregado)
+        ? {}
+        : { [arquivoDoEncarregado(encarregado.tipo_documento)]: encarregado.arquivo_documento }),
       cedula_estudante: cedulaEstudanteFile,
       declaracao: declaracaoFile,
       certificado_6_ano_fundamental: certificado6File,
@@ -730,36 +736,33 @@ export default function CadastroSingularForm() {
               estado={estadoEncarregado}
               onEstado={setEstadoEncarregado}
               disabled={carregandoCadastro}
+              aceitaPassaporte={aceitaPassaporte}
             />
           )}
 
-          {/* Bilhetes */}
+          {/* Documento de identificação do estudante (BI ou passaporte) */}
           {anoEscolarSelecionado !== '1_ano_fundamental' && (
-            <div className="col-span-2 sm:col-span-1">
-              <Label>Bilhete de Identidade do estudante{isEstudanteSuperior(anoEscolarSelecionado) ? ' *' : ' (opcional)'}</Label>
-              <Input
-                type="text"
-                placeholder="Ex: 123456789LA041"
-                value={bilheteIdentidade}
-                onChange={e => {
-                  setBilheteIdentidade(normalizeBi(e.target.value));
-                  setCedulaEstudanteFile(undefined);
-                }}
-                disabled={carregandoCadastro}
-                hint={isEstudanteSuperior(anoEscolarSelecionado) ? 'Obrigatório no ensino superior.' : 'Opcional para escola; se preencher, anexe também o BI do estudante.'}
-              />
-            </div>
+            <>
+              <div className="col-span-2 sm:col-span-1">
+                <SeletorTipoDocumento id="estudante-tipo-documento" rotulo="Documento do estudante" value={tipoDocumento} aceitaPassaporte={aceitaPassaporte}
+                  onChange={(tipo) => { setTipoDocumento(tipo); setBilheteIdentidade(''); setBiEstudanteFile(undefined); }} />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <Label>{rotuloDocumento} do estudante{isEstudanteSuperior(anoEscolarSelecionado) ? ' *' : ' (opcional)'}</Label>
+                <Input
+                  type="text"
+                  placeholder={tipoDocumento === 'bi' ? 'Ex: 123456789LA041' : 'Ex: N1234567'}
+                  value={bilheteIdentidade}
+                  onChange={e => {
+                    setBilheteIdentidade(tipoDocumento === 'bi' ? normalizeBi(e.target.value) : normalizarPassaporte(e.target.value).slice(0, 9));
+                    setCedulaEstudanteFile(undefined);
+                  }}
+                  disabled={carregandoCadastro}
+                  hint={isEstudanteSuperior(anoEscolarSelecionado) ? 'Obrigatório no ensino superior.' : 'Opcional para escola; se preencher, anexe também o documento do estudante.'}
+                />
+              </div>
+            </>
           )}
-          <div className="col-span-2 sm:col-span-1">
-            <Label>Bilhete de Identidade do encarregado de educação{isEstudanteSuperior(anoEscolarSelecionado) ? ' (opcional)' : ' *'}</Label>
-            <Input
-              type="text"
-              placeholder="Ex: 123456789012AB"
-              value={bilheteEncarregado}
-              onChange={e => setBilheteEncarregado(normalizeBi(e.target.value))}
-              disabled={carregandoCadastro}
-            />
-          </div>
 
           {/* Documentos */}
           {anoEscolarSelecionado && (

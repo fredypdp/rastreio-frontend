@@ -5,6 +5,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import BirthDatePicker from '@/components/form/BirthDatePicker';
+import DocumentUpload from '@/components/form/DocumentUpload';
+import SeletorTipoDocumento from '@/components/documentos/SeletorTipoDocumento';
+import { ROTULO_DOCUMENTO, erroDoNumero, normalizarNumeroDocumento, type TipoDocumento } from '@/lib/documento-identificacao';
 import { encarregadoService } from '@/lib/api';
 import { ROTULOS_RELACAO } from '@/types/contas';
 import type { BlocoEncarregado, RelacaoEncarregado } from '@/types/contas';
@@ -18,6 +21,10 @@ export interface EncarregadoForm {
   email: string;
   relacao: RelacaoEncarregado | '';
   relacao_outro: string;
+  /** Parte 9: documento da CONTA do encarregado. */
+  tipo_documento: TipoDocumento;
+  numero_documento: string;
+  arquivo_documento?: File;
 }
 
 export const ENCARREGADO_FORM_VAZIO: EncarregadoForm = {
@@ -28,13 +35,18 @@ export const ENCARREGADO_FORM_VAZIO: EncarregadoForm = {
   email: '',
   relacao: '',
   relacao_outro: '',
+  tipo_documento: 'bi',
+  numero_documento: '',
 };
 
 /** Resultado da consulta por telefone: sabemos se o encarregado já tem conta. */
 export type EstadoEncarregado =
   | { tipo: 'desconhecido' }
   | { tipo: 'novo' }
-  | { tipo: 'existente'; nome: string; telefoneMascarado: string; totalEducandos: number };
+  | { tipo: 'existente'; nome: string; telefoneMascarado: string; totalEducandos: number; documentoCompleto?: boolean };
+
+/** A conta já tem o documento: nada é pedido nem enviado de novo. */
+export const documentoJaNaConta = (estado: EstadoEncarregado) => estado.tipo === 'existente' && !!estado.documentoCompleto;
 
 const CLASSE_SELECT =
   'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
@@ -48,6 +60,12 @@ export function validarEncarregadoForm(f: EncarregadoForm, estado: EstadoEncarre
   else if (f.telefone.length !== 9) erros.push('Telefone do encarregado de educação deve ter exatamente 9 dígitos locais');
   if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) erros.push('E-mail do encarregado inválido');
   if (f.relacao === 'outro' && !f.relacao_outro.trim()) erros.push('Descreva a relação com o estudante');
+  if (!documentoJaNaConta(estado)) {
+    const rotulo = ROTULO_DOCUMENTO[f.tipo_documento];
+    if (!f.numero_documento.trim()) erros.push(`${rotulo} do encarregado é obrigatório`);
+    else if (erroDoNumero(f.tipo_documento, f.numero_documento)) erros.push(`Encarregado: ${erroDoNumero(f.tipo_documento, f.numero_documento)}`);
+    if (!f.arquivo_documento) erros.push(`Anexe o PDF do documento do encarregado (${rotulo.toLowerCase()})`);
+  }
   if (estado.tipo !== 'existente') {
     if (!f.nome.trim()) erros.push('Nome do encarregado é obrigatório (ainda não tem conta)');
     if (!f.data_nascimento) erros.push('Data de nascimento do encarregado é obrigatória (ainda não tem conta)');
@@ -68,6 +86,9 @@ export function blocoDoFormulario(f: EncarregadoForm, estado: EstadoEncarregado)
     bloco.relacao = f.relacao;
     if (f.relacao === 'outro') bloco.relacao_outro = f.relacao_outro.trim();
   }
+  if (!documentoJaNaConta(estado) && f.numero_documento.trim()) {
+    bloco[f.tipo_documento === 'bi' ? 'bilhete_identidade' : 'passaporte'] = normalizarNumeroDocumento(f.tipo_documento, f.numero_documento);
+  }
   // Dados pessoais só para conta nova.
   if (estado.tipo !== 'existente') {
     bloco.nome = f.nome.trim();
@@ -83,6 +104,8 @@ interface Props {
   estado: EstadoEncarregado;
   onEstado: (e: EstadoEncarregado) => void;
   disabled?: boolean;
+  /** A academia aceita passaporte (Parte 9). */
+  aceitaPassaporte?: boolean;
 }
 
 /**
@@ -91,7 +114,7 @@ interface Props {
  * exemplo, um irmão já cadastrado), ele é apenas vinculado — sem pedir dados e
  * sem novas credenciais. Se não existe, pede os dados da conta nova.
  */
-export default function EncarregadoCadastroFields({ valor, onChange, estado, onEstado, disabled }: Props) {
+export default function EncarregadoCadastroFields({ valor, onChange, estado, onEstado, disabled, aceitaPassaporte = true }: Props) {
   const [consultando, setConsultando] = useState(false);
   const ultimoConsultado = useRef('');
 
@@ -110,7 +133,7 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
       .then((r) => {
         if (cancelado) return;
         if (r.data.encontrado) {
-          onEstado({ tipo: 'existente', nome: r.data.encarregado.nome, telefoneMascarado: r.data.encarregado.telefone_mascarado, totalEducandos: r.data.encarregado.total_educandos });
+          onEstado({ tipo: 'existente', nome: r.data.encarregado.nome, telefoneMascarado: r.data.encarregado.telefone_mascarado, totalEducandos: r.data.encarregado.total_educandos, documentoCompleto: r.data.encarregado.documento?.completo });
         } else onEstado({ tipo: 'novo' });
       })
       // Se a consulta falhar não bloqueamos: o servidor decide ao cadastrar.
@@ -182,6 +205,26 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
           <div className="sm:col-span-2">
             <Label>E-mail do encarregado (opcional)</Label>
             <Input type="email" value={valor.email} onChange={(e) => set('email', e.target.value)} disabled={disabled} />
+          </div>
+        </div>
+      )}
+
+      {documentoJaNaConta(estado) ? (
+        <p className="text-xs text-gray-500 dark:text-gray-400">O documento deste encarregado já está na conta dele: não é preciso enviá-lo de novo.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SeletorTipoDocumento id="encarregado-tipo-documento" rotulo="Documento do encarregado *" value={valor.tipo_documento} aceitaPassaporte={aceitaPassaporte}
+            onChange={(tipo) => onChange({ ...valor, tipo_documento: tipo, numero_documento: '', arquivo_documento: undefined })} />
+          <div>
+            <Label>Número do {ROTULO_DOCUMENTO[valor.tipo_documento].toLowerCase()} do encarregado *</Label>
+            <Input type="text" value={valor.numero_documento} disabled={disabled}
+              placeholder={valor.tipo_documento === 'bi' ? 'Ex: 123456789LA041' : 'Ex: N1234567'}
+              onChange={(e) => set('numero_documento', normalizarNumeroDocumento(valor.tipo_documento, e.target.value))} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>PDF do documento do encarregado *</Label>
+            <DocumentUpload id="documento-encarregado" label="Documento do encarregado" file={valor.arquivo_documento}
+              onChange={(file) => set('arquivo_documento', file)} />
           </div>
         </div>
       )}

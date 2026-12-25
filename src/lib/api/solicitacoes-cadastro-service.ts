@@ -1,7 +1,7 @@
 // src/lib/api/solicitacoes-cadastro-service.ts
 //
 // Tarefa 53 (back-end Tarefa 150) — solicitações de cadastro de academia (só o administrador FPP).
-import { api, fetchApiBlob, tokenStorage } from './client';
+import { api, tokenStorage } from './client';
 
 export interface SolicitacaoCadastroAcademia {
   id: string;
@@ -21,7 +21,6 @@ export interface SolicitacaoCadastroAcademia {
   analisada_em: string | null;
   motivo_reprovacao: string | null;
   codigo_academia: string | null;
-  documento_nif_anexado: boolean;
 }
 
 const opcoes = (token?: string) => ({ token: token || tokenStorage.get() || undefined });
@@ -39,7 +38,4 @@ export const solicitacoesCadastroService = {
   reprovar: (id: string, motivo: string, token?: string) =>
     api.put<{ message: string }, { motivo: string }>(
       `/dominis/solicitacoes-cadastro-academia/${encodeURIComponent(id)}/reprovar`, { motivo }, opcoes(token)),
-
-  baixarDocumento: (id: string, token?: string): Promise<Blob> =>
-    fetchApiBlob(`/dominis/solicitacoes-cadastro-academia/${encodeURIComponent(id)}/alvara`, opcoes(token)),
 };

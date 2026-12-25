@@ -38,7 +38,8 @@ interface Estudante {
   curso_medio_id?: string;
   curso_superior_id?: string;
   bilhete_identidade?: string;
-  bilhete_identidade_encarregado?: string;
+  passaporte?: string;
+  encarregado?: { documento?: { completo: boolean } } | null;
   total_notas?: number;
   total_faltas?: number;
   status?: string;
@@ -47,6 +48,7 @@ interface Estudante {
 
 const DOCUMENT_LABELS: Record<string, string> = {
   bi_estudante: "BI do estudante",
+  passaporte_estudante: "Passaporte do estudante",
   bi_encarregado: "BI do encarregado",
   cedula_estudante: "Cédula do estudante",
   declaracao: "Declaração do ano anterior",
@@ -195,7 +197,9 @@ const camposDocumentaisObrigatorios = (payload: Record<string, any>) => {
     return campos;
   }
 
-  campos.push(payload.bilhete_identidade ? "bi_estudante" : "cedula_estudante", "bi_encarregado");
+  campos.push(payload.passaporte ? "passaporte_estudante" : payload.bilhete_identidade ? "bi_estudante" : "cedula_estudante");
+  // PDF do documento da CONTA do encarregado; quem já o tem não precisa de o reenviar.
+  if (!payload.encarregado?.documento?.completo) campos.push("bi_encarregado");
   if (payload.ano_escolar_fundamental === "7_ano_fundamental") campos.push("certificado_6_ano_fundamental");
   else if (payload.ano_escolar_medio === "1_ano_medio") campos.push("certificado_9_ano_fundamental");
   else if (anoAcademico && anoAcademico !== "1_ano_fundamental" && anoAnteriorAcademico(anoAcademico)) campos.push("declaracao");
@@ -1133,10 +1137,8 @@ export default function PageContent() {
     const totalEstudantes = cfg.qtd * fatorMultiplicador;
     addLog(`Gerando ${totalEstudantes} estudante(s) via cadastro em lote (modo: ${modo})...`, "step");
 
-    const bilhetesUsadosCadastro = new Set<string>(estudantes.flatMap(e => [
-      e.bilhete_identidade,
-      e.bilhete_identidade_encarregado,
-    ]).filter(Boolean).map(bi => String(bi).trim().toLowerCase()));
+    const bilhetesUsadosCadastro = new Set<string>(
+      estudantes.map(e => e.bilhete_identidade).filter(Boolean).map(bi => String(bi).trim().toLowerCase()));
     const telefonesUsadosCadastro = new Set<string>();
 
     const items: any[] = Array.from({ length: totalEstudantes }, (_, idx) => {
@@ -1190,7 +1192,6 @@ export default function PageContent() {
       payload.telefone = gerarTelefoneAngola(telefonesUsadosCadastro);
 
       if (!payload.ano_superior) {
-        payload.bilhete_identidade_encarregado = gerarBilheteIdentidade(bilhetesUsadosCadastro);
         // Parte 5: o nível escolar exige a conta do encarregado (nome, género e nascimento).
         const telefoneEncarregado = gerarTelefoneAngola(telefonesUsadosCadastro);
         const encarregadoGerado = gerarNome();
@@ -1200,6 +1201,7 @@ export default function PageContent() {
           nome: encarregadoGerado.nome,
           genero: encarregadoGerado.genero,
           data_nascimento: "1980-01-15",
+          bilhete_identidade: gerarBilheteIdentidade(bilhetesUsadosCadastro),
         };
       }
 
@@ -1310,6 +1312,7 @@ export default function PageContent() {
       const anoAtual = estudanteAlvo.ano_superior || estudanteAlvo.ano_escolar_medio || estudanteAlvo.ano_escolar_fundamental;
       const anoAnterior = anoAnteriorAcademico(anoAtual);
       campos.forEach(campo => form.append(campo, criarPdfTeste(`${codigo}-${campo}`)));
+      if (campos.includes("bi_encarregado")) form.append("encarregado_bilhete_identidade", gerarBilheteIdentidade(new Set<string>()));
       if (campos.includes("declaracao") && anoAnterior) form.append("declaracao_ano_academico", anoAnterior);
 
       const labels = campos.map(c => DOCUMENT_LABELS[c] || c).join(", ");

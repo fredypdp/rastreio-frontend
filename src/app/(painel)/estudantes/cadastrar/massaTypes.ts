@@ -40,6 +40,9 @@ export interface EstudanteBulkRow {
   telefoneEncarregado: string;
   bilheteIdentidade: string;
   bilheteIdentidadeEncarregado: string;
+  /** Parte 9: colunas O e P (alternativa ao BI das colunas D e E). */
+  passaporte: string;
+  passaporteEncarregado: string;
   // Encarregado (Parte 5): colunas I a N do modelo. Só são obrigatórias quando o
   // encarregado ainda não tem conta; com um encarregado já existente (mesmo
   // telefone) basta o telefone da coluna G.

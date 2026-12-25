@@ -154,6 +154,8 @@ export const PAGINAS: Pagina[] = [
   { path: '/estudantes', rotulo: 'Estudantes', tipos: ADMIN_ACADEMIA, redireciona: '/', modulo: 'gestao_academica', permissao: 'estudantes.ver', barra: { item: 'Estudantes', subitem: 'Listar' } },
   { path: '/estudantes/cadastrar', rotulo: 'Cadastrar estudantes', tipos: ACADEMIA, redireciona: '/', permissao: 'estudantes.cadastrar', barra: { item: 'Estudantes', subitem: 'Cadastrar' } },
   { path: '/estudantes/credenciais', rotulo: 'Credenciais', tipos: ACADEMIA, redireciona: '/', permissao: 'estudantes.credenciais', barra: { item: 'Estudantes', subitem: 'Credenciais' } },
+  { path: '/estudantes/encarregados', rotulo: 'Encarregados', tipos: ADMIN_ACADEMIA, redireciona: '/', permissao: 'encarregados.ver', barra: { item: 'Estudantes', subitem: 'Encarregados' } },
+  { path: '/estudantes/encarregados/[codigo]', rotulo: 'Encarregado', tipos: ADMIN_ACADEMIA, redireciona: '/', permissao: 'encarregados.ver' },
 
   { path: '/professores', rotulo: 'Professores', tipos: ACADEMIA, redireciona: '/painel', modulo: 'gestao_academica', permissao: 'professores.ver', barra: { item: 'Professores' } },
   { path: '/secretarios', rotulo: 'Secretários', tipos: ACADEMIA, redireciona: '/painel', soContaDaAcademia: true, barra: { item: 'Secretários' } },

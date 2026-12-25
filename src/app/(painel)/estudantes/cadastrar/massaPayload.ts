@@ -2,6 +2,7 @@
 import type { CriarEstudanteRequest } from '@/types/api';
 import type { BlocoEncarregado } from '@/types/contas';
 import type { ContextoModelo, EstudanteBulkRow } from './massaTypes';
+import { normalizarPassaporte } from '@/lib/documento-identificacao';
 
 /**
  * Converte uma linha da planilha (já validada) e o contexto do modelo
@@ -21,9 +22,7 @@ export function construirPayloadEstudante(linha: EstudanteBulkRow, contexto: Con
     telefone: linha.telefone.replace(/\D/g, '') || undefined,
     telefone_encarregado: linha.telefoneEncarregado.replace(/\D/g, '') || undefined,
     bilhete_identidade: linha.bilheteIdentidade.trim() ? linha.bilheteIdentidade.trim().toUpperCase() : undefined,
-    bilhete_identidade_encarregado: linha.bilheteIdentidadeEncarregado.trim()
-      ? linha.bilheteIdentidadeEncarregado.trim().toUpperCase()
-      : undefined,
+    passaporte: linha.passaporte?.trim() ? normalizarPassaporte(linha.passaporte) : undefined,
     ano_escolar_fundamental: isFundamental ? contexto.anoAcademico : undefined,
     ano_escolar_medio: isMedio ? contexto.anoAcademico : undefined,
     curso_medio_id: isMedio ? contexto.cursoId : undefined,
@@ -48,5 +47,7 @@ function construirBlocoEncarregado(linha: EstudanteBulkRow): BlocoEncarregado | 
     email: linha.encarregadoEmail.trim() || undefined,
     relacao: (relacao || undefined) as BlocoEncarregado['relacao'],
     relacao_outro: relacao === 'outro' ? linha.encarregadoRelacaoOutro.trim() || undefined : undefined,
+    bilhete_identidade: linha.bilheteIdentidadeEncarregado.trim().toUpperCase() || undefined,
+    passaporte: linha.passaporteEncarregado?.trim() ? normalizarPassaporte(linha.passaporteEncarregado) : undefined,
   };
 }
