@@ -35,18 +35,10 @@ export interface EducandoDoEncarregado {
   atual: boolean;
 }
 
-export interface DocumentoAResolver {
-  codigo_estudante: string;
-  codigo_academia?: string;
-  numero: string | null;
-  motivo: 'numeros_diferentes' | 'numero_de_outro_encarregado' | 'sem_encarregado' | 'sem_numero';
-}
-
 export interface EncarregadoDetalhe extends EncarregadoNaLista {
   data_nascimento?: string;
   email_verificado?: boolean;
   educandos: EducandoDoEncarregado[];
-  documentos_a_resolver?: DocumentoAResolver[];
   periodos?: { inicio: string; fim?: string | null }[];
 }
 
@@ -55,13 +47,12 @@ export interface PaginaDeEncarregados {
   total: number;
   page: number;
   limit: number;
-  sem_encarregado?: DocumentoAResolver[];
 }
 
 export interface FiltrosDeEncarregados {
   busca?: string;
   vinculo?: VinculoDoEncarregado;
-  documento?: '' | 'completo' | 'incompleto' | 'conflito';
+  documento?: '' | 'completo' | 'incompleto';
   page?: number;
 }
 
@@ -86,9 +77,6 @@ export const encarregadosService = {
   obter: (admin: boolean, codigo: string) => api.get<{ data: EncarregadoDetalhe }>(`${base(admin)}/${id(codigo)}`, opcoes()),
 
   baixarDocumento: (downloadUrl: string) => fetchApiBlob(downloadUrl, opcoes()),
-
-  definirDocumento: (codigo: string, form: FormData) =>
-    api.putForm<{ message: string; data: { estudantes_ativados: number } }>(`/academia/encarregados/${id(codigo)}/documento`, form, opcoes()),
 
   baixarMeuDocumento: () => fetchApiBlob('/encarregado/documento-identificacao', opcoes()),
 

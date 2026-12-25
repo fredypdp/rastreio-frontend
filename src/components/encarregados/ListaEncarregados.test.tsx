@@ -27,11 +27,11 @@ describe('Encarregados: lista (Parte 15)', () => {
     expect(listar).toHaveBeenCalledWith(false, expect.objectContaining({ vinculo: 'atuais' }));
   });
 
-  it('o administrador usa a visão de todos e vê os conflitos sem encarregado', async () => {
+  it('o administrador usa a visão de todos', async () => {
     usuario.tipo = 'admin';
-    listar.mockResolvedValue({ total: 0, page: 1, limit: 20, data: [], sem_encarregado: [{ codigo_estudante: 'AL1', codigo_academia: 'AC1', numero: '001', motivo: 'sem_encarregado' }] });
+    listar.mockResolvedValue({ total: 0, page: 1, limit: 20, data: [] });
     render(<ListaEncarregados />);
-    expect(await screen.findByText(/AL1/)).toBeTruthy();
+    expect(await screen.findByText('Nenhum encarregado encontrado.')).toBeTruthy();
     expect(listar).toHaveBeenCalledWith(true, expect.objectContaining({ vinculo: undefined }));
   });
 });

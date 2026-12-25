@@ -4,22 +4,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import Button from "@/components/ui/button/Button";
-import FormTrocarDocumento from "@/components/documentos/FormTrocarDocumento";
 import { useUserType } from "@/hooks/useRoutePermission";
-import { useAceitaPassaporte } from "@/hooks/useAceitaPassaporte";
 import { encarregadoService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
-import { encarregadosService, type DocumentoAResolver, type EncarregadoDetalhe } from "@/lib/api/encarregados-service";
+import { encarregadosService, type EncarregadoDetalhe } from "@/lib/api/encarregados-service";
 import { textoDoDocumento } from "@/lib/documento-identificacao";
 
 const SECAO = "rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]";
-
-const MOTIVOS: Record<DocumentoAResolver["motivo"], string> = {
-  numeros_diferentes: "números diferentes entre os educandos",
-  numero_de_outro_encarregado: "o número também está noutro encarregado",
-  sem_encarregado: "estudante sem encarregado",
-  sem_numero: "havia o PDF, mas não o número",
-};
 
 const data = (v?: string | null) => (v ? new Date(v).toLocaleDateString("pt-PT") : "-");
 
@@ -36,7 +27,6 @@ function Item({ rotulo, valor }: { rotulo: string; valor?: string | null }) {
 export default function DetalheEncarregado({ codigo }: { codigo: string }) {
   const { user } = useUserType();
   const admin = user?.tipo === "admin";
-  const aceitaPassaporte = useAceitaPassaporte(!!user && !admin);
   const [enc, setEnc] = useState<EncarregadoDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -121,18 +111,6 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
             )}
           </section>
 
-          {!!enc.documentos_a_resolver?.length && (
-            <section className="rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
-              <h3 className="font-semibold">Documentos a resolver</h3>
-              <p className="mt-1">Vieram de cadastros antigos. Definir o documento da conta resolve-os.</p>
-              <ul className="mt-2 list-disc pl-5">
-                {enc.documentos_a_resolver.map((d) => (
-                  <li key={d.codigo_estudante}>{d.codigo_estudante}: {d.numero ?? "sem número"} ({MOTIVOS[d.motivo]})</li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <section className={SECAO}>
             <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Educandos</h3>
             <ul className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -150,13 +128,10 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
             </ul>
           </section>
 
-          {atual && !admin && (
-            <section className={SECAO}>
-              <h3 className="mb-1 text-sm font-semibold text-gray-800 dark:text-white">Documento de identificação</h3>
-              <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">O documento é da conta do encarregado e vale para todos os educandos dele. A troca fica registada.</p>
-              <FormTrocarDocumento tipoAtual={enc.documento?.tipo} aceitaPassaporte={aceitaPassaporte}
-                onEnviar={async (form) => { await encarregadosService.definirDocumento(enc.codigo, form); await carregar(); }} />
-            </section>
+          {atual && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              O documento é da conta do encarregado e só ele pode alterá-lo, ao entrar na própria conta.
+            </p>
           )}
         </>
       )}

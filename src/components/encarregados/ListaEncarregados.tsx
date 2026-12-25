@@ -44,7 +44,6 @@ export default function ListaEncarregados() {
             <option value="">Todos os documentos</option>
             <option value="completo">Documento completo</option>
             <option value="incompleto">Documento incompleto</option>
-            <option value="conflito">Conflito a resolver</option>
           </select>
         ) : (
           <select aria-label="Vínculo" className={CAMPO} value={filtros.vinculo}
@@ -92,14 +91,6 @@ export default function ListaEncarregados() {
         </div>
       )}
 
-      {!!dados?.sem_encarregado?.length && (
-        <section className="rounded-2xl border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
-          <h3 className="font-semibold">Documentos migrados de estudantes sem encarregado</h3>
-          <ul className="mt-2 list-disc pl-5">
-            {dados.sem_encarregado.map((d) => <li key={d.codigo_estudante}>{d.codigo_estudante} · {d.codigo_academia} · {d.numero ?? "sem número"}</li>)}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
