@@ -196,6 +196,10 @@ import type {
   ListarCobrancasEstudanteParams,
   ChargeResult,
   FinanceiroContextoTipo,
+  ConfiguracaoNotificacoes,
+  PedidoVerificacaoTelefone,
+  RespostaContato,
+  VerificacaoTelefone,
 } from '@/types/api';
 import type { BlocoEncarregado } from '@/types/contas';
 
@@ -599,18 +603,46 @@ export const perfilService = {
     ),
 
   atualizarEmail: (data: AtualizarEmailUsuarioRequest, token?: string) =>
-    api.put<{ message: string; email?: string; email_verificado?: boolean }>(
+    api.put<RespostaContato>(
       '/me/email',
       { email: data.email.trim() },
       { token: token || tokenStorage.get() || undefined }
     ),
 
   atualizarTelefone: (data: AtualizarTelefoneUsuarioRequest, token?: string) =>
-    api.put<{ message: string; telefone?: string; telefone_verificado?: boolean }>(
+    api.put<RespostaContato>(
       '/me/telefone',
       { telefone: data.telefone.trim() },
       { token: token || tokenStorage.get() || undefined }
     ),
+
+  confirmarTrocaContato: (desafio_id: string, codigo: string) =>
+    api.post<{ message: string }>('/me/contato/confirmar', { desafio_id, codigo }, { token: tokenStorage.get() || undefined }),
+
+  verificacaoTelefone: () =>
+    api.get<VerificacaoTelefone>('/me/telefone/verificacao', { token: tokenStorage.get() || undefined }),
+
+  solicitarVerificacaoTelefone: () =>
+    api.post<PedidoVerificacaoTelefone>('/me/telefone/verificacao/solicitar', {}, { token: tokenStorage.get() || undefined }),
+
+  confirmarVerificacaoTelefone: (desafio_id: string, codigo: string) =>
+    api.post<{ message: string }>('/me/telefone/verificacao/confirmar', { desafio_id, codigo }, { token: tokenStorage.get() || undefined }),
+};
+
+// Recuperação de senha por SMS (rotas públicas; só telefone verificado).
+export const recuperacaoSmsService = {
+  solicitar: (identificador: string) =>
+    api.post<{ success: boolean; message: string }>('/telefone/recuperar-senha/solicitar', { identificador }),
+  confirmar: (identificador: string, codigo: string, nova_senha: string) =>
+    api.post<{ message: string }>('/telefone/recuperar-senha/confirmar', { identificador, codigo, nova_senha }),
+};
+
+// SMS por evento da academia (módulo Comunicação; só a conta da academia).
+export const notificacoesService = {
+  ler: () =>
+    api.get<ConfiguracaoNotificacoes>('/academia/notificacoes/configuracao', { token: tokenStorage.get() || undefined }),
+  gravar: (data: Pick<ConfiguracaoNotificacoes, 'eventos' | 'teto_diario' | 'limite_por_destinatario'>) =>
+    api.put<ConfiguracaoNotificacoes>('/academia/notificacoes/configuracao', data, { token: tokenStorage.get() || undefined }),
 };
 
 // =====================

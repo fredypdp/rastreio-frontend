@@ -15,6 +15,8 @@ export {
   academiaService,
   adminService,
   comunicacaoService,
+  notificacoesService,
+  recuperacaoSmsService,
   
   financeiroService,
 } from './services';

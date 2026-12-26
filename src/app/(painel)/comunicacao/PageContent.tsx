@@ -4,11 +4,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { comunicacaoService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { useUserCookie } from "@/hooks/useUserCookie";
+import { useModulos } from "@/context/ModulosContext";
+import ConfiguracaoNotificacoes from "@/components/comunicacao/ConfiguracaoNotificacoes";
 import type {
   EnviarMensagemComunicacaoPayload,
   MensagemComunicacao,
   ProvedorComunicacao,
   RemetenteComunicacao,
+  StatusMensagemComunicacao,
 } from "@/types/api";
 
 const MAX_CONTEUDO_LENGTH = 1000;
@@ -45,7 +48,21 @@ function BadgeProvedor({ provedor }: { provedor: ProvedorComunicacao | null | un
   );
 }
 
-function BadgeStatusMensagem({ status }: { status: "enviada" | "falhou" }) {
+const ROTULO_EM_ESPERA: Partial<Record<StatusMensagemComunicacao, string>> = {
+  pendente: "Na fila",
+  enviando: "A enviar",
+  nao_enviada: "Não enviada",
+};
+
+function BadgeStatusMensagem({ status }: { status: StatusMensagemComunicacao }) {
+  const emEspera = ROTULO_EM_ESPERA[status];
+  if (emEspera) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+        {emEspera}
+      </span>
+    );
+  }
   if (status === "enviada") {
     return (
       <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
@@ -302,7 +319,11 @@ function MensagensTab({ isAdmin }: { isAdmin: boolean }) {
             <li key={mensagem.id} className="rounded-lg bg-gray-50 p-4 text-sm dark:bg-gray-800">
               <div className="flex flex-wrap items-center gap-2">
                 <BadgeStatusMensagem status={mensagem.status} />
-                <BadgeProvedor provedor={mensagem.provedor_utilizado} />
+                {mensagem.canal === "email" ? (
+                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">E-mail</span>
+                ) : (
+                  <BadgeProvedor provedor={mensagem.provedor_utilizado} />
+                )}
                 <span className="text-gray-700 dark:text-gray-300">{mensagem.destinatario}</span>
                 <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
                   {new Date(mensagem.created_at).toLocaleString("pt-AO")}
@@ -593,12 +614,16 @@ function ConfiguracoesTab() {
 export default function ComunicacaoPageContent() {
   const { user, loading } = useUserCookie();
   const [aba, setAba] = useState<AbaComunicacao>("enviar");
+  const { situacaoDoModulo } = useModulos();
 
   if (loading) {
     return null;
   }
 
   if (user?.tipo === "academia") {
+    // Parte 21: a configuração do SMS por evento é só da conta da academia (o
+    // secretário entra como tipo efetivo "academia") e só com o módulo ativo.
+    if (!user.tipo_real && situacaoDoModulo("comunicacao") === "ativo") return <ConfiguracaoNotificacoes />;
     return <AvisoIndisponivelAcademia />;
   }
 

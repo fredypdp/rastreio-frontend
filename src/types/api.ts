@@ -1308,16 +1308,17 @@ export interface RemetenteComunicacao {
   configurado_por: string; configurado_por_tipo: 'admin'; created_at: string; updated_at: string;
 }
 export interface RemetenteComunicacaoPayload { provedor: ProvedorComunicacao; identificador: string; token_api: string; }
-export type StatusMensagemComunicacao = 'enviada' | 'falhou';
+export type StatusMensagemComunicacao = 'pendente' | 'enviando' | 'enviada' | 'falhou' | 'nao_enviada';
 export interface TentativaEnvioComunicacao {
   provedor: ProvedorComunicacao; sucesso: boolean;
   mensagem_externa_id?: string; erro_codigo?: string; erro_mensagem?: string;
 }
 export interface MensagemComunicacao {
+  canal?: 'sms' | 'email';
   id: string; destinatario: string; conteudo: string;
   provedor_tentado_1: ProvedorComunicacao; provedor_tentado_2?: ProvedorComunicacao; provedor_utilizado?: ProvedorComunicacao;
   status: StatusMensagemComunicacao; mensagem_externa_id?: string; detalhes_tentativas: TentativaEnvioComunicacao[];
-  enviado_por: string; enviado_por_tipo: 'admin' | 'academia'; codigo_academia?: string; created_at: string;
+  enviado_por: string; enviado_por_tipo: 'admin' | 'academia' | 'sistema'; codigo_academia?: string; created_at: string;
 }
 export interface EnviarMensagemComunicacaoPayload { destinatario: string; conteudo: string; }
 export interface ListarMensagensComunicacaoResponse { mensagens: MensagemComunicacao[]; total: number; limit: number; offset: number; }
@@ -2707,4 +2708,54 @@ export function formatDataNascimento(iso: string): string {
 
 export function dateToIso(date: Date): string {
   return date.toISOString().split('T')[0];
+}
+
+// ── Troca de contato confirmada, verificação de telefone e notificações ─────
+// (Plano 1, Partes 21 e 22)
+
+export interface ConfirmacaoDeTroca {
+  confirmacao_necessaria: true;
+  desafio_id: string;
+  campo: 'email' | 'telefone';
+  canal: 'email' | 'sms';
+  destino_mascarado: string;
+  expira_em_segundos: number;
+  reenvio_em_segundos: number;
+  message: string;
+}
+
+/** `PUT /me/email` e `/me/telefone`: trocou na hora (200) ou pede o código (202). */
+export type RespostaContato = { message: string; confirmacao_necessaria?: false } | ConfirmacaoDeTroca;
+
+export interface VerificacaoTelefone {
+  telefone_mascarado: string | null;
+  verificado: boolean;
+  pode_verificar: boolean;
+  disponivel: boolean;
+}
+
+export interface PedidoVerificacaoTelefone {
+  desafio_id: string;
+  telefone_mascarado: string;
+  message: string;
+}
+
+export type ModoNotificacao = 'imediato' | 'resumo';
+export type DestinatarioNotificacao = 'estudante' | 'encarregado';
+
+export interface EventoNotificacao {
+  evento: number;
+  nome: string;
+  permite_resumo: boolean;
+  ativo: boolean;
+  destinatario: DestinatarioNotificacao;
+  modo: ModoNotificacao;
+}
+
+export interface ConfiguracaoNotificacoes {
+  eventos: EventoNotificacao[];
+  teto_diario: number;
+  limite_por_destinatario: number;
+  destinatarios_permitidos: DestinatarioNotificacao[];
+  cota_disponivel: boolean;
 }

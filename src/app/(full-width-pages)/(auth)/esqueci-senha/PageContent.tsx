@@ -7,8 +7,10 @@ import React, { useState } from "react";
 import { RecuperarSenhaComFrontend } from "@/lib/utils/email"
 import Alert from "@/components/ui/alert/Alert";
 import Link from "next/link";
+import RecuperarSenhaPorSms from "@/components/auth/RecuperarSenhaPorSms";
 
 export default function EsqueciSenha() {
+  const [metodo, setMetodo] = useState<'email' | 'sms'>('email');
   const [identificador, setIdentificador] = useState('');
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
@@ -34,9 +36,25 @@ export default function EsqueciSenha() {
         <div>
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">Recuperar senha</h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Enviaremos um link para definir uma nova senha</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {metodo === 'email' ? 'Enviaremos um link para definir uma nova senha' : 'Enviaremos um código para o telefone verificado da conta'}
+            </p>
           </div>
           <div>
+            <div className="mb-6 flex gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
+              {(['email', 'sms'] as const).map((opcao) => (
+                <button
+                  key={opcao}
+                  type="button"
+                  aria-pressed={metodo === opcao}
+                  onClick={() => setMetodo(opcao)}
+                  className={`w-full rounded-md px-3 py-2 text-theme-sm font-medium ${metodo === opcao ? 'bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'}`}
+                >
+                  {opcao === 'email' ? 'Por e-mail' : 'Por SMS'}
+                </button>
+              ))}
+            </div>
+            {metodo === 'sms' ? <RecuperarSenhaPorSms /> : (
             <form onSubmit={e => e.preventDefault()}>
               <div className="space-y-6">
                 <div>
@@ -114,6 +132,7 @@ export default function EsqueciSenha() {
                 </div>
               </div>
             </form>
+            )}
             <div className="mt-5">
               <p className="text-start text-sm font-normal text-gray-700 dark:text-gray-400">
                 <Link href="/login" className="text-brand-500 hover:text-brand-600 dark:text-brand-400">Fazer login</Link>
