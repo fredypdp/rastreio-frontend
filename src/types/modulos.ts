@@ -9,7 +9,7 @@ import type { ReferenciaDePagamento, ReferenciaSituacao } from "./api";
 export type ModuloId = 'gestao_academica' | 'financas' | 'facturacao' | 'comunicacao' | 'servicos';
 export type PlanoId = 'mensal' | 'trimestral' | 'semestral' | 'anual' | 'demonstracao';
 export type OrigemPeriodo = 'plataforma' | 'manual' | 'demonstracao';
-export type TipoPreco = 'por_limite' | 'por_estudante' | 'fixo_por_plano' | 'pacotes';
+export type TipoPreco = 'por_limite' | 'por_estudante' | 'pacotes';
 /** Recurso que um plano pode excluir. Hoje só a demonstração, que exclui o envio de credenciais (Tarefa 148 do `rastreio-backend`). */
 export type RecursoModulo = 'envio_credenciais_estudantes';
 
@@ -63,8 +63,6 @@ export interface PlanoCatalogo {
   dias: number;
   gratuito: boolean;
   recursos_excluidos: RecursoModulo[];
-  /** Preço fixo do plano (Facturação), ao preço vigente. */
-  valor?: number;
 }
 
 export interface PacoteSms {
@@ -115,6 +113,8 @@ export interface AssinaturaResponse {
   data: {
     codigo_academia: string;
     limite: LimiteEstudantes;
+    /** Há Gestão Acadêmica PAGA em curso? Sem ela os outros módulos não se contratam (a demonstração não conta). */
+    gestao_academica_contratada?: boolean;
     /**
      * Parte 30 (back-end, Tarefa 152): `disponivel` é falso se a demonstração já foi usada OU se há plano/módulo
      * PAGO em curso. `motivo_indisponivel` diz qual dos dois ('' quando disponível). Servidor anterior à 7.6.0
@@ -143,6 +143,10 @@ export interface CotacaoPlano {
   total: number;
   preco_fixo?: number;
   preco_unitario?: number;
+  /** Cobertura a cobrar no mesmo pedido (uma linha por módulo); `total` é só o deste plano. */
+  diferencas?: LinhaExcedente[];
+  /** O que se paga: `total` mais as diferenças. */
+  total_a_pagar: number;
 }
 
 export interface CotacaoPlanoResponse {
@@ -155,13 +159,36 @@ export interface LinhaExcedente {
   modulo: ModuloId;
   plano: PlanoId;
   preco_unitario: number;
+  /** O que o limite do período ganha. */
   quantidade: number;
+  /** O que se paga (na Gestão Acadêmica, só o que passa de 1.000). */
+  quantidade_cobrada: number;
   meses_restantes: number;
   valor: number;
+  periodo_id?: string;
+  /** Linha do próprio período que o pedido vai criar. */
+  periodo_novo?: boolean;
+}
+
+export interface CotacaoExcedente {
+  quantidade: number;
+  limite_atual: number;
+  limite_novo: number;
+  linhas: LinhaExcedente[];
+  total: number;
+  /** false: o limite sobe na hora, sem pedido nem pagamento. */
+  requer_pagamento: boolean;
 }
 
 export interface CotacaoExcedenteResponse {
-  data: { quantidade: number; linhas: LinhaExcedente[]; total: number };
+  data: CotacaoExcedente;
+}
+
+/** POST /academia/modulos/excedente quando não há valor a pagar. */
+export interface ExcedenteSemPagamentoResponse {
+  message: string;
+  sem_pagamento: true;
+  data: CotacaoExcedente;
 }
 
 export interface DemonstracaoResponse {
@@ -257,6 +284,8 @@ export interface ResultadoPedido {
   linhas_aplicadas?: ModuloId[];
   /** Módulos cujo período acabou entre o pedido e o pagamento: o dinheiro entrou e o FPP trata. */
   linhas_sem_periodo?: ModuloId[];
+  /** Ativado depois de a Gestão Acadêmica acabar: o FPP confere. */
+  sem_gestao_academica?: boolean;
 }
 
 export interface PedidoModulo {
@@ -282,7 +311,7 @@ export interface PedidoModulo {
   pagamento?: PagamentoPedido;
 }
 
-/** `limite` só nos módulos que cobram por estudante; `telefone` só no `GPO`. */
+/** `limite` só na Gestão Acadêmica (a API recusa-o nos outros); `telefone` só no `GPO`. */
 export interface ContratarModuloRequest {
   modulo: ModuloId;
   plano: PlanoId;
@@ -293,7 +322,10 @@ export interface ContratarModuloRequest {
 
 export interface ComprarExcedenteRequest {
   quantidade: number;
-  metodo: MetodoPagamentoModulo;
+  /** O limite mostrado na cotação (obrigatório quando não há valor a pagar). */
+  limite_atual: number;
+  /** Ausente quando não há valor a pagar. */
+  metodo?: MetodoPagamentoModulo;
   telefone?: string;
 }
 
@@ -353,7 +385,7 @@ export interface AtribuirModuloManualRequest extends DadosManuaisBase {
   codigo_academia: string;
   modulo: ModuloId;
   plano: PlanoId;
-  /** Só nos módulos que cobram por estudante. */
+  /** Só na Gestão Acadêmica. */
   limite?: number;
   /** AAAA-MM-DD; só sem período pago em curso, não futura, até 30 dias atrás. */
   data_inicio?: string;
@@ -371,6 +403,7 @@ export interface PreviaPagamentoManual {
   limite?: number;
   valor: number;
   inicio?: string;
+  diferencas?: LinhaExcedente[];
 }
 
 export interface SolicitarPagamentoManualResponse {

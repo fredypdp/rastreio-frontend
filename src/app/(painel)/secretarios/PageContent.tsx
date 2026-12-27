@@ -249,7 +249,7 @@ export default function SecretariosPageContent() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 pr-4" title={(s.permissoes ?? []).map((p) => rotuloPorChave.get(p) ?? p).join(', ')}>
+                    <td className="py-3 pr-4" title={(s.permissoes ?? []).map((p) => rotuloPorChave.get(p)).filter(Boolean).join(', ')}>
                       {(s.permissoes ?? []).length} de {catalogo.length}
                     </td>
                     <td className="py-3 text-right">

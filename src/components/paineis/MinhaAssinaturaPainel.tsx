@@ -134,6 +134,9 @@ export default function MinhaAssinaturaPainel() {
                 {m.cobra_por_estudante && m.estado.ativo && m.estado.origem !== "demonstracao" && (
                   <p className="text-sm text-gray-600 dark:text-gray-300">Limite do período: {m.estado.limite} estudante(s)</p>
                 )}
+                {m.id !== "gestao_academica" && dados.gestao_academica_contratada === false && (
+                  <p className="text-sm text-warning-600 dark:text-warning-400">Contrate primeiro a Gestão Acadêmica.</p>
+                )}
                 {m.estado.fim_contratado && m.estado.fim && m.estado.fim_contratado !== m.estado.fim && (
                   <p className="text-xs text-gray-500 dark:text-gray-400">Já renovado até {formatarData(m.estado.fim_contratado)}.</p>
                 )}

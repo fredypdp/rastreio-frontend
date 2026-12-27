@@ -14,6 +14,7 @@ import { Subtela } from "@/components/ui/subtela";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
+import LinhasDeCobranca from "@/components/paineis/LinhasDeCobranca";
 import { COR_DO_ESTADO_PEDIDO, NOME_DO_ESTADO_PEDIDO } from "@/components/paineis/modulosPagamento";
 import {
   CAMPOS_PAGAMENTO_MANUAL_VAZIOS, CamposPagamentoManual, hojeEmLuanda, paraDadosPagamentoManual, validarPagamentoManual,
@@ -25,11 +26,11 @@ const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-PT");
 const NOME_DO_PLANO: Record<string, string> = { mensal: "Mensal", trimestral: "Trimestral", semestral: "Semestral", anual: "Anual" };
 
 /** Módulos que o FPP pode atribuir à mão (o espelho do catálogo do servidor; Comunicação tem pacotes e fica de fora). */
-const MODULOS_ATRIBUIVEIS: { id: ModuloId; porEstudante: boolean; planos: PlanoId[] }[] = [
-  { id: "gestao_academica", porEstudante: true, planos: ["mensal", "semestral", "anual"] },
-  { id: "financas", porEstudante: true, planos: ["mensal", "semestral", "anual"] },
-  { id: "servicos", porEstudante: true, planos: ["mensal", "semestral", "anual"] },
-  { id: "facturacao", porEstudante: false, planos: ["mensal", "trimestral", "semestral", "anual"] },
+const MODULOS_ATRIBUIVEIS: { id: ModuloId; planos: PlanoId[] }[] = [
+  { id: "gestao_academica", planos: ["mensal", "semestral", "anual"] },
+  { id: "financas", planos: ["mensal", "semestral", "anual"] },
+  { id: "servicos", planos: ["mensal", "semestral", "anual"] },
+  { id: "facturacao", planos: ["mensal", "trimestral", "semestral", "anual"] },
 ];
 
 type Alvo = { tipo: "cobranca"; pedido: PedidoFPP } | { tipo: "atribuicao" };
@@ -65,6 +66,22 @@ export default function PagamentosManuaisPainel() {
   const [erroModal, setErroModal] = useState<string | null>(null);
 
   const catalogo = MODULOS_ATRIBUIVEIS.find((m) => m.id === modulo) ?? MODULOS_ATRIBUIVEIS[0];
+  const ehGestao = modulo === "gestao_academica";
+  // Para os outros módulos: a academia tem Gestão Acadêmica paga? Com que limite?
+  const [infoAcademia, setInfoAcademia] = useState<{ codigo: string; contratada: boolean; limite: number } | null>(null);
+  const daAcademia = infoAcademia && infoAcademia.codigo === academia.trim() ? infoAcademia : null;
+  const semGestao = !ehGestao && daAcademia?.contratada === false;
+
+  const consultarAcademia = async () => {
+    const codigo = academia.trim();
+    if (!codigo || infoAcademia?.codigo === codigo) return;
+    try {
+      const d = (await modulosAdminService.assinaturaDaAcademia(codigo)).data;
+      setInfoAcademia({ codigo, contratada: d.gestao_academica_contratada !== false, limite: d.limite.vigente });
+    } catch {
+      setInfoAcademia(null); // o servidor decide ao pedir o código
+    }
+  };
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -90,6 +107,7 @@ export default function PagamentosManuaisPainel() {
     setCodigo("");
     setErroModal(null);
     setDataInicio("");
+    setInfoAcademia(null);
   };
   const fechar = () => {
     setAlvo(null);
@@ -107,9 +125,9 @@ export default function PagamentosManuaisPainel() {
     } else {
       const lim = Number.parseInt(limite, 10);
       if (!academia.trim()) return setErroModal("Informe o código da academia.");
-      if (catalogo.porEstudante && (!Number.isFinite(lim) || lim <= 0)) return setErroModal("Informe o limite de estudantes (maior que zero).");
+      if (ehGestao && (!Number.isFinite(lim) || lim <= 0)) return setErroModal("Informe o limite de estudantes (maior que zero).");
       if (dataInicio && dataInicio > hojeEmLuanda()) return setErroModal("A data de início não pode ser futura.");
-      corpo = { tipo: "atribuicao", codigo_academia: academia.trim(), modulo, plano, limite: catalogo.porEstudante ? lim : undefined, data_inicio: dataInicio || undefined, ...dados };
+      corpo = { tipo: "atribuicao", codigo_academia: academia.trim(), modulo, plano, limite: ehGestao ? lim : undefined, data_inicio: dataInicio || undefined, ...dados };
     }
     setEnviando(true);
     setErroModal(null);
@@ -184,6 +202,7 @@ export default function PagamentosManuaisPainel() {
                       <td className="space-x-1 py-2 pr-4">
                         <Badge color={COR_DO_ESTADO_PEDIDO[p.estado]}>{NOME_DO_ESTADO_PEDIDO[p.estado]}</Badge>
                         {p.pagamento_manual && <Badge color="info">Pago fora do sistema</Badge>}
+                        {p.resultado?.sem_gestao_academica && <Badge color="warning">Ativado sem Gestão Acadêmica: conferir</Badge>}
                         {p.pago_em_duplicidade && <Badge color="warning">Pago também no provedor: devolver</Badge>}
                       </td>
                       <td className="py-2">
@@ -212,7 +231,8 @@ export default function PagamentosManuaisPainel() {
               <>
                 {alvo.tipo === "atribuicao" && (
                   <div className="space-y-3">
-                    <div>
+                    {/* o blur do campo sobe até aqui: consulta a Gestão Acadêmica da academia */}
+                    <div onBlur={() => void consultarAcademia()}>
                       <Label>Código da academia</Label>
                       <InputField value={academia} onChange={(e) => setAcademia(e.target.value)} />
                     </div>
@@ -230,11 +250,17 @@ export default function PagamentosManuaisPainel() {
                         </select>
                       </div>
                     </div>
-                    {catalogo.porEstudante && (
+                    {ehGestao ? (
                       <div>
                         <Label>Limite de estudantes</Label>
                         <InputField value={limite} onChange={(e) => setLimite(e.target.value.replace(/\D/g, "").slice(0, 7))} inputMode="numeric" />
                       </div>
+                    ) : semGestao ? (
+                      <Alert variant="warning" title="Contrate primeiro a Gestão Acadêmica" message="Esta academia não tem Gestão Acadêmica paga em curso: atribua-a antes." />
+                    ) : (
+                      <p className="text-sm text-gray-600 dark:text-gray-300">
+                        O limite é o da Gestão Acadêmica da academia{daAcademia ? `: ${daAcademia.limite} estudantes` : ""}.
+                      </p>
                     )}
                     <div>
                       <Label>Data de início (opcional, vazio = agora)</Label>
@@ -247,7 +273,7 @@ export default function PagamentosManuaisPainel() {
                 <p className="text-xs text-gray-500 dark:text-gray-400">Vamos enviar um código de 6 dígitos para o seu e-mail. Nada muda antes de o confirmar.</p>
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="outline" type="button" onClick={fechar}>Cancelar</Button>
-                  <Button size="sm" type="button" onClick={pedirCodigo} disabled={enviando}>{enviando ? "Enviando..." : "Enviar código"}</Button>
+                  <Button size="sm" type="button" onClick={pedirCodigo} disabled={enviando || (alvo.tipo === "atribuicao" && semGestao)}>{enviando ? "Enviando..." : "Enviar código"}</Button>
                 </div>
               </>
             ) : (
@@ -256,6 +282,12 @@ export default function PagamentosManuaisPainel() {
                   Enviámos um código para <strong>{pedido.email_mascarado}</strong> (vale {Math.round(pedido.expira_em_segundos / 60)} minutos). Vai registar{" "}
                   <strong>{formatarKz(pedido.previa.valor)}</strong> pago por fora{pedido.previa.modulo ? ` — ${NOME_DO_MODULO[pedido.previa.modulo]}${pedido.previa.plano ? ` (${NOME_DO_PLANO[pedido.previa.plano] ?? pedido.previa.plano})` : ""}` : ""} para <strong>{pedido.previa.codigo_academia}</strong>.
                 </p>
+                {!!pedido.previa.diferencas?.length && (
+                  <div className="space-y-1">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">O valor inclui a diferença de estudantes dos outros módulos:</p>
+                    <LinhasDeCobranca linhas={pedido.previa.diferencas} />
+                  </div>
+                )}
                 <div>
                   <Label>Código de 6 dígitos</Label>
                   <InputField value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="000000" />

@@ -2443,6 +2443,13 @@ export interface TurmasEstudanteResponse {
 
 // ── Perfil e consultas ────────────────────────────────────────────────────────
 
+export interface PermissaoDetalhe {
+  chave: string;
+  nome: string;
+  descricao: string;
+  grupo: string;
+}
+
 /**
  * GET /meu-perfil
  * Retorna { tipo, academia } | { tipo, admin } | { tipo, estudante }
@@ -2458,6 +2465,8 @@ export interface MeuPerfilResponse {
   tipo_real?: UserType;
   /** Secretário: permissões concedidas pela academia (conjunto normalizado). */
   permissoes?: string[];
+  /** Secretário: as mesmas permissões com nome, descrição e grupo (para mostrar; a chave nunca é texto). */
+  permissoes_detalhes?: PermissaoDetalhe[];
   /** Campos da conta de secretário, professor ou encarregado (GET /meu-perfil). */
   id?: string;
   codigo?: string;

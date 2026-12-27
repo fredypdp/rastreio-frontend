@@ -16,7 +16,7 @@ export default function AssinaturaExcedentePainel() {
     >
       {t.erroPedidos && <Alert variant="error" title="Não foi possível carregar os pedidos" message={t.erroPedidos} />}
       <PagamentosEmAberto visiveis={t.visiveis} emAberto={t.emAberto} acompanhar={t.acompanhar} aposPagamento={t.aposPagamento} />
-      <ExcedenteCompraPainel elegivel={t.podeExcedente} pedidos={t.pedidos} onPedido={t.acompanhar} onRecarregarPedidos={t.carregarPedidos} />
+      <ExcedenteCompraPainel elegivel={t.podeExcedente} pedidos={t.pedidos} onPedido={t.acompanhar} onRecarregarPedidos={t.carregarPedidos} onLimiteAumentado={t.aposPagamento} />
     </AssinaturaSubtela>
   );
 }

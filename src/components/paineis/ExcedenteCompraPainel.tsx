@@ -3,36 +3,39 @@
 import { useState } from "react";
 import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
-import { NOME_DO_MODULO } from "@/lib/modulos/rotas";
-import type { CotacaoExcedenteResponse, MetodoPagamentoModulo, PedidoModulo } from "@/types/modulos";
+import type { CotacaoExcedente, MetodoPagamentoModulo, PedidoModulo } from "@/types/modulos";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
-import { NOME_DO_PLANO } from "@/components/paineis/modulosShared";
+import LinhasDeCobranca from "@/components/paineis/LinhasDeCobranca";
 import { CheckoutPagamento, ehPedidoPendente, pedidoAberto } from "@/components/paineis/modulosPagamento";
 
 /**
- * Compra de excedente de estudantes (Parte 10): mais vagas até ao fim do período
- * pago de cada módulo cobrado por estudante, numa cobrança única. O preço é por
- * estudante, pelos meses que faltam de cada módulo; o limite só sobe depois do
- * pagamento completo. Só com a Gestão Acadêmica paga em curso (a demonstração
- * não conta). O pagamento do pedido criado aparece em "Pagamentos em aberto".
+ * Mais estudantes (Parte 10, e Partes 41 e 47 do Plano 2): o limite é o da
+ * Gestão Acadêmica; os outros módulos pagos pagam só o que ainda não cobrem,
+ * numa cobrança única. Na Gestão Acadêmica só se paga o que passa de 1.000; sem
+ * nada a pagar, o limite sobe na hora. Só com a Gestão Acadêmica paga em curso
+ * (a demonstração não conta).
  */
 export default function ExcedenteCompraPainel({
   elegivel,
   pedidos,
   onPedido,
   onRecarregarPedidos,
+  onLimiteAumentado,
 }: {
   elegivel: boolean;
   pedidos: PedidoModulo[];
   onPedido: (p: PedidoModulo) => void;
   onRecarregarPedidos: () => Promise<void>;
+  /** O limite subiu sem pagamento: a tela relê a assinatura. */
+  onLimiteAumentado?: () => Promise<void>;
 }) {
   const [quantidadeTexto, setQuantidadeTexto] = useState("");
-  const [cotacao, setCotacao] = useState<CotacaoExcedenteResponse["data"] | null>(null);
+  const [cotacao, setCotacao] = useState<CotacaoExcedente | null>(null);
+  const [aumentando, setAumentando] = useState(false);
   const [calculando, setCalculando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [comprando, setComprando] = useState(false);
@@ -56,21 +59,39 @@ export default function ExcedenteCompraPainel({
     }
   };
 
-  const criarPedido = async (metodo: MetodoPagamentoModulo, telefone?: string) => {
+  const comprar = async (metodo?: MetodoPagamentoModulo, telefone?: string) => {
     if (!cotacao) return;
     try {
-      const r = await assinaturaService.comprarExcedente({ quantidade: cotacao.quantidade, metodo, telefone });
-      onPedido(r.data);
+      const r = await assinaturaService.comprarExcedente({ quantidade: cotacao.quantidade, limite_atual: cotacao.limite_atual, metodo, telefone });
       setComprando(false);
       setCotacao(null);
       setQuantidadeTexto("");
+      if ("sem_pagamento" in r) {
+        setMensagem(`Limite aumentado para ${r.data.limite_novo} estudantes, sem valor a pagar.`);
+        await onLimiteAumentado?.();
+        return;
+      }
+      onPedido(r.data);
       setMensagem("Pedido criado. Pague-o em \"Pagamentos em aberto\", no topo desta página: o limite só sobe depois do pagamento.");
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       if (!ehPedidoPendente(e)) throw e;
       await onRecarregarPedidos();
       setComprando(false);
-      setMensagem("Já existe um pedido de excedente em aberto. Pague-o ou cancele-o antes de fazer outro.");
+      setMensagem(formatApiError(e, "Há um pedido em aberto. Pague-o ou cancele-o antes de fazer outro."));
+    }
+  };
+
+  const aumentarSemPagar = async () => {
+    setAumentando(true);
+    setErro(null);
+    try {
+      await comprar();
+    } catch (e) {
+      setCotacao(null);
+      setErro(formatApiError(e, "Não foi possível aumentar o limite."));
+    } finally {
+      setAumentando(false);
     }
   };
 
@@ -86,8 +107,8 @@ export default function ExcedenteCompraPainel({
       ) : (
         <>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Precisa de mais vagas antes de renovar? Compre estudantes a mais: o limite sobe em todos os módulos cobrados por estudante que estão pagos, até ao fim do período de cada
-            um, e só depois do pagamento completo.
+            Precisa de mais vagas antes de renovar? Acrescente estudantes ao limite da Gestão Acadêmica. Os outros módulos pagos sobem juntos e pagam só o que ainda não
+            cobrem, até ao fim do período de cada um.
           </p>
           {mensagem && <Alert variant="info" title="Excedente" message={mensagem} />}
           <div className="flex flex-wrap items-end gap-3">
@@ -114,39 +135,20 @@ export default function ExcedenteCompraPainel({
 
           {cotacao && (
             <div className="space-y-3">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="text-gray-500 dark:text-gray-400">
-                    <tr>
-                      <th className="py-2 pr-4 font-medium">Módulo</th>
-                      <th className="py-2 pr-4 font-medium">Plano</th>
-                      <th className="py-2 pr-4 font-medium">Por estudante e mês</th>
-                      <th className="py-2 pr-4 font-medium">Meses que faltam</th>
-                      <th className="py-2 font-medium">Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-gray-700 dark:text-gray-300">
-                    {cotacao.linhas.map((l) => (
-                      <tr key={l.modulo} className="border-t border-gray-100 dark:border-white/[0.05]">
-                        <td className="py-2 pr-4">{NOME_DO_MODULO[l.modulo] ?? l.modulo}</td>
-                        <td className="py-2 pr-4">{NOME_DO_PLANO[l.plano] ?? l.plano}</td>
-                        <td className="py-2 pr-4">{formatarKz(l.preco_unitario)}</td>
-                        <td className="py-2 pr-4">{l.meses_restantes}</td>
-                        <td className="py-2">{formatarKz(l.valor)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <LinhasDeCobranca linhas={cotacao.linhas} />
               <p className="text-lg font-semibold text-gray-800 dark:text-white/90">
-                Total para {cotacao.quantidade} estudante(s): {formatarKz(cotacao.total)}
+                Novo limite: {cotacao.limite_novo} estudantes · total: {formatarKz(cotacao.total)}
               </p>
-              {!comprando ? (
+              {!cotacao.requer_pagamento ? (
+                <Button acao size="sm" type="button" disabled={aumentando} onClick={() => void aumentarSemPagar()}>
+                  {aumentando ? "Aumentando..." : "Aumentar o limite sem pagar"}
+                </Button>
+              ) : !comprando ? (
                 <Button acao size="sm" type="button" onClick={() => setComprando(true)}>
                   Comprar excedente
                 </Button>
               ) : (
-                <CheckoutPagamento valor={cotacao.total} rotulo={`Excedente de ${cotacao.quantidade} estudante(s)`} onConfirmar={criarPedido} />
+                <CheckoutPagamento valor={cotacao.total} rotulo={`Excedente de ${cotacao.quantidade} estudante(s)`} onConfirmar={comprar} />
               )}
             </div>
           )}

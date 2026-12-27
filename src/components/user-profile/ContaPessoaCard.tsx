@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Badge from '@/components/ui/badge/Badge';
 import ContatoComConfirmacao from './ContatoComConfirmacao';
 import VerificacaoTelefoneCard from './VerificacaoTelefoneCard';
-import type { MeuPerfilResponse } from '@/types/api';
+import type { MeuPerfilResponse, PermissaoDetalhe } from '@/types/api';
 import { ROTULOS_RELACAO } from '@/types/contas';
 
 const ROTULO_TIPO: Record<string, string> = {
@@ -14,6 +14,18 @@ const ROTULO_TIPO: Record<string, string> = {
   professor: 'Professor',
   encarregado: 'Encarregado',
 };
+
+const ROTULO_ESTADO: Record<string, string> = { ativo: 'Ativa', inativo: 'Inativa' };
+
+/** Agrupa as permissões pelo grupo do catálogo, na ordem em que o servidor as manda. */
+function porGrupo(detalhes: PermissaoDetalhe[]) {
+  const grupos = new Map<string, PermissaoDetalhe[]>();
+  for (const d of detalhes) {
+    if (!d.nome) continue;
+    grupos.set(d.grupo, [...(grupos.get(d.grupo) ?? []), d]);
+  }
+  return [...grupos.entries()];
+}
 
 /**
  * Perfil das contas de secretário, professor e encarregado: dados da conta,
@@ -30,13 +42,17 @@ export default function ContaPessoaCard({ profile, onAtualizado }: { profile: Me
     </div>
   );
 
+  const tipo = ROTULO_TIPO[profile.tipo_real ?? profile.tipo];
+  const estado = profile.status ? ROTULO_ESTADO[profile.status] : undefined;
+  const grupos = porGrupo(profile.permissoes_detalhes ?? []);
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800 lg:p-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">{profile.nome}</h4>
-          <Badge color="primary">{ROTULO_TIPO[profile.tipo_real ?? profile.tipo] ?? profile.tipo}</Badge>
-          {profile.status && <Badge color={profile.status === 'ativo' ? 'success' : 'warning'}>{profile.status}</Badge>}
+          {tipo && <Badge color="primary">{tipo}</Badge>}
+          {estado && <Badge color={profile.status === 'ativo' ? 'success' : 'warning'}>{`Conta ${estado.toLowerCase()}`}</Badge>}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {linha('Código de acesso', profile.codigo)}
@@ -58,11 +74,22 @@ export default function ContaPessoaCard({ profile, onAtualizado }: { profile: Me
         <div className="mt-4"><VerificacaoTelefoneCard telefone={profile.telefone ?? ''} /></div>
       </div>
 
-      {profile.permissoes && profile.permissoes.length > 0 && (
+      {grupos.length > 0 && (
         <div className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800 lg:p-6">
           <h4 className="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Minhas permissões</h4>
-          <div className="flex flex-wrap gap-2">
-            {profile.permissoes.map((p) => <Badge key={p} color="light">{p}</Badge>)}
+          <div className="space-y-3">
+            {grupos.map(([grupo, itens]) => (
+              <div key={grupo}>
+                <p className="mb-1 text-xs text-gray-500 dark:text-gray-400">{grupo}</p>
+                <div className="flex flex-wrap gap-2">
+                  {itens.map((p) => (
+                    <span key={p.chave} title={p.descricao}>
+                      <Badge color="light">{p.nome}</Badge>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

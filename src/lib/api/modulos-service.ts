@@ -20,6 +20,7 @@ import type {
   ConfirmarPagamentoManualResponse,
   CotacaoPlanoResponse,
   DemonstracaoResponse,
+  ExcedenteSemPagamentoResponse,
   MetodosPagamentoModulosResponse,
   ModuloId,
   ModulosAtivosResponse,
@@ -78,7 +79,7 @@ export const assinaturaService = {
 
   /** POST /academia/modulos/excedente — cobrança única do excedente de estudantes. */
   comprarExcedente: (data: ComprarExcedenteRequest, token?: string) =>
-    api.post<PedidoCriadoResponse, ComprarExcedenteRequest>('/academia/modulos/excedente', data, opcoes(token)),
+    api.post<PedidoCriadoResponse | ExcedenteSemPagamentoResponse, ComprarExcedenteRequest>('/academia/modulos/excedente', data, opcoes(token)),
 
   /** GET /academia/modulos/pedidos — do mais recente ao mais antigo (máx. 50 por página). */
   listarPedidos: async (limit = 20, offset = 0, token?: string) =>

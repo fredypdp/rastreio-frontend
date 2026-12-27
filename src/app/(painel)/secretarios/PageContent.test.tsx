@@ -87,6 +87,18 @@ describe('Secretários: Reenviar credenciais', () => {
   });
 });
 
+describe('Secretários: dica das permissões (Parte 46)', () => {
+  it('mostra os nomes e nunca a chave de uma permissão sem nome', async () => {
+    Object.values(servico).forEach((f) => f.mockReset());
+    servico.listar.mockResolvedValue({ data: [conta({ permissoes: ['turmas.ver', 'chave.sem_nome'] })], total: 1 });
+    servico.listarPermissoes.mockResolvedValue({ data: [{ chave: 'turmas.ver', rotulo: 'Ver turmas', descricao: '', grupo: 'Turmas' }] });
+    const { container } = render(<SecretariosPageContent />);
+    expect(await screen.findByTitle('Ver turmas')).toBeTruthy();
+    expect(container.innerHTML).not.toContain('chave.sem_nome');
+    expect(container.innerHTML).not.toContain('turmas.ver');
+  });
+});
+
 describe('Secretários: e-mail obrigatório (Parte 31)', () => {
   beforeEach(() => {
     Object.values(servico).forEach((f) => f.mockReset());

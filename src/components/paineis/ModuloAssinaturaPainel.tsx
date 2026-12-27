@@ -6,7 +6,7 @@ import { assinaturaService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { useModulos } from "@/context/ModulosContext";
 import { NOME_DO_MODULO, ROTA_ASSINATURA } from "@/lib/modulos/rotas";
-import type { CotacaoPlano, MetodoPagamentoModulo, ModuloCatalogo, ModuloId, PedidoModulo, PlanoId } from "@/types/modulos";
+import type { CotacaoPlano, MetodoPagamentoModulo, ModuloCatalogo, LinhaExcedente, ModuloId, PedidoModulo, PlanoId } from "@/types/modulos";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import Icon from "@/components/ui/Icon";
@@ -19,16 +19,18 @@ import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
 import { NOME_DO_PLANO, resumoDoEstado } from "@/components/paineis/modulosShared";
 import { CheckoutPagamento, PagamentoDoPedido, ehPedidoPendente, pedidoAberto, usePedidosModulos } from "@/components/paineis/modulosPagamento";
+import LinhasDeCobranca from "@/components/paineis/LinhasDeCobranca";
 
 const LIMITE_CORTE_GESTAO = 1000;
 
 /** Plano escolhido para contratar: o que o checkout mostra e o que o pedido envia. */
-type PlanoEscolhido = { plano: PlanoId; total: number; limite?: number };
+type PlanoEscolhido = { plano: PlanoId; total: number; limite?: number; diferencas?: LinhaExcedente[] };
 
 /**
  * /assinatura/[modulo] — planos, preços e contratação de um módulo (destino do
- * aviso CTA). Nos módulos que cobram por estudante a academia informa o limite e
- * vê o preço de cada plano ao preço VIGENTE (o período contratado congela o
+ * aviso CTA). O limite de estudantes só se informa na Gestão Acadêmica; os outros
+ * módulos herdam-no e só se contratam com ela paga. Vê-se o preço de cada plano
+ * ao preço VIGENTE (o período contratado congela o
  * preço do pedido). Contratar cria um pedido e a cobrança no provedor do Spuri;
  * o módulo só ativa quando o pagamento é confirmado (o servidor decide).
  */
@@ -41,6 +43,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const [sugestao, setSugestao] = useState(0);
   const [limiteTexto, setLimiteTexto] = useState("");
   const [cotacoes, setCotacoes] = useState<CotacaoPlano[]>([]);
+  const [gestaoContratada, setGestaoContratada] = useState(true);
   const [carregando, setCarregando] = useState(true);
   const [calculando, setCalculando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const [idMostrado, setIdMostrado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const cotar = useCallback(async (m: ModuloCatalogo, limite: number) => {
+  const cotar = useCallback(async (m: ModuloCatalogo, limite?: number) => {
     setCalculando(true);
     setErroCotacao(null);
     try {
@@ -73,6 +76,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
       const r = (await assinaturaService.minha()).data;
       setCatalogo(r.modulos?.find((x) => x.id === id) ?? null);
       setAtivos(r.limite.estudantes_ativos);
+      setGestaoContratada(r.gestao_academica_contratada !== false);
     } catch {
       /* o estado completo recarrega ao reabrir a página */
     }
@@ -93,7 +97,10 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
         const s = r.limite.vigente > 0 ? r.limite.vigente : r.limite.anterior > 0 ? r.limite.anterior : Math.max(r.limite.estudantes_ativos, 1);
         setSugestao(s);
         setLimiteTexto(String(s));
-        if (m?.cobra_por_estudante) await cotar(m, s);
+        const contratada = r.gestao_academica_contratada !== false;
+        setGestaoContratada(contratada);
+        if (m?.id === "gestao_academica") await cotar(m, s);
+        else if (m?.cobra_por_estudante && contratada) await cotar(m);
       } catch (e) {
         if (!cancelado) setErro(formatApiError(e, "Não foi possível carregar os planos."));
       } finally {
@@ -116,7 +123,10 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const abertoDoModulo = pedidos.find((p) => p.tipo === "contratacao" && p.modulo === id && pedidoAberto(p));
   const mostrado = pedidos.find((p) => p.id === idMostrado) ?? abertoDoModulo;
   const planoNome = (plano: PlanoId) => catalogo?.planos.find((p) => p.id === plano)?.nome ?? NOME_DO_PLANO[plano] ?? plano;
-  const podeContratar = !abertoDoModulo && catalogo?.tipo_preco !== "pacotes";
+  const ehGestao = id === "gestao_academica";
+  // Sem Gestão Acadêmica paga, os outros módulos não se contratam (o servidor também recusa).
+  const semGestao = !ehGestao && !gestaoContratada;
+  const podeContratar = !abertoDoModulo && !semGestao && catalogo?.tipo_preco !== "pacotes";
 
   // O pedido que a pessoa acompanha continua visível quando muda de estado (pago, cancelado...):
   // sem isto a confirmação desaparecia no instante em que o pedido deixava de estar aberto.
@@ -128,7 +138,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   const criarPedido = async (metodo: MetodoPagamentoModulo, telefone?: string) => {
     if (!escolhido) return;
     try {
-      const r = await assinaturaService.contratar({ modulo: id, plano: escolhido.plano, limite: escolhido.limite, metodo, telefone });
+      const r = await assinaturaService.contratar({ modulo: id, plano: escolhido.plano, limite: ehGestao ? escolhido.limite : undefined, metodo, telefone });
       atualizarPedido(r.data);
       setIdMostrado(r.data.id);
       setEscolhido(null);
@@ -138,7 +148,7 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
       // Já há outro pedido aberto: mostra-o em vez de criar um segundo.
       await carregarPedidos();
       setEscolhido(null);
-      setAviso("Já existe um pedido em aberto para este módulo. Pague-o ou cancele-o antes de fazer outro.");
+      setAviso(formatApiError(e, "Já existe um pedido em aberto. Pague-o ou cancele-o antes de fazer outro."));
     }
   };
 
@@ -185,7 +195,26 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
             </section>
           )}
 
-          {catalogo.cobra_por_estudante && (
+          {semGestao && catalogo.tipo_preco !== "pacotes" && (
+            <section aria-label="Planos" className="space-y-3 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+              <Alert variant="warning" title="Contrate primeiro a Gestão Acadêmica" message="Este módulo só pode ser contratado ou renovado com a Gestão Acadêmica paga. A demonstração gratuita não conta." />
+              <Link href={`${ROTA_ASSINATURA}/gestao_academica`} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
+                Ir para a Gestão Acadêmica
+              </Link>
+              {catalogo.precos[0] && (
+                <p className="text-sm text-gray-600 dark:text-gray-300">Hoje: {formatarKz(catalogo.precos[0].valor)} por estudante e por mês.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {catalogo.planos.filter((p) => !p.gratuito).map((p) => (
+                  <Button key={p.id} size="sm" type="button" disabled>
+                    Contratar plano {p.nome.toLowerCase()}
+                  </Button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {ehGestao && (
             <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
               <h2 className="font-semibold text-gray-800 dark:text-white/90">Limite de estudantes</h2>
               <div className="flex flex-wrap items-end gap-3">
@@ -200,49 +229,40 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Sugerido: {sugestao} (o limite atual ou do contrato anterior). Estudantes ativos hoje: {ativos}; o limite não pode ser menor que isso.
               </p>
-              {id === "gestao_academica" && (
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Até {LIMITE_CORTE_GESTAO} estudantes o valor mensal é fixo; acima disso, paga-se por estudante. O excedente comprado depois é sempre cobrado por estudante,
-                  por isso definir {LIMITE_CORTE_GESTAO} logo no início pode sair mais barato do que um limite menor mais excedente.
-                </p>
-              )}
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Até {LIMITE_CORTE_GESTAO} estudantes o valor mensal é fixo; acima disso, paga-se por estudante. Os outros módulos usam este mesmo limite.
+              </p>
               {erroCotacao && <Alert variant="error" title="Não foi possível calcular" message={erroCotacao} />}
             </section>
           )}
 
-          {catalogo.cobra_por_estudante && cotacoes.length > 0 && (
+          {!ehGestao && !semGestao && catalogo.cobra_por_estudante && (
+            <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+              <h2 className="font-semibold text-gray-800 dark:text-white/90">Limite de estudantes</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Este módulo usa o limite da Gestão Acadêmica{cotacoes[0]?.limite ? `: ${cotacoes[0].limite} estudantes` : ""}. Para mudar o limite, use a Gestão Acadêmica.
+              </p>
+              {erroCotacao && <Alert variant="error" title="Não foi possível calcular" message={erroCotacao} />}
+            </section>
+          )}
+
+          {!semGestao && catalogo.cobra_por_estudante && cotacoes.length > 0 && (
             <section aria-label="Planos" className="grid gap-4 md:grid-cols-3">
               {cotacoes.map((c) => (
                 <article key={c.plano} className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
                   <h3 className="font-semibold text-gray-800 dark:text-white/90">{catalogo.planos.find((p) => p.id === c.plano)?.nome ?? c.plano}</h3>
-                  <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">{formatarKz(c.total)}</p>
+                  <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">{formatarKz(c.total_a_pagar)}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {formatarKz(c.valor_mensal)} por mês × {c.meses} {c.meses === 1 ? "mês" : "meses"} · até {c.limite} estudantes
                   </p>
+                  {!!c.diferencas?.length && (
+                    <p className="text-sm text-gray-600 dark:text-gray-300">Inclui {formatarKz(c.total_a_pagar - c.total)} de diferença de estudantes, detalhada antes de pagar.</p>
+                  )}
                   <div className="mt-auto pt-2">
-                    <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: c.plano, total: c.total, limite: c.limite })}>
+                    <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: c.plano, total: c.total_a_pagar, limite: c.limite, diferencas: c.diferencas })}>
                       Contratar
                     </Button>
                   </div>
-                </article>
-              ))}
-            </section>
-          )}
-
-          {catalogo.tipo_preco === "fixo_por_plano" && (
-            <section aria-label="Planos" className="grid gap-4 md:grid-cols-4">
-              {catalogo.planos.map((p) => (
-                <article key={p.id} className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
-                  <h3 className="font-semibold text-gray-800 dark:text-white/90">{p.nome}</h3>
-                  <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">{p.valor !== undefined ? formatarKz(p.valor) : "—"}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Preço fixo, independente do número de estudantes.</p>
-                  {p.valor !== undefined && !p.gratuito && (
-                    <div className="mt-auto pt-2">
-                      <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: p.id, total: p.valor as number })}>
-                        Contratar
-                      </Button>
-                    </div>
-                  )}
                 </article>
               ))}
             </section>
@@ -273,6 +293,14 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
                   Escolher outro plano
                 </Button>
               </div>
+              {!!escolhido.diferencas?.length && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                    {nome}: {formatarKz(escolhido.total - escolhido.diferencas.reduce((s, l) => s + l.valor, 0))}. No mesmo pagamento, a diferença de estudantes:
+                  </p>
+                  <LinhasDeCobranca linhas={escolhido.diferencas} />
+                </div>
+              )}
               <CheckoutPagamento valor={escolhido.total} rotulo={`Total do plano ${planoNome(escolhido.plano).toLowerCase()}`} onConfirmar={criarPedido} />
             </section>
           )}

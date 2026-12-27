@@ -26,8 +26,8 @@ export default function RegrasDeCobrancaPainel() {
       descricao="Tudo o que muda o valor que você paga ou o que o seu módulo permite, explicado de forma simples. Os preços de hoje estão na página de cada módulo."
     >
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao titulo="Módulos independentes">
-          <p>Cada módulo (Gestão Acadêmica, Finanças, Facturação, Serviços e Comunicação) tem o seu próprio prazo e é contratado à parte. Contratar um não obriga a contratar os outros.</p>
+        <Secao titulo="Módulos">
+          <p>Cada módulo tem o seu próprio prazo. A <b>Gestão Acadêmica é a base</b>: os outros módulos só se contratam ou renovam com ela paga em curso (a demonstração não conta). Se ela terminar, os módulos já pagos continuam a funcionar para os estudantes já cadastrados.</p>
           <p>Um módulo fica <b>ativo</b> enquanto o seu período estiver em curso. Quando o prazo termina, ele desativa sozinho, sem ninguém precisar fazer nada: as consultas continuam a funcionar, mas as ações do módulo ficam bloqueadas até renovar.</p>
         </Secao>
 
@@ -38,8 +38,7 @@ export default function RegrasDeCobrancaPainel() {
         <Secao titulo="Como o valor é calculado">
           <ul className="list-disc space-y-1 pl-5">
             <li><b>Gestão Acadêmica:</b> valor mensal fixo até um certo número de estudantes; acima disso, paga-se por estudante.</li>
-            <li><b>Finanças e Serviços:</b> valor por estudante, por mês, vezes o limite contratado.</li>
-            <li><b>Facturação:</b> preço fixo por plano, não depende do número de estudantes.</li>
+            <li><b>Finanças, Facturação e Serviços:</b> valor por estudante, por mês, vezes o limite da Gestão Acadêmica, pelos meses do plano de cada um.</li>
             <li><b>Comunicação:</b> pacotes de SMS (a compra ainda não está disponível).</li>
           </ul>
         </Secao>
@@ -48,16 +47,18 @@ export default function RegrasDeCobrancaPainel() {
           <p>O <b>limite</b> é o número de estudantes ativos que o contrato cobre. Conta como <b>ativo</b> o estudante com vínculo atual com a instituição e pelo menos um nível em andamento. Estudante finalizado, inativo ou desvinculado libera a vaga.</p>
           <p>Ao atingir o limite, o cadastro de um estudante novo é recusado e o sistema avisa para comprar o excedente. Reativar ou revincular um estudante que já existe não é barrado pelo limite.</p>
           <p>Ao renovar, o limite novo não pode ser menor que o número de estudantes ativos de hoje.</p>
+          <p>O limite define-se só na Gestão Acadêmica. Quando ele sobe, os outros módulos pagos pagam a diferença no mesmo pedido. Quando desce numa renovação, não há devolução: cada módulo conserva o que pagou até ao fim.</p>
         </Secao>
 
         <Secao titulo="Mais estudantes (excedente)">
-          <p>Se precisar de mais vagas antes do fim do período, compre o <b>excedente</b>. O valor é, para cada módulo que cobra por estudante:</p>
-          <p className="rounded-lg bg-gray-50 p-3 text-gray-700 dark:bg-white/[0.04] dark:text-gray-200">preço por estudante do período × estudantes a mais × meses que faltam</p>
+          <p>Se precisar de mais vagas antes do fim do período, compre o <b>excedente</b>. Numa só cobrança, para cada módulo pago:</p>
+          <p className="rounded-lg bg-gray-50 p-3 text-gray-700 dark:bg-white/[0.04] dark:text-gray-200">preço por estudante do período × estudantes a cobrar × meses que faltam</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>Os <b>meses que faltam</b> são os dias restantes divididos por 30, arredondados para cima.</li>
             <li>Só existe excedente para módulos com um <b>período pago em curso</b>. A demonstração gratuita e módulos que já acabaram não pagam excedente.</li>
             <li>Depois de confirmado o pagamento, o limite sobe na hora e vale até o fim do período.</li>
-            <li>O excedente é sempre cobrado por estudante. Em alguns casos, contratar um limite maior logo no início sai mais barato do que um limite menor mais excedente.</li>
+            <li>Na Gestão Acadêmica só se paga o que passar de 1.000 estudantes. Nos outros módulos paga-se cada estudante que ainda não esteja coberto.</li>
+            <li>Quando não há nada a pagar, o limite sobe na hora, sem pedido.</li>
           </ul>
           <p><Link href={`${ROTA_ASSINATURA}/excedente`} className="font-medium text-brand-600 hover:underline dark:text-brand-400">Ir para Mais estudantes (excedente)</Link></p>
         </Secao>
