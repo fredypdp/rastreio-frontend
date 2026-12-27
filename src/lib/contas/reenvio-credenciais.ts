@@ -35,11 +35,8 @@ export function textoConfirmacaoReenvio(nome: string, canal: CanalCredenciais): 
   return `Gerar uma nova senha temporária para ${nome} e enviá-la por ${NOME_DO_CANAL[canal]}? A senha atual e as sessões abertas dessa conta deixam de valer.`;
 }
 
+// Só motivos que a pessoa pode resolver. Causas internas do sistema nunca vão para a tela.
 const PORQUE: Partial<Record<NonNullable<CredenciaisEnvio['motivo']>, string>> = {
-  ambiente_nao_producao: 'este ambiente não é de produção',
-  provedor_nao_configurado: 'nenhum provedor de SMS padrão está configurado',
-  canal_email_indisponivel: 'o envio de e-mail não está configurado',
-  falha_envio: 'houve uma falha no envio',
   telefone_invalido: 'o telefone cadastrado não é válido',
 };
 

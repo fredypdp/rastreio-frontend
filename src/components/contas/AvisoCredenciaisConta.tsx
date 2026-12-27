@@ -18,17 +18,9 @@ export default function AvisoCredenciaisConta({ credenciais, quem }: { credencia
       </p>
     );
   }
-  const porque =
-    credenciais.motivo === 'ambiente_nao_producao'
-      ? `Este ambiente não é de produção: ${porEmail ? 'o e-mail' : 'o SMS'} não foi enviado.`
-      : credenciais.motivo === 'provedor_nao_configurado'
-        ? 'Nenhum provedor de SMS padrão está configurado.'
-        : credenciais.motivo === 'canal_email_indisponivel'
-          ? 'O envio de e-mail não está configurado.'
-          : `Não foi possível enviar ${porEmail ? 'o e-mail' : 'o SMS'}.`;
   return (
     <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-      {porque} A conta foi criada e continua ativa, mas {quem} ainda não recebeu as credenciais. Quando o envio estiver resolvido, use
+      Não foi possível enviar {porEmail ? 'o e-mail' : 'o SMS'}. A conta foi criada e continua ativa, mas {quem} ainda não recebeu as credenciais. Tente mais tarde com
       “Reenviar credenciais” na lista abaixo: não é preciso excluir a conta nem criá-la de novo.
     </p>
   );

@@ -24,8 +24,14 @@ describe('AvisoCredenciaisConta', () => {
     expect(texto).not.toMatch(/exclua esta conta/i);
   });
 
-  it('e-mail não configurado tem texto próprio', () => {
-    render(<AvisoCredenciaisConta quem="Ana" credenciais={{ canal: 'email', enviada: false, motivo: 'canal_email_indisponivel' }} />);
-    expect(screen.getByText(/envio de e-mail não está configurado/i)).toBeTruthy();
+  it('nenhum motivo interno chega à tela, mesmo que o servidor o mande', () => {
+    for (const motivo of ['ambiente_nao_producao', 'provedor_nao_configurado', 'canal_email_indisponivel']) {
+      const { container, unmount } = render(
+        <AvisoCredenciaisConta quem="Ana" credenciais={{ canal: 'email', enviada: false, motivo: motivo as never }} />,
+      );
+      expect(container.textContent).toContain('Não foi possível enviar o e-mail');
+      expect(container.textContent).not.toMatch(/ambiente|produção|provedor|configurad/i);
+      unmount();
+    }
   });
 });

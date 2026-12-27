@@ -231,8 +231,8 @@ export const encarregadoService = {
   atualizarRelacao: (codigoEstudante: string, data: { relacao?: RelacaoEncarregado; relacao_outro?: string }, token?: string) =>
     api.put<{ message: string }, { relacao?: RelacaoEncarregado; relacao_outro?: string }>(`/encarregado/educandos/${id(codigoEstudante)}/relacao`, data, opcoes(token)),
 
-  /** GET /academia/encarregados/buscar — confirma se o encarregado já existe (por telefone ou e-mail). */
-  buscar: (filtro: { telefone?: string; email?: string }, token?: string) =>
+  /** GET /academia/encarregados/buscar — confirma se o encarregado já existe (telefone, e-mail, BI ou passaporte). */
+  buscar: (filtro: { telefone?: string; email?: string; bilhete_identidade?: string; passaporte?: string }, token?: string) =>
     api.get<BuscarEncarregadoResponse>(`/academia/encarregados/buscar${consulta(filtro)}`, opcoes(token)),
 
   /**

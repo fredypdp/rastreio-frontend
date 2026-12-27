@@ -21,6 +21,10 @@ export interface EncarregadoNaLista {
   status?: string;
   documento?: DocumentoDaConta;
   total_educandos?: number;
+  /** Credenciais ainda por confirmar (senha temporária). */
+  deve_alterar_senha?: boolean;
+  /** O servidor diz quem pode reenviar (mesma regra da rota). */
+  pode_reenviar_credenciais?: boolean;
 }
 
 export interface EducandoDoEncarregado {
@@ -28,6 +32,9 @@ export interface EducandoDoEncarregado {
   nome: string;
   status?: string;
   codigo_academia?: string | null;
+  nome_academia?: string | null;
+  turma?: string | null;
+  ano?: string | null;
   relacao?: string | null;
   relacao_outro?: string | null;
   vinculado_em: string;
@@ -53,6 +60,8 @@ export interface FiltrosDeEncarregados {
   busca?: string;
   vinculo?: VinculoDoEncarregado;
   documento?: '' | 'completo' | 'incompleto';
+  /** Só na visão do administrador. */
+  academia?: string;
   page?: number;
 }
 

@@ -877,7 +877,7 @@ function TelaDocumentacaoEstudante({ estudante, onVoltar, onConcluido }: { estud
       {erro && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">{erro}</div>}
 
       <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-        <p className="mb-4 text-sm text-gray-500">Envie PDFs de até 10MB. A lista abaixo segue a política documental da API para dados textuais, ano acadêmico e certificados alternativos deste estudante.</p>
+        <p className="mb-4 text-sm text-gray-500">Envie PDFs de até 10MB. A lista abaixo depende dos dados, do ano acadêmico e dos certificados deste estudante.</p>
         {camposPendentes.length === 0 && (
           <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
             Não há documentos pendentes detectados na consulta atual deste estudante.

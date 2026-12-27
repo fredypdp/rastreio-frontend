@@ -47,8 +47,13 @@ describe('feedbackDoReenvio', () => {
     expect(f.tipo).toBe('erro');
     expect(f.texto).toContain('foi redefinida');
     expect(f.texto).toContain('continua ativa');
-    expect(f.texto).toContain('falha no envio');
-    expect(feedbackDoReenvio(res({ canal: 'email', enviada: false, motivo: 'canal_email_indisponivel' }), 'Ana').texto).toContain('e-mail não está configurado');
+  });
+
+  it('nunca mostra a causa interna da falha', () => {
+    for (const motivo of ['ambiente_nao_producao', 'provedor_nao_configurado', 'canal_email_indisponivel', 'canal_indisponivel']) {
+      const texto = feedbackDoReenvio(res({ canal: 'email', enviada: false, motivo: motivo as never }), 'Ana').texto;
+      expect(texto).not.toMatch(/ambiente|produção|provedor|configurad/i);
+    }
   });
 
   it('resposta sem credenciais não quebra', () => {

@@ -1031,13 +1031,11 @@ export interface CredenciaisEnvio {
   canal: 'sms' | 'email';
   enviada: boolean;
   motivo?:
-    | 'ambiente_nao_producao'
-    | 'provedor_nao_configurado'
     | 'falha_envio'
     | 'em_fila'
     | 'telefone_invalido'
-    | 'canal_indisponivel'
-    | 'canal_email_indisponivel';
+    | 'conta_ainda_nao_disponivel'
+    | 'demonstracao_credenciais_pendentes';
 }
 
 /** POST /estudantes/:codigo/credenciais/reenviar e equivalentes de academia/admin. */

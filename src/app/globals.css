@@ -188,7 +188,12 @@
     cursor: pointer;
   }
   body {
-    @apply relative font-normal font-outfit z-1 bg-gray-50;
+    /* Sem cor de texto no tema escuro, tudo o que não declara cor herdava preto. */
+    @apply relative font-normal font-outfit z-1 bg-gray-50 dark:bg-gray-900 dark:text-gray-300;
+  }
+  /* Controlos nativos (datas, listas, barras de rolagem) no tema escuro. */
+  html.dark {
+    color-scheme: dark;
   }
 }
 

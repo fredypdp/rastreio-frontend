@@ -14,11 +14,8 @@ export function descreverEnvioCredenciais(credenciais: CredenciaisEnvio | undefi
   if (credenciais.enviada) {
     return { tipo: 'ok', texto: `As credenciais temporárias foram enviadas por ${canal} ${destino}. Deverão ser trocadas no primeiro acesso.` };
   }
+  // Ao utilizador só se diz o que ele pode fazer: nunca a causa interna da falha.
   switch (credenciais.motivo) {
-    case 'ambiente_nao_producao':
-      return { tipo: 'aviso', texto: 'Este ambiente não é de produção: as credenciais NÃO foram enviadas por SMS.' };
-    case 'provedor_nao_configurado':
-      return { tipo: 'aviso', texto: 'Nenhum provedor de SMS padrão está configurado: as credenciais NÃO foram enviadas. Depois de configurar o provedor, use "Reenviar credenciais".' };
     case 'em_fila':
       return { tipo: 'ok', texto: `As credenciais temporárias estão na fila de envio por ${canal} ${destino}.` };
     default:

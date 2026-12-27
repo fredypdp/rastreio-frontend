@@ -4,6 +4,9 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
+import SearchableSelect from "@/components/form/SearchableSelect";
+import ReenviarCredenciaisEncarregado from "./ReenviarCredenciaisEncarregado";
+import { consultasService } from "@/lib/api";
 import { useUserType } from "@/hooks/useRoutePermission";
 import { formatApiError } from "@/lib/api/client";
 import { encarregadosService, type FiltrosDeEncarregados, type PaginaDeEncarregados } from "@/lib/api/encarregados-service";
@@ -19,6 +22,17 @@ export default function ListaEncarregados() {
   const [busca, setBusca] = useState("");
   const [dados, setDados] = useState<PaginaDeEncarregados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [academias, setAcademias] = useState<{ value: string; label: string }[]>([]);
+  const [versao, setVersao] = useState(0);
+
+  useEffect(() => {
+    if (!admin) return;
+    let cancelado = false;
+    consultasService.listarAcademias()
+      .then((r) => { if (!cancelado) setAcademias(r.academias.map((a) => ({ value: a.codigo_academia, label: `${a.nome} (${a.codigo_academia})` }))); })
+      .catch(() => {}); // sem a lista, os outros filtros continuam a funcionar
+    return () => { cancelado = true; };
+  }, [admin]);
 
   useEffect(() => {
     if (!user) return;
@@ -27,7 +41,7 @@ export default function ListaEncarregados() {
       .then((resposta) => { if (!cancelado) { setErro(null); setDados(resposta); } })
       .catch((e) => { if (!cancelado) setErro(formatApiError(e, "Não foi possível carregar os encarregados.")); });
     return () => { cancelado = true; };
-  }, [admin, filtros, user]);
+  }, [admin, filtros, user, versao]);
 
   const paginas = dados ? Math.max(1, Math.ceil(dados.total / dados.limit)) : 1;
   const pagina = filtros.page ?? 1;
@@ -38,6 +52,12 @@ export default function ListaEncarregados() {
       <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); setFiltros((f) => ({ ...f, busca: busca.trim(), page: 1 })); }}>
         <input aria-label="Procurar encarregado" className={`${CAMPO} min-w-60 flex-1`} value={busca} onChange={(e) => setBusca(e.target.value)}
           placeholder="Nome, telefone, e-mail, BI ou passaporte" />
+        {admin && (
+          <div className="min-w-64">
+            <SearchableSelect inputId="filtro-academia" placeholder="Todas as instituições" isClearable options={academias} value={filtros.academia ?? ""}
+              onChange={(academia) => setFiltros((f) => ({ ...f, academia, page: 1 }))} />
+          </div>
+        )}
         {admin ? (
           <select aria-label="Documento" className={CAMPO} value={filtros.documento ?? ""}
             onChange={(e) => setFiltros((f) => ({ ...f, documento: e.target.value as FiltrosDeEncarregados["documento"], page: 1 }))}>
@@ -63,8 +83,8 @@ export default function ListaEncarregados() {
       {dados && dados.data.length > 0 && (
         <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-white/[0.03]">
           {dados.data.map((e) => (
-            <li key={e.codigo}>
-              <Link href={`/estudantes/encarregados/${encodeURIComponent(e.codigo)}`} className="flex flex-wrap items-center justify-between gap-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-800/40">
+            <li key={e.codigo} className="flex flex-wrap items-start justify-between gap-2 p-4">
+              <Link href={`/estudantes/encarregados/${encodeURIComponent(e.codigo)}`} className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/40">
                 <span>
                   <span className="block font-medium text-gray-900 dark:text-white">{e.nome}</span>
                   <span className="text-xs text-gray-500 dark:text-gray-400">{e.codigo}{e.telefone ? ` · ${e.telefone}` : ""}</span>
@@ -73,11 +93,14 @@ export default function ListaEncarregados() {
                   {e.vinculo === "anterior" ? "Vínculo anterior" : (
                     <>
                       <span className="block">{textoDoDocumento(e.documento)}</span>
-                      <span>{e.total_educandos ?? 0} educando(s) · {e.status}</span>
+                      <span>{e.total_educandos ?? 0} educando(s) · {e.status}{e.deve_alterar_senha ? " · credenciais pendentes" : ""}</span>
                     </>
                   )}
                 </span>
               </Link>
+              {e.deve_alterar_senha && e.pode_reenviar_credenciais && e.id && (
+                <ReenviarCredenciaisEncarregado id={e.id} nome={e.nome} onFeito={() => setVersao((v) => v + 1)} />
+              )}
             </li>
           ))}
         </ul>

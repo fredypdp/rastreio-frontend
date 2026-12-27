@@ -13,7 +13,6 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { Modal } from "@/components/ui/modal";
 import { Subtela } from "@/components/ui/subtela";
 import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
@@ -46,7 +45,7 @@ const FORMULARIO_VAZIO: Formulario = { nome: "", genero: "masculino", data_nasci
 
 export default function ProfessoresPageContent() {
   const termos = useTermos();
-  const { confirmar, dialogo } = useConfirmacao();
+  const { confirmar, dialogo } = useConfirmacao({ subtela: true });
   const { emDemonstracao } = useModulos();
   const { user } = useUserCookie();
   const podeGerir = temPermissao(user, "professores.gerir");
@@ -72,7 +71,6 @@ export default function ProfessoresPageContent() {
   const [erroDisciplina, setErroDisciplina] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  const [aEliminar, setAEliminar] = useState<ProfessorComVinculos | null>(null);
   const [reenviandoId, setReenviandoId] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
@@ -154,6 +152,16 @@ export default function ProfessoresPageContent() {
     } catch (err) {
       setErro(formatApiError(err, falha));
     }
+  };
+
+  const eliminar = async (p: ProfessorComVinculos) => {
+    const ok = await confirmar({
+      titulo: 'Excluir professor',
+      mensagem: `${p.professor.nome} deixa de poder entrar e as suas disciplinas e turmas terminam. O histórico fica registado.`,
+      confirmar: 'Excluir',
+      perigo: true,
+    });
+    if (ok) await acao(() => professorService.eliminar(p.professor.id), 'Não foi possível excluir o professor.', 'Professor excluído.');
   };
 
   // Parte 28 (Tarefa 55 / back-end Tarefa 152): nova senha temporária, por SMS (por e-mail na demonstração).
@@ -250,7 +258,7 @@ export default function ProfessoresPageContent() {
                   {podeGerir && <th className="py-2 text-right">Ações</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-gray-100 text-gray-700 dark:divide-gray-800 dark:text-gray-300">
                 {professores.map((p) => (
                   <tr key={p.professor.id}>
                     <td className="py-3 pr-4 font-medium text-gray-800 dark:text-white/90">{p.professor.nome}</td>
@@ -280,7 +288,7 @@ export default function ProfessoresPageContent() {
                           <Button size="sm" variant="outline" onClick={() => acao(() => (p.professor.status === "ativo" ? professorService.desativar(p.professor.id) : professorService.ativar(p.professor.id)), "Não foi possível alterar o estado.")}>
                             {p.professor.status === "ativo" ? "Desativar" : "Ativar"}
                           </Button>
-                          <Button size="sm" variant="danger" onClick={() => setAEliminar(p)}>Excluir</Button>
+                          <Button size="sm" variant="danger" onClick={() => eliminar(p)}>Excluir</Button>
                         </div>
                       </td>
                     )}
@@ -395,29 +403,6 @@ export default function ProfessoresPageContent() {
         )}
       </Subtela>
 
-      {/* Confirmação simples (sem campos): continua modal */}
-      <Modal isOpen={aEliminar !== null} onClose={() => setAEliminar(null)} className="max-w-[480px] p-6 lg:p-8">
-        <div className="space-y-4">
-          <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Excluir professor</h4>
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            {aEliminar?.professor.nome} deixa de poder entrar e as suas disciplinas e turmas terminam. O histórico fica registado.
-          </p>
-          <div className="flex justify-end gap-3">
-            <Button size="sm" variant="outline" onClick={() => setAEliminar(null)}>Cancelar</Button>
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={async () => {
-                const alvo = aEliminar;
-                setAEliminar(null);
-                if (alvo) await acao(() => professorService.eliminar(alvo.professor.id), "Não foi possível excluir o professor.", "Professor excluído.");
-              }}
-            >
-              Eliminar
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

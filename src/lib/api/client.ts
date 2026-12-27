@@ -223,6 +223,18 @@ function sanitizeApiErrorEnvelopeForCurrentUser(data?: ApiErrorEnvelope): ApiErr
   };
 }
 
+export const MENSAGEM_SEM_LIGACAO = 'Não foi possível ligar ao servidor. Verifique a sua ligação e tente novamente.';
+
+/** `fetch` cujo erro de rede nunca chega cru à tela ("Failed to fetch"). Um pedido abortado segue como está. */
+async function buscarNaRede(url: string, opcoes: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, opcoes);
+  } catch (erro) {
+    if (erro instanceof Error && erro.name === 'AbortError') throw erro;
+    throw new Error(MENSAGEM_SEM_LIGACAO);
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -293,12 +305,12 @@ async function fetchApi<T>(
   const baseUrl = getApiBaseUrl();
   
   if (!baseUrl) {
-    throw new Error(sanitizeApiMessageForCurrentUser('API_URL não está configurada. Defina NEXT_PUBLIC_API_URL no arquivo .env'));
+    throw new Error(MENSAGEM_SEM_LIGACAO);
   }
 
   const url = `${baseUrl}${endpoint}`;
 
-  const response = await fetch(url, {
+  const response = await buscarNaRede(url, {
     ...fetchOptions,
     headers,
   });
@@ -362,10 +374,10 @@ export async function fetchApiBlob(endpoint: string, options: FetchOptions = {})
   const baseUrl = getApiBaseUrl();
 
   if (!baseUrl) {
-    throw new Error(sanitizeApiMessageForCurrentUser('API_URL não está configurada. Defina NEXT_PUBLIC_API_URL no arquivo .env'));
+    throw new Error(MENSAGEM_SEM_LIGACAO);
   }
 
-  const response = await fetch(`${baseUrl}${endpoint}`, {
+  const response = await buscarNaRede(`${baseUrl}${endpoint}`, {
     ...fetchOptions,
     method: fetchOptions.method ?? 'GET',
     headers,

@@ -7,7 +7,7 @@ import Input from '@/components/form/input/InputField';
 import BirthDatePicker from '@/components/form/BirthDatePicker';
 import DocumentUpload from '@/components/form/DocumentUpload';
 import SeletorTipoDocumento from '@/components/documentos/SeletorTipoDocumento';
-import { ROTULO_DOCUMENTO, erroDoNumero, normalizarNumeroDocumento, type TipoDocumento } from '@/lib/documento-identificacao';
+import { ROTULO_DOCUMENTO, erroDoNumero, normalizarNumeroDocumento, passaporteValido, type TipoDocumento } from '@/lib/documento-identificacao';
 import { encarregadoService } from '@/lib/api';
 import { ROTULOS_RELACAO } from '@/types/contas';
 import type { BlocoEncarregado, RelacaoEncarregado } from '@/types/contas';
@@ -43,7 +43,7 @@ export const ENCARREGADO_FORM_VAZIO: EncarregadoForm = {
 export type EstadoEncarregado =
   | { tipo: 'desconhecido' }
   | { tipo: 'novo' }
-  | { tipo: 'existente'; nome: string; telefoneMascarado: string; totalEducandos: number; documentoCompleto?: boolean };
+  | { tipo: 'existente'; nome: string; telefoneMascarado: string; totalEducandos: number; documentoCompleto?: boolean; achadoPorDocumento?: boolean };
 
 /** A conta já tem o documento: nada é pedido nem enviado de novo. */
 export const documentoJaNaConta = (estado: EstadoEncarregado) => estado.tipo === 'existente' && !!estado.documentoCompleto;
@@ -86,7 +86,9 @@ export function blocoDoFormulario(f: EncarregadoForm, estado: EstadoEncarregado)
     bloco.relacao = f.relacao;
     if (f.relacao === 'outro') bloco.relacao_outro = f.relacao_outro.trim();
   }
-  if (!documentoJaNaConta(estado) && f.numero_documento.trim()) {
+  // Achado pelo documento: o número segue, para o servidor reconhecer a mesma conta.
+  const identificaPeloDocumento = estado.tipo === 'existente' && estado.achadoPorDocumento;
+  if ((identificaPeloDocumento || !documentoJaNaConta(estado)) && f.numero_documento.trim()) {
     bloco[f.tipo_documento === 'bi' ? 'bilhete_identidade' : 'passaporte'] = normalizarNumeroDocumento(f.tipo_documento, f.numero_documento);
   }
   // Dados pessoais só para conta nova.
@@ -144,6 +146,21 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor.telefone]);
+
+  // Telefone novo pode ser de quem já tem conta com outro número: procura pelo documento.
+  const procurarPeloDocumento = async () => {
+    const numero = valor.numero_documento.trim();
+    const completo = valor.tipo_documento === 'bi' ? /^\d{9}[A-Z]{2}\d{3}$/.test(numero) : passaporteValido(numero);
+    if (!completo || estado.tipo === 'existente') return;
+    try {
+      const r = await encarregadoService.buscar(valor.tipo_documento === 'bi' ? { bilhete_identidade: numero } : { passaporte: numero });
+      if (!r.data.encontrado) return;
+      const enc = r.data.encarregado;
+      onEstado({ tipo: 'existente', nome: enc.nome, telefoneMascarado: enc.telefone_mascarado, totalEducandos: enc.total_educandos, documentoCompleto: enc.documento?.completo, achadoPorDocumento: true });
+    } catch {
+      // Sem a consulta, o servidor reconhece o documento ao cadastrar.
+    }
+  };
 
   const set = <K extends keyof EncarregadoForm>(k: K, v: EncarregadoForm[K]) => onChange({ ...valor, [k]: v });
 
@@ -210,12 +227,19 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
       )}
 
       {documentoJaNaConta(estado) ? (
-        <p className="text-xs text-gray-500 dark:text-gray-400">O documento deste encarregado já está na conta dele: não é preciso enviá-lo de novo.</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          O documento deste encarregado já está na conta dele: não é preciso enviá-lo de novo.{' '}
+          {estado.tipo === 'existente' && estado.achadoPorDocumento && (
+            <button type="button" className="underline" onClick={() => { onChange({ ...valor, numero_documento: '' }); onEstado({ tipo: 'novo' }); }}>
+              Não é esta pessoa
+            </button>
+          )}
+        </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SeletorTipoDocumento id="encarregado-tipo-documento" rotulo="Documento do encarregado *" value={valor.tipo_documento} aceitaPassaporte={aceitaPassaporte}
             onChange={(tipo) => onChange({ ...valor, tipo_documento: tipo, numero_documento: '', arquivo_documento: undefined })} />
-          <div>
+          <div onBlur={procurarPeloDocumento}>
             <Label>Número do {ROTULO_DOCUMENTO[valor.tipo_documento].toLowerCase()} do encarregado *</Label>
             <Input type="text" value={valor.numero_documento} disabled={disabled}
               placeholder={valor.tipo_documento === 'bi' ? 'Ex: 123456789LA041' : 'Ex: N1234567'}

@@ -650,7 +650,7 @@ export default function MateriaPainel() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{formData.type === "superior" ? "Ano do curso *" : "Anos/Níveis *"}</label>
                   {formData.type === "medio" && (
-                    <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Selecione um ou mais anos do curso. O 4º Ano Médio é reservado pela API e não pode ser usado em {termos.disciplinas} convencionais.</p>
+                    <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">Selecione um ou mais anos do curso. O 4º Ano Médio é reservado e não pode ser usado em {termos.disciplinas} convencionais.</p>
                   )}
                   {formData.type !== "fundamental" && !formData.curso_id ? (
                     <p className="text-xs text-gray-500 dark:text-gray-400">Selecione o curso acima para ver os anos disponíveis.</p>

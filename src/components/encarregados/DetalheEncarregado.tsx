@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import BotaoVoltar from "@/components/common/BotaoVoltar";
 import Button from "@/components/ui/button/Button";
 import { useUserType } from "@/hooks/useRoutePermission";
-import { encarregadoService } from "@/lib/api";
+import ReenviarCredenciaisEncarregado from "./ReenviarCredenciaisEncarregado";
+import { labelAnoAcademico } from "@/components/paineis/financeiroNivelShared";
 import { formatApiError } from "@/lib/api/client";
-import { encarregadosService, type EncarregadoDetalhe } from "@/lib/api/encarregados-service";
+import { encarregadosService, type EducandoDoEncarregado, type EncarregadoDetalhe } from "@/lib/api/encarregados-service";
 import { textoDoDocumento } from "@/lib/documento-identificacao";
 
 const SECAO = "rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]";
@@ -23,25 +24,35 @@ function Item({ rotulo, valor }: { rotulo: string; valor?: string | null }) {
   );
 }
 
+/** O administrador vê os educandos agrupados por instituição; a academia só tem os seus. */
+function agruparPorAcademia(educandos: EducandoDoEncarregado[], admin: boolean) {
+  if (!admin) return [{ titulo: "", educandos }];
+  const grupos = new Map<string, EducandoDoEncarregado[]>();
+  for (const e of educandos) {
+    const titulo = e.nome_academia ? `${e.nome_academia} (${e.codigo_academia})` : e.codigo_academia || "Sem instituição";
+    grupos.set(titulo, [...(grupos.get(titulo) ?? []), e]);
+  }
+  return [...grupos].map(([titulo, lista]) => ({ titulo, educandos: lista }));
+}
+
 /** Perfil de um encarregado (Parte 15). O que a API não devolve (vínculo anterior) não é mostrado. */
 export default function DetalheEncarregado({ codigo }: { codigo: string }) {
   const { user } = useUserType();
   const admin = user?.tipo === "admin";
   const [enc, setEnc] = useState<EncarregadoDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [reenviando, setReenviando] = useState(false);
 
-  const carregar = useCallback(async () => {
+  const [versao, setVersao] = useState(0);
+  const carregar = () => setVersao((v) => v + 1);
+
+  useEffect(() => {
     if (!user) return;
-    try {
-      setEnc((await encarregadosService.obter(admin, codigo)).data);
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível carregar o encarregado."));
-    }
-  }, [admin, codigo, user]);
-
-  useEffect(() => { carregar(); }, [carregar]);
+    let cancelado = false;
+    encarregadosService.obter(admin, codigo)
+      .then((r) => { if (!cancelado) setEnc(r.data); })
+      .catch((e) => { if (!cancelado) setErro(formatApiError(e, "Não foi possível carregar o encarregado.")); });
+    return () => { cancelado = true; };
+  }, [admin, codigo, user, versao]);
 
   const verDocumento = async (url: string) => {
     setErro(null);
@@ -55,20 +66,6 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
     }
   };
 
-  const reenviar = async (id: string) => {
-    setErro(null);
-    setAviso(null);
-    setReenviando(true);
-    try {
-      const r = await encarregadoService.reenviarCredenciais(id);
-      setAviso(r.message || "Pedido de reenvio registado.");
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível reenviar as credenciais."));
-    } finally {
-      setReenviando(false);
-    }
-  };
-
   const atual = enc && enc.vinculo !== "anterior";
 
   return (
@@ -76,7 +73,6 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
       <PageBreadcrumb pageTitle="Encarregado" />
       <BotaoVoltar href="/estudantes/encarregados" destino="encarregados" />
       {erro && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
-      {aviso && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{aviso}</p>}
       {!enc && !erro && <p className="text-sm text-gray-500">Carregando…</p>}
 
       {enc && (
@@ -89,7 +85,7 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
                 <Item rotulo="Telefone" valor={enc.telefone} />
                 <Item rotulo="E-mail" valor={enc.email} />
                 <Item rotulo="Data de nascimento" valor={data(enc.data_nascimento)} />
-                <Item rotulo="Estado da conta" valor={enc.status} />
+                <Item rotulo="Estado da conta" valor={enc.deve_alterar_senha ? `${enc.status} · credenciais pendentes` : enc.status} />
                 <Item rotulo="Documento" valor={textoDoDocumento(enc.documento)} />
               </div>
             ) : (
@@ -102,10 +98,8 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
                 {enc.documento?.download_url && (
                   <Button size="sm" variant="outline" onClick={() => verDocumento(enc.documento!.download_url!)}>Ver documento</Button>
                 )}
-                {enc.id && (
-                  <Button size="sm" variant="outline" disabled={reenviando} onClick={() => reenviar(enc.id!)}>
-                    {reenviando ? "A reenviar..." : "Reenviar credenciais"}
-                  </Button>
+                {enc.id && enc.pode_reenviar_credenciais && (
+                  <ReenviarCredenciaisEncarregado id={enc.id} nome={enc.nome} onFeito={carregar} />
                 )}
               </div>
             )}
@@ -113,19 +107,25 @@ export default function DetalheEncarregado({ codigo }: { codigo: string }) {
 
           <section className={SECAO}>
             <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Educandos</h3>
-            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-              {enc.educandos.map((e) => (
-                <li key={`${e.codigo_estudante}-${e.vinculado_em}`} className="py-3 text-sm">
-                  <p className="font-medium text-gray-900 dark:text-white">{e.nome} <span className="text-xs text-gray-500">{e.codigo_estudante}</span></p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {e.relacao === "outro" ? e.relacao_outro : e.relacao || "Relação não informada"}
-                    {` · ${data(e.vinculado_em)} – ${e.atual ? "atual" : data(e.desvinculado_em)}`}
-                    {e.status ? ` · ${e.status}` : ""}
-                    {e.codigo_academia ? ` · ${e.codigo_academia}` : ""}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            {agruparPorAcademia(enc.educandos, admin).map((grupo) => (
+              <div key={grupo.titulo} className="mb-3 last:mb-0">
+                {grupo.titulo && <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{grupo.titulo}</h4>}
+                <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {grupo.educandos.map((e) => (
+                    <li key={`${e.codigo_estudante}-${e.vinculado_em}`} className="py-3 text-sm">
+                      <p className="font-medium text-gray-900 dark:text-white">{e.nome} <span className="text-xs text-gray-500">{e.codigo_estudante}</span></p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {e.relacao === "outro" ? e.relacao_outro : e.relacao || "Relação não informada"}
+                        {e.atual && e.ano ? ` · ${labelAnoAcademico(e.ano)}` : ""}
+                        {e.atual && e.turma ? ` · Turma ${e.turma}` : ""}
+                        {` · ${data(e.vinculado_em)} – ${e.atual ? "atual" : data(e.desvinculado_em)}`}
+                        {e.status ? ` · ${e.status}` : ""}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
 
           {atual && (

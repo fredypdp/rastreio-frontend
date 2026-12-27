@@ -6,7 +6,6 @@ import PageBreadcrumb from '@/components/common/PageBreadCrumb';
 import Alert from '@/components/ui/alert/Alert';
 import Badge from '@/components/ui/badge/Badge';
 import Button from '@/components/ui/button/Button';
-import { Modal } from '@/components/ui/modal';
 import { Subtela } from '@/components/ui/subtela';
 import InputField from '@/components/form/input/InputField';
 import Label from '@/components/form/Label';
@@ -35,7 +34,7 @@ const CLASSE_SELECT =
   'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 export default function SecretariosPageContent() {
-  const { confirmar, dialogo } = useConfirmacao();
+  const { confirmar, dialogo } = useConfirmacao({ subtela: true });
   const { emDemonstracao } = useModulos();
   const [secretarios, setSecretarios] = useState<ContaPessoaResumo[]>([]);
   const [catalogo, setCatalogo] = useState<PermissaoCatalogo[]>([]);
@@ -49,7 +48,6 @@ export default function SecretariosPageContent() {
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [credenciais, setCredenciais] = useState<{ nome: string; envio: CredenciaisEnvio } | null>(null);
-  const [aEliminar, setAEliminar] = useState<ContaPessoaResumo | null>(null);
   const [reenviandoId, setReenviandoId] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
@@ -180,15 +178,19 @@ export default function SecretariosPageContent() {
     }
   };
 
-  const eliminar = async () => {
-    if (!aEliminar) return;
+  const eliminar = async (s: ContaPessoaResumo) => {
+    const ok = await confirmar({
+      titulo: 'Excluir secretário',
+      mensagem: `${s.nome} deixa de poder entrar. O histórico das ações dele fica registado. Para apenas bloquear o acesso por agora, use Desativar.`,
+      confirmar: 'Excluir',
+      perigo: true,
+    });
+    if (!ok) return;
     try {
-      await secretarioService.eliminar(aEliminar.id);
-      setAEliminar(null);
+      await secretarioService.eliminar(s.id);
       setMensagem('Secretário excluído.');
       await carregar();
     } catch (err) {
-      setAEliminar(null);
       setErro(formatApiError(err, 'Não foi possível excluir o secretário.'));
     }
   };
@@ -231,7 +233,7 @@ export default function SecretariosPageContent() {
                   <th className="py-2 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-gray-100 text-gray-700 dark:divide-gray-800 dark:text-gray-300">
                 {secretarios.map((s) => (
                   <tr key={s.id}>
                     <td className="py-3 pr-4 font-medium text-gray-800 dark:text-white/90">{s.nome}</td>
@@ -259,7 +261,7 @@ export default function SecretariosPageContent() {
                           </Button>
                         )}
                         <Button size="sm" variant="outline" onClick={() => alternarEstado(s)}>{s.status === 'ativo' ? 'Desativar' : 'Ativar'}</Button>
-                        <Button size="sm" variant="danger" onClick={() => setAEliminar(s)}>Excluir</Button>
+                        <Button size="sm" variant="danger" onClick={() => eliminar(s)}>Excluir</Button>
                       </div>
                     </td>
                   </tr>
@@ -294,7 +296,7 @@ export default function SecretariosPageContent() {
             </div>
             <div>
               <Label>E-mail *</Label>
-              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={editando ? undefined : "As credenciais de acesso são enviadas para este e-mail."} />
+              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={editando ? undefined : "Recebe as credenciais por e-mail e poupa SMS."} />
             </div>
           </div>
 
@@ -311,18 +313,6 @@ export default function SecretariosPageContent() {
         </form>
       </Subtela>
 
-      <Modal isOpen={aEliminar !== null} onClose={() => setAEliminar(null)} className="max-w-[480px] p-6 lg:p-8">
-        <div className="space-y-4">
-          <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Excluir secretário</h4>
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            {aEliminar?.nome} deixa de poder entrar. O histórico das ações dele fica registado. Para apenas bloquear o acesso por agora, use Desativar.
-          </p>
-          <div className="flex justify-end gap-3">
-            <Button size="sm" variant="outline" onClick={() => setAEliminar(null)}>Cancelar</Button>
-            <Button size="sm" variant="danger" onClick={eliminar}>Excluir</Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

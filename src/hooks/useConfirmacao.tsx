@@ -4,6 +4,7 @@
 // botão que a nomeia. Sem campo de texto (para texto usa-se `<SubtelaDeTexto>`, regra 17).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { Subtela } from "@/components/ui/subtela";
 import Button from "@/components/ui/button/Button";
 
 export interface PedidoDeConfirmacao {
@@ -16,7 +17,8 @@ export interface PedidoDeConfirmacao {
   soAviso?: boolean;
 }
 
-export function useConfirmacao() {
+/** `subtela`: a pergunta abre no lugar da página, sem pop-up (secretários e professores). */
+export function useConfirmacao({ subtela = false }: { subtela?: boolean } = {}) {
   const [pedido, setPedido] = useState<PedidoDeConfirmacao | null>(null);
   const resposta = useRef<((ok: boolean) => void) | null>(null);
 
@@ -44,12 +46,11 @@ export function useConfirmacao() {
   // Saiu da tela com a pergunta aberta: conta como "não".
   useEffect(() => () => resposta.current?.(false), []);
 
-  const dialogo = pedido ? (
-    <Modal isOpen onClose={() => responder(false)} showCloseButton={false} className="mx-4 max-w-sm p-6">
+  const conteudo = pedido ? (
       <div role="alertdialog" aria-label={pedido.titulo}>
-        <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">{pedido.titulo}</h3>
+        {!subtela && <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">{pedido.titulo}</h3>}
         <p className="mb-5 text-sm text-gray-600 dark:text-gray-300">{pedido.mensagem}</p>
-        <div className="flex justify-end gap-3">
+        <div className={`flex gap-3 ${subtela ? "justify-start" : "justify-end"}`}>
           {pedido.soAviso ? (
             <Button type="button" size="sm" onClick={() => responder(true)}>Entendi</Button>
           ) : (
@@ -62,8 +63,18 @@ export function useConfirmacao() {
           )}
         </div>
       </div>
-    </Modal>
   ) : null;
+
+  let dialogo = null;
+  if (pedido && subtela) {
+    dialogo = <Subtela isOpen onClose={() => responder(false)} titulo={pedido.titulo}>{conteudo}</Subtela>;
+  } else if (pedido) {
+    dialogo = (
+      <Modal isOpen onClose={() => responder(false)} showCloseButton={false} className="mx-4 max-w-sm p-6">
+        {conteudo}
+      </Modal>
+    );
+  }
 
   return { confirmar, avisar, dialogo };
 }
