@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import CotaDoSpuri from "@/components/comunicacao/CotaDoSpuri";
+import CotaSms from "@/components/comunicacao/CotaSms";
+import { cotaSmsService } from "@/lib/api/modulos-service";
+import { ROTA_ASSINATURA } from "@/lib/modulos/rotas";
 import { comunicacaoService } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { useUserCookie } from "@/hooks/useUserCookie";
@@ -18,24 +23,7 @@ const MAX_CONTEUDO_LENGTH = 1000;
 const DESTINATARIO_REGEX = /^9\d{8}$/;
 const MENSAGENS_LIMIT = 20;
 
-type AbaComunicacao = "enviar" | "mensagens" | "remetentes" | "configuracoes";
-
-// ── Aviso para academia (módulo indisponível no período de testes) ───────
-
-function AvisoIndisponivelAcademia() {
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900 dark:border-amber-900/40 dark:bg-amber-900/20 dark:text-amber-100">
-        <h1 className="mb-2 text-xl font-semibold">Comunicação indisponível durante o período de testes</h1>
-        <p className="text-sm">
-          O módulo de comunicação (envio de SMS) está indisponível enquanto a sua instituição estiver no período de
-          testes, por se tratar de uma funcionalidade que gera custos com provedores terceiros. Fale com a equipa do
-          Spuri quando quiser ativar este módulo para a sua instituição.
-        </p>
-      </div>
-    </div>
-  );
-}
+type AbaComunicacao = "enviar" | "mensagens" | "cota" | "remetentes" | "configuracoes";
 
 // ── Badges auxiliares ──────────────────────────────────────────────────
 
@@ -86,11 +74,13 @@ function SeletorAbas({
 }: {
   aba: AbaComunicacao;
   setAba: (aba: AbaComunicacao) => void;
+  /** Só o FPP: cota do Spuri e provedor padrão. */
   mostrarConfiguracoes: boolean;
 }) {
   const opcoes: { id: AbaComunicacao; label: string }[] = [
     { id: "enviar", label: "Enviar mensagem" },
     { id: "mensagens", label: "Mensagens" },
+    ...(mostrarConfiguracoes ? [{ id: "cota" as const, label: "Cota de SMS" }] : []),
     { id: "remetentes", label: "Remetentes" },
     ...(mostrarConfiguracoes ? [{ id: "configuracoes" as const, label: "Configurações" }] : []),
   ];
@@ -609,6 +599,30 @@ function ConfiguracoesTab() {
   );
 }
 
+// ── Área da academia: cota, SMS por evento e histórico ─────────────────
+
+function AreaDaAcademia({ contaPropria, ativo }: { contaPropria: boolean; ativo: boolean }) {
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
+      {contaPropria && (
+        <CotaSms
+          carregar={cotaSmsService.daAcademia}
+          acao={
+            <Link href={`${ROTA_ASSINATURA}/comunicacao`} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
+              Comprar pacote de SMS
+            </Link>
+          }
+        />
+      )}
+      {contaPropria && ativo && <ConfiguracaoNotificacoes />}
+      <section aria-label="Histórico de mensagens" className="space-y-3">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Histórico de mensagens</h2>
+        <MensagensTab isAdmin={false} />
+      </section>
+    </div>
+  );
+}
+
 // ── Componente principal ───────────────────────────────────────────────
 
 export default function ComunicacaoPageContent() {
@@ -621,10 +635,10 @@ export default function ComunicacaoPageContent() {
   }
 
   if (user?.tipo === "academia") {
-    // Parte 21: a configuração do SMS por evento é só da conta da academia (o
-    // secretário entra como tipo efetivo "academia") e só com o módulo ativo.
-    if (!user.tipo_real && situacaoDoModulo("comunicacao") === "ativo") return <ConfiguracaoNotificacoes />;
-    return <AvisoIndisponivelAcademia />;
+    // Partes 21 e 23: a cota e o SMS por evento são só da conta da academia (o
+    // secretário entra como tipo efetivo "academia"); a configuração exige o
+    // módulo ativo, isto é, com cota.
+    return <AreaDaAcademia contaPropria={!user.tipo_real} ativo={situacaoDoModulo("comunicacao") === "ativo"} />;
   }
 
   const isAdmin = user?.tipo === "admin";
@@ -647,6 +661,7 @@ export default function ComunicacaoPageContent() {
 
       {aba === "enviar" && <EnviarMensagemTab />}
       {aba === "mensagens" && <MensagensTab isAdmin={isAdmin} />}
+      {aba === "cota" && isFpp && <CotaDoSpuri />}
       {aba === "remetentes" && <RemetentesTab isFpp={isFpp} />}
       {aba === "configuracoes" && isFpp && <ConfiguracoesTab />}
     </div>

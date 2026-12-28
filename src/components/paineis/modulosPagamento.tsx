@@ -14,7 +14,7 @@ import { assinaturaService } from "@/lib/api";
 import { ApiError, formatApiError } from "@/lib/api/client";
 import { NOME_DO_MODULO } from "@/lib/modulos/rotas";
 import { CODIGO_PEDIDO_PENDENTE } from "@/types/modulos";
-import type { EstadoPedido, MetodoPagamentoModulo, PedidoModulo } from "@/types/modulos";
+import type { EstadoPedido, MetodoPagamentoModulo, PedidoModulo, PlanoId } from "@/types/modulos";
 import Alert from "@/components/ui/alert/Alert";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
@@ -50,7 +50,7 @@ export const COR_DO_ESTADO_PEDIDO: Record<EstadoPedido, "success" | "warning" | 
 export function descricaoDoPedido(p: PedidoModulo): string {
   if (p.tipo === "excedente") return `Excedente de ${p.quantidade ?? 0} estudante(s)`;
   const modulo = p.modulo ? NOME_DO_MODULO[p.modulo] ?? p.modulo : "Módulo";
-  const plano = p.plano ? NOME_DO_PLANO[p.plano] ?? p.plano : "";
+  const plano = p.plano ? NOME_DO_PLANO[p.plano as PlanoId] ?? p.plano : "";
   return [modulo, plano, p.limite ? `até ${p.limite} estudantes` : ""].filter(Boolean).join(" · ");
 }
 

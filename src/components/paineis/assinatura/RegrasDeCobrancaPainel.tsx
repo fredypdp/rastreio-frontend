@@ -39,7 +39,7 @@ export default function RegrasDeCobrancaPainel() {
           <ul className="list-disc space-y-1 pl-5">
             <li><b>Gestão Acadêmica:</b> valor mensal fixo até um certo número de estudantes; acima disso, paga-se por estudante.</li>
             <li><b>Finanças, Facturação e Serviços:</b> valor por estudante, por mês, vezes o limite da Gestão Acadêmica, pelos meses do plano de cada um.</li>
-            <li><b>Comunicação:</b> pacotes de SMS (a compra ainda não está disponível).</li>
+            <li><b>Comunicação:</b> pacotes de SMS, sem prazo: o módulo fica ativo enquanto houver SMS disponíveis. Exige a Gestão Acadêmica paga para comprar.</li>
           </ul>
         </Secao>
 

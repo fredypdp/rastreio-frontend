@@ -35,6 +35,8 @@ export interface EstadoModulo {
   limite_contratado: number;
   recursos_excluidos: RecursoModulo[];
   periodo_id?: string;
+  /** Só a Comunicação, depois da primeira compra: SMS ainda disponíveis. */
+  sms_restantes?: number;
 }
 
 /** GET /modulos/ativos — qualquer perfil. */
@@ -71,6 +73,32 @@ export interface PacoteSms {
   quantidade: number;
   preco_por_sms: number;
   total: number;
+}
+
+/** Cota de SMS (Parte 23): da academia ou do próprio Spuri. */
+export interface CotaSmsResponse {
+  data: {
+    cota: { saldo: number; total_do_ciclo: number; comprou: boolean };
+    extrato: MovimentoCotaSms[];
+    total: number;
+    pacotes: PacoteSms[];
+  };
+}
+
+export interface MovimentoCotaSms {
+  id: string;
+  tipo: 'credito' | 'consumo' | 'devolucao' | 'excedente';
+  quantidade: number;
+  saldo_apos: number;
+  pacote?: string;
+  valor?: number;
+  motivo?: string;
+  criado_em: string;
+}
+
+export interface SolicitarPacoteSpuriResponse {
+  message: string;
+  data: { solicitacao_id: string; email_mascarado: string; previa: { pacote: string; quantidade: number; valor: number } };
 }
 
 export interface ModuloCatalogo {
@@ -292,7 +320,7 @@ export interface PedidoModulo {
   id: string;
   tipo: TipoPedido;
   modulo?: ModuloId;
-  plano?: PlanoId;
+  plano?: PlanoId | (string & {});
   /** Contratação por estudante. */
   limite?: number;
   /** Excedente. */
@@ -314,7 +342,8 @@ export interface PedidoModulo {
 /** `limite` só na Gestão Acadêmica (a API recusa-o nos outros); `telefone` só no `GPO`. */
 export interface ContratarModuloRequest {
   modulo: ModuloId;
-  plano: PlanoId;
+  /** Na Comunicação é o identificador do pacote de SMS (`basico`, `start`…). */
+  plano: PlanoId | (string & {});
   limite?: number;
   metodo: MetodoPagamentoModulo;
   telefone?: string;
@@ -384,7 +413,7 @@ export interface AtribuirModuloManualRequest extends DadosManuaisBase {
   tipo: 'atribuicao';
   codigo_academia: string;
   modulo: ModuloId;
-  plano: PlanoId;
+  plano: PlanoId | (string & {});
   /** Só na Gestão Acadêmica. */
   limite?: number;
   /** AAAA-MM-DD; só sem período pago em curso, não futura, até 30 dias atrás. */
@@ -399,7 +428,7 @@ export interface PreviaPagamentoManual {
   pedido_id: string;
   cobranca_id?: string;
   modulo?: ModuloId;
-  plano?: PlanoId;
+  plano?: PlanoId | (string & {});
   limite?: number;
   valor: number;
   inicio?: string;

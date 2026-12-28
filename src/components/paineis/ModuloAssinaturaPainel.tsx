@@ -24,7 +24,8 @@ import LinhasDeCobranca from "@/components/paineis/LinhasDeCobranca";
 const LIMITE_CORTE_GESTAO = 1000;
 
 /** Plano escolhido para contratar: o que o checkout mostra e o que o pedido envia. */
-type PlanoEscolhido = { plano: PlanoId; total: number; limite?: number; diferencas?: LinhaExcedente[] };
+/** Nos pacotes de SMS, `plano` é o pacote e `sms` a quantidade. */
+type PlanoEscolhido = { plano: PlanoId | (string & {}); total: number; limite?: number; diferencas?: LinhaExcedente[]; sms?: number };
 
 /**
  * /assinatura/[modulo] — planos, preços e contratação de um módulo (destino do
@@ -122,11 +123,12 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
   // Um pedido aberto deste módulo (ou o que acabou de ser criado nesta visita) aparece no topo.
   const abertoDoModulo = pedidos.find((p) => p.tipo === "contratacao" && p.modulo === id && pedidoAberto(p));
   const mostrado = pedidos.find((p) => p.id === idMostrado) ?? abertoDoModulo;
-  const planoNome = (plano: PlanoId) => catalogo?.planos.find((p) => p.id === plano)?.nome ?? NOME_DO_PLANO[plano] ?? plano;
+  const planoNome = (plano: string) =>
+    catalogo?.planos.find((p) => p.id === plano)?.nome ?? catalogo?.pacotes?.find((p) => p.id === plano)?.nome ?? NOME_DO_PLANO[plano as PlanoId] ?? plano;
   const ehGestao = id === "gestao_academica";
   // Sem Gestão Acadêmica paga, os outros módulos não se contratam (o servidor também recusa).
   const semGestao = !ehGestao && !gestaoContratada;
-  const podeContratar = !abertoDoModulo && !semGestao && catalogo?.tipo_preco !== "pacotes";
+  const podeContratar = !abertoDoModulo && !semGestao;
 
   // O pedido que a pessoa acompanha continua visível quando muda de estado (pago, cancelado...):
   // sem isto a confirmação desaparecia no instante em que o pedido deixava de estar aberto.
@@ -277,6 +279,11 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {p.quantidade.toLocaleString("pt-PT")} SMS · {formatarKz(p.preco_por_sms)} por SMS
                   </p>
+                  <div className="mt-auto pt-2">
+                    <Button acao size="sm" type="button" disabled={!podeContratar} onClick={() => setEscolhido({ plano: p.id, total: p.total, sms: p.quantidade })}>
+                      Comprar
+                    </Button>
+                  </div>
                 </article>
               ))}
             </section>
@@ -286,11 +293,17 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
             <section aria-label="Pagamento" className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-5 dark:border-brand-500/30 dark:bg-brand-500/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold text-gray-800 dark:text-white/90">
-                  Contratar {nome} · plano {planoNome(escolhido.plano).toLowerCase()}
-                  {escolhido.limite ? ` · até ${escolhido.limite} estudantes` : ""}
+                  {escolhido.sms ? (
+                    `Comprar ${planoNome(escolhido.plano)} · ${escolhido.sms.toLocaleString("pt-PT")} SMS`
+                  ) : (
+                    <>
+                      Contratar {nome} · plano {planoNome(escolhido.plano).toLowerCase()}
+                      {escolhido.limite ? ` · até ${escolhido.limite} estudantes` : ""}
+                    </>
+                  )}
                 </h2>
                 <Button size="sm" variant="outline" type="button" onClick={() => setEscolhido(null)}>
-                  Escolher outro plano
+                  Escolher outro {escolhido.sms ? "pacote" : "plano"}
                 </Button>
               </div>
               {!!escolhido.diferencas?.length && (
@@ -301,20 +314,18 @@ export default function ModuloAssinaturaPainel({ modulo }: { modulo: string }) {
                   <LinhasDeCobranca linhas={escolhido.diferencas} />
                 </div>
               )}
-              <CheckoutPagamento valor={escolhido.total} rotulo={`Total do plano ${planoNome(escolhido.plano).toLowerCase()}`} onConfirmar={criarPedido} />
+              <CheckoutPagamento valor={escolhido.total} rotulo={escolhido.sms ? "Total do pacote" : `Total do plano ${planoNome(escolhido.plano).toLowerCase()}`} onConfirmar={criarPedido} />
             </section>
           )}
 
-          {catalogo.tipo_preco === "pacotes" ? (
-            <section className="rounded-xl border border-dashed border-gray-300 p-5 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-300">A compra de pacotes de SMS ainda não está disponível. Os preços acima são os de hoje.</p>
-            </section>
-          ) : (
-            !escolhido && abertoDoModulo && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Há um pedido em aberto para este módulo: pague-o ou cancele-o para escolher outro plano.
-              </p>
-            )
+          {catalogo.tipo_preco === "pacotes" && semGestao && (
+            <Alert variant="warning" title="Contrate primeiro a Gestão Acadêmica" message="Os pacotes de SMS só se compram com a Gestão Acadêmica paga. A demonstração gratuita não conta." />
+          )}
+
+          {!escolhido && abertoDoModulo && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Há um pedido em aberto para este módulo: pague-o ou cancele-o para escolher outro {catalogo.tipo_preco === "pacotes" ? "pacote" : "plano"}.
+            </p>
           )}
         </>
       )}

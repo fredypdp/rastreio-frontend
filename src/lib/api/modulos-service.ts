@@ -12,6 +12,8 @@ import {
   normalizarPedidos,
 } from './modulos-normalizar';
 import type {
+  CotaSmsResponse,
+  SolicitarPacoteSpuriResponse,
   AssinaturaResponse,
   ComprarExcedenteRequest,
   ConfirmarAlteracaoPrecoResponse,
@@ -47,6 +49,11 @@ export const modulosService = {
 };
 
 /** Reservado à academia (o secretário recebe 403 ACAO_RESERVADA_A_ACADEMIA). */
+/** Regra 7: lista que o servidor pode mandar `null` normaliza-se aqui. */
+function normalizarCota(r: CotaSmsResponse): CotaSmsResponse {
+  return { data: { ...r.data, extrato: r.data.extrato ?? [], pacotes: r.data.pacotes ?? [] } };
+}
+
 export const assinaturaService = {
   /** GET /academia/modulos — Minha assinatura / Módulos. */
   minha: async (token?: string) => normalizarAssinatura(await api.get<AssinaturaResponse>('/academia/modulos', opcoes(token))),
@@ -129,4 +136,19 @@ export const modulosAdminService = {
   /** GET /admin/academias/:codigo/modulos — limite e períodos de qualquer academia. */
   assinaturaDaAcademia: (codigo: string, token?: string) =>
     api.get<AssinaturaResponse>(`/admin/academias/${id(codigo)}/modulos`, opcoes(token)),
+};
+
+/** Cota de SMS (Parte 23). */
+export const cotaSmsService = {
+  /** GET /academia/comunicacao/cota — saldo, extrato e pacotes da academia. */
+  daAcademia: async (offset = 0) => normalizarCota(await api.get<CotaSmsResponse>(`/academia/comunicacao/cota?limit=20&offset=${offset}`, opcoes())),
+
+  /** GET /admin/comunicacao/cota-spuri — só FPP. */
+  doSpuri: async (offset = 0) => normalizarCota(await api.get<CotaSmsResponse>(`/admin/comunicacao/cota-spuri?limit=20&offset=${offset}`, opcoes())),
+
+  solicitarPacoteSpuri: (data: { pacote: string; motivo: string; referencia_externa?: string }) =>
+    api.post<SolicitarPacoteSpuriResponse, typeof data>('/admin/comunicacao/cota-spuri/solicitacoes', data, opcoes()),
+
+  confirmarPacoteSpuri: (id: string, codigo: string) =>
+    api.post<{ message: string }, { codigo: string }>(`/admin/comunicacao/cota-spuri/solicitacoes/${encodeURIComponent(id)}/confirmar`, { codigo }, opcoes()),
 };

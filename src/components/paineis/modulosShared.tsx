@@ -45,6 +45,7 @@ export const ROTULO_DA_SITUACAO: Record<SituacaoPeriodo, string> = {
 
 /** Resumo curto do estado para o cartão do módulo. */
 export function resumoDoEstado(e: EstadoModulo): string {
+  if (e.modulo === "comunicacao" && e.sms_restantes !== undefined) return `${e.sms_restantes.toLocaleString("pt-PT")} SMS disponíveis`;
   if (!e.ativo) return "Não contratado";
   if (e.origem === "demonstracao") return `Demonstração gratuita · faltam ${diasRestantes(e.fim)} dia(s)`;
   return `Plano ${e.plano ? NOME_DO_PLANO[e.plano].toLowerCase() : ""} · até ${formatarData(e.fim)}`;

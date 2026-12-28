@@ -59,12 +59,12 @@ export default function ConfiguracaoNotificacoes() {
     <div className="mx-auto max-w-5xl p-6">
       <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Notificações por SMS</h1>
       <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-        Escolha o que é avisado por SMS. Os avisos por e-mail continuam a sair sem custo para a instituição.
+        Escolha o que é avisado por SMS. Os avisos por e-mail continuam a sair sem custo para a instituição. Notas e faltas seguem só por e-mail, num resumo semanal.
       </p>
       {erro && <div className="mt-4"><Alert variant="error" title="Erro" message={erro} /></div>}
       {config && !config.cota_disponivel && (
         <div className="mt-4">
-          <Alert variant="warning" title="Sem cota de SMS" message="Ainda não há cota de SMS: a escolha fica guardada e, até lá, os avisos seguem só por e-mail." />
+          <Alert variant="warning" title="Sem cota de SMS" message="Não há SMS disponíveis: a escolha fica guardada e, até entrar um pacote, os avisos seguem só por e-mail." />
         </div>
       )}
       {config && (

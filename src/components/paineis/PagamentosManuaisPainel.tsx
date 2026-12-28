@@ -25,12 +25,16 @@ const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-PT");
 
 const NOME_DO_PLANO: Record<string, string> = { mensal: "Mensal", trimestral: "Trimestral", semestral: "Semestral", anual: "Anual" };
 
-/** Módulos que o FPP pode atribuir à mão (o espelho do catálogo do servidor; Comunicação tem pacotes e fica de fora). */
-const MODULOS_ATRIBUIVEIS: { id: ModuloId; planos: PlanoId[] }[] = [
+/** Identificadores dos pacotes de SMS (espelho do catálogo do servidor). */
+const NOME_DO_PACOTE: Record<string, string> = { basico: "SMS Básico (1.000)", start: "SMS Start (10.000)", pro: "SMS Pro (30.000)", pro_max: "SMS Pro Max (50.000)", ultra: "SMS Ultra (500.000)" };
+
+/** Módulos que o FPP pode atribuir à mão (o espelho do catálogo do servidor; na Comunicação o "plano" é o pacote). */
+const MODULOS_ATRIBUIVEIS: { id: ModuloId; planos: string[] }[] = [
   { id: "gestao_academica", planos: ["mensal", "semestral", "anual"] },
   { id: "financas", planos: ["mensal", "semestral", "anual"] },
   { id: "servicos", planos: ["mensal", "semestral", "anual"] },
   { id: "facturacao", planos: ["mensal", "trimestral", "semestral", "anual"] },
+  { id: "comunicacao", planos: Object.keys(NOME_DO_PACOTE) },
 ];
 
 type Alvo = { tipo: "cobranca"; pedido: PedidoFPP } | { tipo: "atribuicao" };
@@ -57,7 +61,7 @@ export default function PagamentosManuaisPainel() {
   const [campos, setCampos] = useState<CamposPagamentoManualValor>(CAMPOS_PAGAMENTO_MANUAL_VAZIOS);
   const [academia, setAcademia] = useState("");
   const [modulo, setModulo] = useState<ModuloId>("gestao_academica");
-  const [plano, setPlano] = useState<PlanoId>("anual");
+  const [plano, setPlano] = useState<string>("anual");
   const [limite, setLimite] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [pedido, setPedido] = useState<SolicitarPagamentoManualResponse["data"] | null>(null);
@@ -127,7 +131,7 @@ export default function PagamentosManuaisPainel() {
       if (!academia.trim()) return setErroModal("Informe o código da academia.");
       if (ehGestao && (!Number.isFinite(lim) || lim <= 0)) return setErroModal("Informe o limite de estudantes (maior que zero).");
       if (dataInicio && dataInicio > hojeEmLuanda()) return setErroModal("A data de início não pode ser futura.");
-      corpo = { tipo: "atribuicao", codigo_academia: academia.trim(), modulo, plano, limite: ehGestao ? lim : undefined, data_inicio: dataInicio || undefined, ...dados };
+      corpo = { tipo: "atribuicao", codigo_academia: academia.trim(), modulo, plano, limite: ehGestao ? lim : undefined, data_inicio: (modulo !== "comunicacao" && dataInicio) || undefined, ...dados };
     }
     setEnviando(true);
     setErroModal(null);
@@ -147,7 +151,7 @@ export default function PagamentosManuaisPainel() {
     setErroModal(null);
     try {
       const r = await modulosAdminService.confirmarPagamentoManual(pedido.solicitacao_id, codigo.trim());
-      setSucesso(r.data.ja_confirmada ? "Este pagamento já estava registado." : `Pagamento registado para ${r.data.codigo_academia}: o módulo foi ativado com origem manual.`);
+      setSucesso(r.data.ja_confirmada ? "Este pagamento já estava registado." : `Pagamento registado para ${r.data.codigo_academia}: o módulo foi ativado com origem manual (nos pacotes, o SMS entrou na cota).`);
       fechar();
       await carregar();
     } catch (e) {
@@ -244,9 +248,9 @@ export default function PagamentosManuaisPainel() {
                         </select>
                       </div>
                       <div>
-                        <Label>Plano</Label>
-                        <select className={SELECT} value={plano} onChange={(e) => setPlano(e.target.value as PlanoId)}>
-                          {catalogo.planos.map((p) => <option key={p} value={p}>{NOME_DO_PLANO[p] ?? p}</option>)}
+                        <Label>{modulo === "comunicacao" ? "Pacote" : "Plano"}</Label>
+                        <select className={SELECT} value={plano} onChange={(e) => setPlano(e.target.value)}>
+                          {catalogo.planos.map((p) => <option key={p} value={p}>{NOME_DO_PLANO[p] ?? NOME_DO_PACOTE[p] ?? p}</option>)}
                         </select>
                       </div>
                     </div>
@@ -262,11 +266,11 @@ export default function PagamentosManuaisPainel() {
                         O limite é o da Gestão Acadêmica da academia{daAcademia ? `: ${daAcademia.limite} estudantes` : ""}.
                       </p>
                     )}
-                    <div>
+                    {modulo !== "comunicacao" && <div>
                       <Label>Data de início (opcional, vazio = agora)</Label>
                       <InputField type="date" value={dataInicio} max={hojeEmLuanda()} onChange={(e) => setDataInicio(e.target.value)} />
                       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Só sem período pago em curso: uma renovação soma ao fim atual. Não pode ser futura nem ter mais de 30 dias.</p>
-                    </div>
+                    </div>}
                   </div>
                 )}
                 <CamposPagamentoManual valor={campos} onChange={setCampos} disabled={enviando} />
@@ -280,7 +284,7 @@ export default function PagamentosManuaisPainel() {
               <>
                 <p className="text-sm text-gray-700 dark:text-gray-300">
                   Enviámos um código para <strong>{pedido.email_mascarado}</strong> (vale {Math.round(pedido.expira_em_segundos / 60)} minutos). Vai registar{" "}
-                  <strong>{formatarKz(pedido.previa.valor)}</strong> pago por fora{pedido.previa.modulo ? ` — ${NOME_DO_MODULO[pedido.previa.modulo]}${pedido.previa.plano ? ` (${NOME_DO_PLANO[pedido.previa.plano] ?? pedido.previa.plano})` : ""}` : ""} para <strong>{pedido.previa.codigo_academia}</strong>.
+                  <strong>{formatarKz(pedido.previa.valor)}</strong> pago por fora{pedido.previa.modulo ? ` — ${NOME_DO_MODULO[pedido.previa.modulo]}${pedido.previa.plano ? ` (${NOME_DO_PLANO[pedido.previa.plano] ?? NOME_DO_PACOTE[pedido.previa.plano] ?? pedido.previa.plano})` : ""}` : ""} para <strong>{pedido.previa.codigo_academia}</strong>.
                 </p>
                 {!!pedido.previa.diferencas?.length && (
                   <div className="space-y-1">
