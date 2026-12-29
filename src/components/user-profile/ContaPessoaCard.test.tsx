@@ -6,6 +6,7 @@ import type { MeuPerfilResponse } from '@/types/api';
 
 vi.mock('./ContatoComConfirmacao', () => ({ default: () => null }));
 vi.mock('./VerificacaoTelefoneCard', () => ({ default: () => null }));
+vi.mock('./VerificacaoEmailCard', () => ({ default: () => null }));
 
 const perfil = {
   tipo: 'academia',

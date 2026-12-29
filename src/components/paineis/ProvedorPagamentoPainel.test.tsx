@@ -74,8 +74,13 @@ function preencher() {
   fireEvent.change(campo('Client Secret'), { target: { value: SEGREDO } });
   fireEvent.change(campo('Método GPO'), { target: { value: 'GPO_123' } });
 }
-async function abrirAssistente() {
+/** Parte 36: a Intelize é a primeira da lista; os testes do assistente escolhem a AppyPay. */
+async function abrirPagina() {
   render(<Painel />);
+  await userEvent.click(await screen.findByRole('tab', { name: /AppyPay/ }));
+}
+async function abrirAssistente() {
+  await abrirPagina();
   await userEvent.click((await screen.findAllByRole('button', { name: 'Configurar credenciais' }))[0]);
 }
 
@@ -113,8 +118,7 @@ describe('Provedor de pagamento em etapas', () => {
   });
 
   it('a página não tem o card "Antes de configurar" nem o manual; as instruções estão na etapa "O que preparar"', async () => {
-    render(<Painel />);
-    await screen.findAllByRole('button', { name: 'Configurar credenciais' });
+    await abrirPagina();
     expect(screen.queryByText('Antes de configurar as credenciais')).toBeNull();
     expect(screen.queryByText('Manual de funcionamento')).toBeNull();
     await userEvent.click(screen.getAllByRole('button', { name: 'Configurar credenciais' })[0]);
@@ -210,5 +214,89 @@ describe('Provedor de pagamento em etapas', () => {
     expect(servico.rotacionarSegredoWebhook).toHaveBeenCalledOnce();
     expect(guardado()).not.toContain('whs-rodado-456');
     void within;
+  });
+});
+
+// ── Parte 36: ordem dos provedores, passo a passo em cartões e texto da Intelize ──
+
+// Cópia do plano (Parte 36). Não editar: o texto mostrado tem de ser igual, caractere a caractere.
+const TEXTO_DA_INTELIZE_COMO_ADERIR = `1- Para esses dois meios de pagamento, os serviços seriam os pagamentos por sector(Referências) e o GPO(express).
+2-Ambas soluções têm um custo de 0,004 pelo valor transacionado mensalmente.
+3-Requisitos necessários:
+Alvará comercial
+Certidão comercial
+BI do proprietário/representante legal.
+NIF da empresa.
+*Conta bancária empresa e não particular.
+4-O passo a passo:
+4.1 O cliente envia a documentação solicitada para a Intelize e nós mandamos os contratos para que vocês assinem e mandem de volta para nós.
+4.2 O cliente vai ao banco e informa que quer passar a utilizar os serviços referidos anteriormente e lá mesmo no banco vai preencher 2 formulários(1 para cada serviço),conforme a orientação do gestor de conta e vai informar ao banco que o Facilitador tecnológico para pagamentos ou o PST, será a Intelize.
+4.3 Uma vez preenchidos os formulários, o banco dará seguimento ao processo, enviando uma carta à Emis solicitando estes serviços pela empresa sua cliente.
+Depois disso, o cliente só vai aguardar que lhe sejam disponibilizadas as credenciais (o que leva em média de 1-3 meses).`;
+
+const TEXTO_DA_INTELIZE_CREDENCIAIS = `As credenciais são sempre enviadas pela Emis, o nosso trabalho é apenas pegar as credenciais fazer a devida parametrização para que vcs estejam cadastrados no multicaixa express ou que apareçam como entidade.`;
+
+const paypay = { id: 'PAYPAY', nome: 'PayPay', metodos: ['REF'], usa_segredo_webhook: false, webhooks: ['/webhooks/paypay/notificacoes'], campos_credenciais: [] };
+const textoDaIntelize = () => Array.from(document.querySelectorAll('[data-texto="intelize"]')).map((n) => n.textContent).join('\n');
+
+describe('Parte 36: página de provedores', () => {
+  beforeEach(() => {
+    servico.listarProvedores.mockResolvedValue([...catalogo, paypay]);
+    servico.consultarProvedor.mockResolvedValue({
+      contexto_tipo: 'academia', codigo_academia: 'AC0001',
+      provedores: [...catalogo, paypay].map((p) => ({ ...p, ativo: false, credenciais_configuradas: true, cobrancas_pendentes: 0 })),
+    });
+  });
+
+  it('ordem Intelize, AppyPay, PayPay nas abas e na etapa "Provedor"', async () => {
+    render(<Painel />);
+    await screen.findByRole('tab', { name: /PayPay/ });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['IntelizeEm preparação', 'AppyPay', 'PayPay']);
+    await userEvent.click(screen.getByRole('tab', { name: /AppyPay/ }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Configurar credenciais' })[0]);
+    const opcoes = screen.getAllByRole('radio').map((r) => r.closest('label')!.textContent!);
+    expect(opcoes.map((t) => ['Intelize', 'AppyPay', 'PayPay'].find((n) => t.startsWith(n)))).toEqual(['Intelize', 'AppyPay', 'PayPay']);
+  });
+
+  it('a Intelize mostra o texto dela sem mudar nada, sem configurar credenciais nem ativar', async () => {
+    render(<Painel />);
+    await screen.findByText('Integração em preparação');
+    expect(textoDaIntelize()).toBe(`${TEXTO_DA_INTELIZE_COMO_ADERIR}\n${TEXTO_DA_INTELIZE_CREDENCIAIS}`);
+    expect(screen.getByText('Texto da Intelize: como aderir')).toBeTruthy();
+    expect(screen.getByText('Texto da Intelize: quem envia as credenciais')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Configurar credenciais' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Definir como/ })).toBeNull();
+    expect(document.querySelectorAll('[data-cartao="conferencia"]')).toHaveLength(1);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+  });
+
+  it('na etapa "Provedor" a Intelize só leva ao passo a passo: não há credenciais nem "Salvar"', async () => {
+    await abrirAssistente();
+    await userEvent.click(screen.getByRole('radio', { name: /Intelize/ }));
+    await continuar();
+    expect(etapaAtiva()).toContain('O que preparar');
+    expect(textoDaIntelize()).toBe(`${TEXTO_DA_INTELIZE_COMO_ADERIR}\n${TEXTO_DA_INTELIZE_CREDENCIAIS}`);
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull();
+    expect(servico.criarCredencial).not.toHaveBeenCalled();
+    expect(servico.definirProvedor).not.toHaveBeenCalled();
+  });
+
+  it('AppyPay e PayPay em cartões numerados, com um cartão de conferência', async () => {
+    await abrirAssistente();
+    await continuar();
+    let cartoes = document.querySelectorAll('[data-cartao]');
+    expect(Array.from(cartoes).map((c) => c.querySelector('span')!.textContent)).toEqual(['1', '2', '3', '4']);
+    expect(cartoes[0].getAttribute('data-cartao')).toBe('conferencia');
+    expect(document.body.textContent).toContain('A AppyPay tem parceria com o BAI (GPO)');
+    await anterior();
+    await userEvent.click(screen.getByRole('radio', { name: /PayPay/ }));
+    await continuar();
+    cartoes = document.querySelectorAll('[data-cartao]');
+    expect(cartoes).toHaveLength(3);
+    expect(document.body.textContent).not.toContain('AppyPay tem parceria');
+    expect(document.querySelector('[data-texto="intelize"]')).toBeNull();
   });
 });

@@ -11,20 +11,24 @@ import type { PedidoVerificacaoTelefone, VerificacaoTelefone } from "@/types/api
 /**
  * Verificação do telefone da própria conta por código SMS (uma vez por número).
  * Não aparece quando o servidor diz que a conta não verifica o próprio telefone
- * (nível escolar) ou não tem telefone.
+ * (nível escolar) ou não tem telefone; com `explicarIndisponivel`, em vez de
+ * sumir, diz porquê.
  */
-export default function VerificacaoTelefoneCard({ telefone }: { telefone: string }) {
+export default function VerificacaoTelefoneCard({ telefone, explicarIndisponivel = false }: { telefone: string; explicarIndisponivel?: boolean }) {
   const [estado, setEstado] = useState<VerificacaoTelefone | null>(null);
   const [pedido, setPedido] = useState<PedidoVerificacaoTelefone | null>(null);
   const [codigo, setCodigo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
+  const [falhouConsulta, setFalhouConsulta] = useState(false);
 
   const carregar = useCallback(async () => {
+    setFalhouConsulta(false);
     try {
       setEstado(await perfilService.verificacaoTelefone());
     } catch {
-      setEstado(null); // servidor sem a rota ou indisponível: não mostra nada
+      setEstado(null); // servidor sem a rota ou indisponível
+      setFalhouConsulta(true);
     }
   }, []);
 
@@ -35,7 +39,26 @@ export default function VerificacaoTelefoneCard({ telefone }: { telefone: string
     void carregar();
   }, [carregar, telefone]);
 
-  if (!estado?.disponivel || !estado.telefone_mascarado) return null;
+  if (!estado?.disponivel || !estado.telefone_mascarado) {
+    if (!explicarIndisponivel || (!estado && !falhouConsulta)) return null;
+    return (
+      <div className="rounded-xl border border-gray-100 p-4 dark:border-gray-800">
+        <p className="text-sm font-medium text-gray-800 dark:text-white/90">Verificação do telefone indisponível</p>
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          {!estado
+            ? "Não foi possível consultar a verificação agora."
+            : !estado.disponivel
+              ? "Nesta conta o telefone usado é o do encarregado, que o verifica na própria conta."
+              : "Salve no campo acima um telefone móvel de 9 dígitos para o poder verificar."}
+        </p>
+        {!estado && (
+          <Button size="sm" type="button" variant="outline" className="mt-2" onClick={() => void carregar()}>
+            Tentar novamente
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   const executar = async (acao: () => Promise<void>, padrao: string) => {
     setOcupado(true);

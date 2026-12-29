@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Badge from '@/components/ui/badge/Badge';
 import ContatoComConfirmacao from './ContatoComConfirmacao';
 import VerificacaoTelefoneCard from './VerificacaoTelefoneCard';
+import VerificacaoEmailCard from './VerificacaoEmailCard';
 import type { MeuPerfilResponse, PermissaoDetalhe } from '@/types/api';
 import { ROTULOS_RELACAO } from '@/types/contas';
 
@@ -32,7 +33,8 @@ function porGrupo(detalhes: PermissaoDetalhe[]) {
  * a academia (secretário e professor), as permissões (secretário) e os
  * educandos (encarregado). O telefone e o e-mail são da própria pessoa e ela
  * mesma os altera aqui (PUT /me/telefone e /me/email), com código no contato
- * atual quando ele está verificado.
+ * atual quando ele está verificado. Cada contato mostra se está verificado e
+ * tem a ação para o verificar (link por e-mail, código por SMS).
  */
 export default function ContaPessoaCard({ profile, onAtualizado }: { profile: MeuPerfilResponse; onAtualizado?: () => void }) {
   const linha = (rotulo: string, valor?: string | null) => (
@@ -67,11 +69,16 @@ export default function ContaPessoaCard({ profile, onAtualizado }: { profile: Me
 
       <div className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800 lg:p-6">
         <h4 className="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Meus contatos</h4>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <ContatoComConfirmacao campo="telefone" valorAtual={profile.telefone ?? ''} onAtualizado={onAtualizado} />
-          <ContatoComConfirmacao campo="email" valorAtual={profile.email ?? ''} onAtualizado={onAtualizado} />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-4">
+          <div className="space-y-3">
+            <ContatoComConfirmacao campo="telefone" valorAtual={profile.telefone ?? ''} onAtualizado={onAtualizado} />
+            <VerificacaoTelefoneCard telefone={profile.telefone ?? ''} explicarIndisponivel />
+          </div>
+          <div className="space-y-3">
+            <ContatoComConfirmacao campo="email" valorAtual={profile.email ?? ''} onAtualizado={onAtualizado} />
+            <VerificacaoEmailCard email={profile.email ?? ''} verificado={Boolean(profile.email_verificado)} onAtualizado={onAtualizado} />
+          </div>
         </div>
-        <div className="mt-4"><VerificacaoTelefoneCard telefone={profile.telefone ?? ''} /></div>
       </div>
 
       {grupos.length > 0 && (

@@ -27,6 +27,8 @@ import Select from "@/components/form/Select";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ConfirmDialog, METODO_PAGAMENTO_LABEL } from "./financeiroShared";
+import AdesaoAoProvedor from "./AdesaoAoProvedor";
+import { emPreparacao, listaDeProvedores, PROVEDOR_INTELIZE } from "@/lib/provedores";
 
 type AlertState = { variant: "success" | "error" | "warning" | "info"; message: string } | null;
 type ContextFilter = "todas" | "spuri" | "academia";
@@ -61,8 +63,10 @@ const ETAPAS_DA_ROTACAO = [
   { id: "gerar", titulo: "Gerar e registar" },
 ];
 
+/** Provedor em preparação (Parte 36): só há o passo a passo, sem credenciais nem revisão. */
+const ETAPAS_EM_PREPARACAO = ETAPAS_DA_CREDENCIAL.slice(0, 2);
+
 const WEBHOOK_HEADER_NAME = "X-Spuri-Webhook-Secret";
-const PROVEDOR_APPYPAY = "APPYPAY";
 
 function LoadingState() {
   return (
@@ -146,13 +150,13 @@ export default function ProvedorPagamentoPainel() {
   // (inclusive segredos) ficam só em memória, nunca na URL.
   const [editing, setEditing] = useState<FinanceiroCredencial | null>(null);
   const [rotacao, setRotacao] = useState<{ credencialId: string; provedor: string } | null>(null);
-  const etapas = rotacao ? ETAPAS_DA_ROTACAO : editing ? ETAPAS_DA_EDICAO : ETAPAS_DA_CREDENCIAL;
+  const [formProvedor, setFormProvedor] = useState("");
+  const etapas = rotacao ? ETAPAS_DA_ROTACAO : editing ? ETAPAS_DA_EDICAO : formProvedor === PROVEDOR_INTELIZE ? ETAPAS_EM_PREPARACAO : ETAPAS_DA_CREDENCIAL;
   const idsDasEtapas = useMemo(() => etapas.map((e) => e.id), [etapas]);
   const { etapa, mudar: mudarEtapa, reiniciar: reiniciarEtapa } = useEtapaNaUrl(idsDasEtapas, formOpen || !!rotacao);
   const etapaId = idsDasEtapas[etapa];
   // Só na criação e quando já há outro provedor ativo: trocar é uma escolha explícita (desligada).
   const [ativarAoSalvar, setAtivarAoSalvar] = useState(false);
-  const [formProvedor, setFormProvedor] = useState("");
   const [formData, setFormData] = useState<CredencialFormData>({});
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   // Erro/sucesso do próprio formulário — renderizado DENTRO do card do
@@ -187,6 +191,8 @@ export default function ProvedorPagamentoPainel() {
 
   const saving = criando || atualizando;
   const catalogo = useMemo(() => catalogoData ?? [], [catalogoData]);
+  // Ordem Intelize, AppyPay, PayPay (lib/provedores): só o catálogo do servidor tem credenciais.
+  const lista = useMemo(() => listaDeProvedores(catalogo), [catalogo]);
 
   const academiaOptions = useMemo(() => academias.map((academia) => ({
     value: academia.codigo_academia,
@@ -236,8 +242,13 @@ export default function ProvedorPagamentoPainel() {
   // Estado do contexto só é válido para o contexto atualmente selecionado.
   const estado = contextoBase && estadoProvedor && estadoProvedor.contexto_tipo === contextoBase.contexto_tipo && (estadoProvedor.codigo_academia ?? "") === (contextoBase.codigo_academia ?? "") ? estadoProvedor : null;
   const provedorAtivo = estado?.provedor_ativo ? catalogo.find((p) => p.id === estado.provedor_ativo) ?? null : null;
-  // Provedor cuja subtela está aberta: o escolhido no seletor, senão o ativo, senão o primeiro.
-  const emFoco = catalogo.find((p) => p.id === provedorEscolhido) ?? provedorAtivo ?? catalogo[0] ?? null;
+  // Provedor cuja subtela está aberta: o escolhido no seletor, senão o ativo, senão o primeiro com
+  // credenciais guardadas, senão o primeiro da lista.
+  const emFoco = catalogo.length === 0 ? null
+    : lista.find((p) => p.id === provedorEscolhido) ?? provedorAtivo
+      ?? lista.find((p) => (credenciais ?? []).some((c) => c.provedor === p.id)) ?? lista[0];
+  const focoEmPreparacao = !!emFoco && emPreparacao(emFoco.id, catalogo);
+  const formEmPreparacao = emPreparacao(formProvedor, catalogo);
   const emFocoDoContexto = emFoco ? estado?.provedores.find((p) => p.id === emFoco.id) ?? null : null;
 
   const resetForm = (provedor: FinanceiroProvedor | undefined) => {
@@ -258,7 +269,7 @@ export default function ProvedorPagamentoPainel() {
 
   const openCreate = (provedorId?: string) => {
     setEditing(null);
-    const inicial = catalogo.find((p) => p.id === provedorId) ?? emFoco ?? undefined;
+    const inicial = catalogo.find((p) => p.id === provedorId) ?? catalogo.find((p) => p.id === emFoco?.id) ?? lista.find((p) => !emPreparacao(p.id, catalogo));
     resetForm(inicial);
     setFormOpen(true);
   };
@@ -444,7 +455,9 @@ export default function ProvedorPagamentoPainel() {
             <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">Provedor de pagamento</h2>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Escolha o provedor de serviços de pagamento (PSP) que vai receber os pagamentos e configure as suas credenciais para habilitar o seu módulo de finanças</p>
           </div>
-          <Button size="sm" onClick={() => openCreate()} disabled={!canCreate || catalogo.length === 0} startIcon={<Icon icon="mdi:plus" width={16} />}>Configurar credenciais</Button>
+          {!focoEmPreparacao && (
+            <Button size="sm" onClick={() => openCreate()} disabled={!canCreate || catalogo.length === 0} startIcon={<Icon icon="mdi:plus" width={16} />}>Configurar credenciais</Button>
+          )}
         </div>
 
         {isFpp && (
@@ -480,7 +493,7 @@ export default function ProvedorPagamentoPainel() {
                 : "Ainda não há provedor definido. Configure as credenciais de um provedor e defina-o como o provedor de pagamento."}
           </p>
           <div role="tablist" aria-label="Provedor de pagamento" className="mt-4 flex flex-wrap gap-2">
-            {catalogo.map((p) => {
+            {lista.map((p) => {
               const selecionado = emFoco?.id === p.id;
               const ativo = estado?.provedor_ativo === p.id;
               return (
@@ -493,12 +506,25 @@ export default function ProvedorPagamentoPainel() {
                   className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${selecionado ? "border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-500/40 dark:bg-brand-500/10 dark:text-brand-300" : "border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-white/[0.08] dark:text-gray-300 dark:hover:bg-white/[0.05]"}`}
                 >
                   {p.nome}
+                  {emPreparacao(p.id, catalogo) && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/[0.08] dark:text-gray-300">Em preparação</span>}
                   {ativo && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Provedor ativo</span>}
                 </button>
               );
             })}
           </div>
-          {emFoco && (
+          {emFoco && focoEmPreparacao && (
+            <div className="mt-4 space-y-4 rounded-xl border border-gray-200 p-4 dark:border-white/[0.08]">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-gray-800 dark:text-white/90">{emFoco.nome}</span>
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">Integração em preparação</span>
+                </div>
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Ainda não é possível configurar credenciais aqui nem definir este provedor como ativo. A adesão já pode ser iniciada.</p>
+              </div>
+              <AdesaoAoProvedor provedorId={emFoco.id} nome={emFoco.nome} />
+            </div>
+          )}
+          {emFoco && !focoEmPreparacao && (
             <SubtelaProvedor
               provedor={emFoco}
               doContexto={emFocoDoContexto}
@@ -511,7 +537,7 @@ export default function ProvedorPagamentoPainel() {
         </div>
       )}
 
-      {!formOpen && !rotacao && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+      {!formOpen && !rotacao && !focoEmPreparacao && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
         {listando ? <LoadingState /> : rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
             <Icon icon="mdi:credit-card-remove-outline" width={44} className="text-gray-400" />
@@ -579,7 +605,7 @@ export default function ProvedorPagamentoPainel() {
         <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
           <BotaoVoltar onClick={closeForm} disabled={saving} destino="provedores" />
           <div>
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{editing ? "Atualizar credencial" : "Configurar credenciais"}</h3>
+            <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">{editing ? "Atualizar credencial" : formEmPreparacao ? "Adesão ao provedor" : "Configurar credenciais"}</h3>
             {formErrors.contexto && <p className="mt-1 text-xs text-error-500 dark:text-error-400">{formErrors.contexto}</p>}
           </div>
           {/* Erro/sucesso do envio deste formulário — visível aqui dentro, não no topo da página. */}
@@ -592,26 +618,28 @@ export default function ProvedorPagamentoPainel() {
               if (etapaId === "credenciais") return validate();
               if (etapaId !== "provedor") return true;
               const erros: FormErrors = {};
-              if (!provedorFormInfo) erros.provedor = "Selecione um provedor de pagamento.";
-              if (!resolveContext()) erros.contexto = "Selecione um contexto antes de continuar.";
+              if (!provedorFormInfo && !formEmPreparacao) erros.provedor = "Selecione um provedor de pagamento.";
+              if (!formEmPreparacao && !resolveContext()) erros.contexto = "Selecione um contexto antes de continuar.";
               setFormErrors(erros);
               return Object.keys(erros).length === 0;
             }}
             desabilitado={saving}
             cancelar={<Button type="button" variant="outline" size="sm" onClick={closeForm} disabled={saving}>Cancelar</Button>}
-            acaoFinal={<Button type="button" size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button>}
+            acaoFinal={formEmPreparacao
+              ? <Button type="button" variant="outline" size="sm" onClick={closeForm}>Concluir</Button>
+              : <Button type="button" size="sm" onClick={handleSubmit} disabled={saving || !provedorFormInfo}>{saving ? "Salvando..." : "Salvar"}</Button>}
           >
             {etapaId === "provedor" && (
               <fieldset className="space-y-3">
                 <legend className="mb-2 text-sm text-gray-600 dark:text-gray-300">Qual provedor de pagamento vai configurar?</legend>
-                {catalogo.map((p) => {
+                {lista.map((p) => {
                   const noContexto = estado?.provedores.find((x) => x.id === p.id);
                   return (
                     <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${formProvedor === p.id ? "border-brand-300 bg-brand-50 dark:border-brand-500/40 dark:bg-brand-500/10" : "border-gray-200 dark:border-white/[0.08]"}`}>
                       <input type="radio" name="provedor" className="mt-1" checked={formProvedor === p.id} onChange={() => resetForm(p)} />
                       <span className="text-sm">
                         <span className="block font-medium text-gray-800 dark:text-white/90">{p.nome}{noContexto?.ativo ? " (ativo)" : ""}</span>
-                        <span className="block text-gray-500 dark:text-gray-400">Métodos: {p.metodos.map((m) => METODO_PAGAMENTO_LABEL[m] ?? m).join(", ")}</span>
+                        <span className="block text-gray-500 dark:text-gray-400">{emPreparacao(p.id, catalogo) ? "Integração em preparação: só o passo a passo da adesão." : `Métodos: ${p.metodos.map((m) => METODO_PAGAMENTO_LABEL[m] ?? m).join(", ")}`}</span>
                         {noContexto?.credenciais_configuradas && <span className="block text-amber-700 dark:text-amber-300">Já tem credenciais guardadas.</span>}
                       </span>
                     </label>
@@ -628,7 +656,8 @@ export default function ProvedorPagamentoPainel() {
           ) : (
             <Alert variant="info" title="Sem cobranças pendentes" message="Este provedor não tem cobranças pendentes: as credenciais atuais serão simplesmente substituídas pelas que preencher." />
           ))}
-                <InstrucoesDeAdesao provedor={provedorFormInfo} />
+                {formEmPreparacao && <Alert variant="info" title="Integração em preparação" message="Ainda não é possível configurar as credenciais deste provedor aqui. Pode já começar a adesão pelo passo a passo abaixo." />}
+                <AdesaoAoProvedor provedorId={formProvedor} nome={lista.find((p) => p.id === formProvedor)?.nome} />
               </div>
             )}
             {etapaId === "credenciais" && (
@@ -859,33 +888,6 @@ function WebhookSecretPanel({ credencialId, podeRotacionar, onRotacionar }: { cr
   );
 }
 
-/**
- * Instruções de adesão ao provedor: o conteúdo da etapa "O que preparar" do assistente (que é a única
- * fonte; a página já não tem um card de nota à parte). O texto geral vale para qualquer provedor; as
- * orientações específicas de um provedor (hoje, só as da AppyPay) aparecem quando ele é o escolhido.
- */
-function InstrucoesDeAdesao({ provedor }: { provedor?: FinanceiroProvedor }) {
-  return (
-    <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
-      <p>
-        Para ter acesso ao módulo de finanças e fazer cobranças e receber pagamentos dos estudantes, é necessário aderir aos serviços de {provedor ? `${provedor.nome}, o provedor de pagamento (PSP) que escolheu` : "um provedor de pagamento (PSP)"}. Os estudantes pagam pelos métodos de pagamento que o provedor suporta e que a sua instituição habilitou.
-      </p>
-      <ol className="list-decimal space-y-2 pl-5">
-            <li>É necessário ter uma conta bancária empresarial em um dos bancos angolanos.</li>
-            <li>O processo de adesão começa junto ao provedor de pagamento escolhido e/ou ao seu banco comercial: solicite a adesão aos métodos de pagamento que deseja utilizar (Multicaixa Express e/ou Referência).</li>
-            {provedor?.id === PROVEDOR_APPYPAY ? (
-              <>
-                <li>Informe ao banco que vai trabalhar com a AppyPay como seu facilitador tecnológico.</li>
-                <li>A AppyPay tem parceria com o BAI (GPO), BCS e Standard Bank (GPO e REF) — se selecionar um destes bancos, não terá de pagar as comissões da AppyPay (0,4% por cobrança, com comissão mínima de 50 Kz por cobrança), nem assinar o contrato com a AppyPay.</li>
-              </>
-            ) : (
-              <li>Depois da adesão, o provedor entrega as credenciais de acesso à API dele: informe-as aqui para habilitar as cobranças.</li>
-            )}
-          </ol>
-    </div>
-  );
-}
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <div><Label>{label}</Label>{children}</div>;
 }
@@ -907,8 +909,7 @@ function PasswordField({ label, value, show, error, onToggle, onChange }: { labe
 /**
  * Subtela de um provedor: situação no contexto (ativo, credenciais, pendentes),
  * métodos suportados e as ações. As credenciais dele ficam na tabela logo abaixo.
- * As instruções de adesão vêm de InstrucoesDeAdesao (só a AppyPay tem texto próprio; o
- * PayPay ainda não tem manual).
+ * As instruções de adesão vêm de AdesaoAoProvedor (Parte 36), na etapa "O que preparar".
  */
 function SubtelaProvedor({ provedor, doContexto, canCreate, ativando, onConfigurar, onDefinir }: {
   provedor: FinanceiroProvedor;
