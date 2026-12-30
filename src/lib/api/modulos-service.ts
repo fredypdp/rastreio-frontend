@@ -13,7 +13,9 @@ import {
 } from './modulos-normalizar';
 import type {
   CotaSmsResponse,
-  SolicitarPacoteSpuriResponse,
+  SaldoSmsSpuriResponse,
+  PedidoDeEnvioSms,
+  PreviaDeEnvioSms,
   AssinaturaResponse,
   ComprarExcedenteRequest,
   ConfirmarAlteracaoPrecoResponse,
@@ -143,12 +145,17 @@ export const cotaSmsService = {
   /** GET /academia/comunicacao/cota — saldo, extrato e pacotes da academia. */
   daAcademia: async (offset = 0) => normalizarCota(await api.get<CotaSmsResponse>(`/academia/comunicacao/cota?limit=20&offset=${offset}`, opcoes())),
 
-  /** GET /admin/comunicacao/cota-spuri — só FPP. */
-  doSpuri: async (offset = 0) => normalizarCota(await api.get<CotaSmsResponse>(`/admin/comunicacao/cota-spuri?limit=20&offset=${offset}`, opcoes())),
+  /** GET /admin/comunicacao/cota-spuri — só FPP; consulta o provedor. */
+  doSpuri: async (offset = 0): Promise<SaldoSmsSpuriResponse> => {
+    const r = await api.get<SaldoSmsSpuriResponse>(`/admin/comunicacao/cota-spuri?limit=20&offset=${offset}`, opcoes());
+    return { data: { ...r.data, extrato: r.data.extrato ?? [], carregamentos: r.data.carregamentos ?? [] } };
+  },
+};
 
-  solicitarPacoteSpuri: (data: { pacote: string; motivo: string; referencia_externa?: string }) =>
-    api.post<SolicitarPacoteSpuriResponse, typeof data>('/admin/comunicacao/cota-spuri/solicitacoes', data, opcoes()),
-
-  confirmarPacoteSpuri: (id: string, codigo: string) =>
-    api.post<{ message: string }, { codigo: string }>(`/admin/comunicacao/cota-spuri/solicitacoes/${encodeURIComponent(id)}/confirmar`, { codigo }, opcoes()),
+/** Parte 26 — SMS manual da academia: prévia e envio confirmado. */
+export const envioSmsService = {
+  previa: async (pedido: PedidoDeEnvioSms): Promise<PreviaDeEnvioSms> =>
+    (await api.post<{ data: PreviaDeEnvioSms }, PedidoDeEnvioSms>('/academia/comunicacao/sms/previa', pedido, opcoes())).data,
+  enviar: async (pedido: PedidoDeEnvioSms): Promise<{ enfileirados: number; ignorados: number; repetido: boolean }> =>
+    (await api.post<{ data: { enfileirados: number; ignorados: number; repetido: boolean } }, PedidoDeEnvioSms>('/academia/comunicacao/sms/envios', pedido, opcoes())).data,
 };

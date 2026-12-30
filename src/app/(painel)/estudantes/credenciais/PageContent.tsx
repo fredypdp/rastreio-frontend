@@ -1,8 +1,8 @@
 // src/app/(painel)/estudantes/credenciais/PageContent.tsx
 //
-// Tarefa 52 (back Tarefa 148) — credenciais dos estudantes (e encarregados)
-// cadastrados durante a demonstração gratuita. Na demonstração o Spuri não envia
-// SMS: as credenciais ficam pendentes. A página abre com ou sem o módulo pago e
+// Tarefa 52 (back Tarefa 148) — credenciais de estudantes e encarregados ainda
+// por entregar: cadastrados durante a demonstração gratuita (não há SMS) ou com
+// um SMS que não saiu (Parte 23). A página abre com ou sem o módulo pago e
 // mostra o caso; o botão de enviar só fica ativo com a Gestão Acadêmica paga.
 "use client";
 
@@ -96,8 +96,9 @@ export default function CredenciaisEstudantesPageContent() {
     <div>
       <PageBreadcrumb pageTitle="Credenciais dos estudantes" />
       <p className="mb-4 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
-        Credenciais de estudantes e encarregados cadastrados durante a demonstração. No ensino escolar o SMS vai sempre para o
-        telefone do encarregado. Ao enviar, é gerada uma senha temporária nova para cada conta.
+        Credenciais de estudantes e encarregados ainda por entregar: cadastrados durante a demonstração ou com um SMS que não
+        foi enviado. No ensino escolar o SMS vai sempre para o telefone do encarregado. Ao enviar, é gerada uma senha temporária
+        nova para cada conta.
       </p>
 
       {erro && <p role="alert" className="mb-4 rounded-lg bg-error-50 px-3 py-2 text-sm text-error-700 dark:bg-error-500/10 dark:text-error-400">{erro}</p>}

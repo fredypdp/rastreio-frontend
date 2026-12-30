@@ -38,7 +38,16 @@ export default function AssinaturaHistoricoPainel() {
                     <td className="py-2 pr-4">{NOME_DA_ORIGEM[p.origem] ?? p.origem}</td>
                     <td className="py-2 pr-4">{formatarData(p.inicio)}</td>
                     <td className="py-2 pr-4">{formatarData(p.fim)}</td>
-                    <td className="py-2 pr-4">{p.limite > 0 ? p.limite : "—"}</td>
+                    <td className="py-2 pr-4">
+                      {p.limite > 0 ? p.limite : "—"}
+                      {p.acrescimos
+                        ?.filter((a) => a.vale_desde && new Date(a.vale_desde).getTime() > Date.now())
+                        .map((a) => (
+                          <span key={`${a.vale_desde}-${a.quantidade}`} className="block text-xs text-gray-500 dark:text-gray-400">
+                            +{a.quantidade} a partir de {formatarData(a.vale_desde)}
+                          </span>
+                        ))}
+                    </td>
                     <td className="py-2 pr-4">{p.origem === "demonstracao" ? "Grátis" : formatarKz(p.valor)}</td>
                     <td className="py-2">{ROTULO_DA_SITUACAO[situacaoDoPeriodo(p)]}</td>
                   </tr>

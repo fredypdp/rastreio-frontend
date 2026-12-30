@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import CotaDoSpuri from "@/components/comunicacao/CotaDoSpuri";
+import EnvioDeSms from "@/components/comunicacao/EnvioDeSms";
 import CotaSms from "@/components/comunicacao/CotaSms";
 import { cotaSmsService } from "@/lib/api/modulos-service";
 import { ROTA_ASSINATURA } from "@/lib/modulos/rotas";
@@ -456,7 +457,6 @@ function RemetentesTab({ isFpp }: { isFpp: boolean }) {
               className="h-11 w-full rounded-lg border border-gray-300 px-4 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
             >
               <option value="GOSMS">GoSMS</option>
-              <option value="ZIETT">Ziett</option>
             </select>
           </div>
 
@@ -562,7 +562,7 @@ function ConfiguracoesTab() {
     <div className="max-w-lg rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <h2 className="mb-2 font-semibold text-gray-900 dark:text-white">Provedor padrão</h2>
       <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        Ao enviar uma mensagem, o sistema tenta primeiro este provedor; se falhar, tenta automaticamente o outro.
+        Todo SMS exige saldo no provedor. Só a GoSMS permite consultar o saldo, por isso é o provedor em uso.
       </p>
 
       {carregando ? (
@@ -579,7 +579,6 @@ function ConfiguracoesTab() {
               className="h-11 w-full rounded-lg border border-gray-300 px-4 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
             >
               <option value="GOSMS">GoSMS</option>
-              <option value="ZIETT">Ziett</option>
             </select>
             <button
               type="button"
@@ -602,6 +601,8 @@ function ConfiguracoesTab() {
 // ── Área da academia: cota, SMS por evento e histórico ─────────────────
 
 function AreaDaAcademia({ contaPropria, ativo }: { contaPropria: boolean; ativo: boolean }) {
+  // Remonta o histórico depois de um envio.
+  const [envios, setEnvios] = useState(0);
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       {contaPropria && (
@@ -614,10 +615,11 @@ function AreaDaAcademia({ contaPropria, ativo }: { contaPropria: boolean; ativo:
           }
         />
       )}
+      {ativo && <EnvioDeSms aoEnviar={() => setEnvios((n) => n + 1)} />}
       {contaPropria && ativo && <ConfiguracaoNotificacoes />}
       <section aria-label="Histórico de mensagens" className="space-y-3">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Histórico de mensagens</h2>
-        <MensagensTab isAdmin={false} />
+        <MensagensTab key={envios} isAdmin={false} />
       </section>
     </div>
   );
@@ -653,7 +655,7 @@ export default function ComunicacaoPageContent() {
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Comunicação</h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          Envio de SMS institucional via GoSMS ou Ziett.
+          Envio de SMS institucional via GoSMS.
         </p>
       </div>
 

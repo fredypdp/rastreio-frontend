@@ -96,9 +96,25 @@ export interface MovimentoCotaSms {
   criado_em: string;
 }
 
-export interface SolicitarPacoteSpuriResponse {
-  message: string;
-  data: { solicitacao_id: string; email_mascarado: string; previa: { pacote: string; quantidade: number; valor: number } };
+/** GET /admin/comunicacao/cota-spuri — saldo de SMS do Spuri, a partir do provedor. */
+export interface SaldoSmsSpuriResponse {
+  data: {
+    /** false: nunca houve leitura do provedor e nada é enviado. */
+    tem_leitura: boolean;
+    saldo_provedor: number;
+    reservado_academias: number;
+    /** Pode ser negativo: as academias têm mais por usar do que o provedor tem. */
+    disponivel_spuri: number;
+    postpaid: boolean;
+    lido_em?: string | null;
+    /** true: os números são os da última leitura. */
+    consulta_falhou: boolean;
+    /** Histórico como o provedor o devolve (a forma dos itens não é garantida). */
+    carregamentos: unknown[];
+    /** Movimentos da antiga cota do Spuri, só para consulta. */
+    extrato: MovimentoCotaSms[];
+    total: number;
+  };
 }
 
 export interface ModuloCatalogo {
@@ -127,6 +143,16 @@ export interface PeriodoAssinatura {
   valor: number;
   cobranca_id?: string;
   cancelado_em?: string;
+  /** Aumentos pagos que só valem num intervalo; `limite` já conta os que valem hoje. */
+  acrescimos?: AcrescimoDeLimite[];
+}
+
+export interface AcrescimoDeLimite {
+  quantidade: number;
+  /** Ausente: desde o início do período. */
+  vale_desde?: string;
+  /** Ausente: até ao fim do período. */
+  vale_ate?: string;
 }
 
 export interface LimiteEstudantes {
@@ -196,6 +222,11 @@ export interface LinhaExcedente {
   periodo_id?: string;
   /** Linha do próprio período que o pedido vai criar. */
   periodo_novo?: boolean;
+  periodo_inicio?: string;
+  periodo_fim?: string;
+  /** Intervalo que a linha cobre, quando não é o período inteiro. */
+  vale_desde?: string;
+  vale_ate?: string;
 }
 
 export interface CotacaoExcedente {
@@ -449,4 +480,52 @@ export interface SolicitarPagamentoManualResponse {
 export interface ConfirmarPagamentoManualResponse {
   message: string;
   data: { tipo: 'cobranca' | 'atribuicao'; codigo_academia: string; ja_confirmada?: boolean; pedido?: PedidoModulo };
+}
+
+/* ── Parte 26: SMS manual da academia ─────────────────────────────────────── */
+
+export type TipoDeDestinatario = "estudante" | "encarregado" | "professor" | "secretario";
+
+export interface UsuarioDoEnvio {
+  tipo: TipoDeDestinatario;
+  id: string;
+}
+
+export interface FiltrosDeEnvio {
+  tipos: TipoDeDestinatario[];
+  nivel?: "" | "fundamental" | "medio" | "superior";
+  curso_id?: string;
+  ano?: string;
+  turma_id?: string;
+  disciplina_id?: string;
+  financeiro?: "" | "em_dia" | "em_atraso";
+  servico_id?: string;
+  genero?: string;
+  situacao?: "" | "ativo" | "inativo";
+  busca?: string;
+}
+
+export interface PedidoDeEnvioSms {
+  texto: string;
+  /** Pessoas escolhidas uma a uma; com elas os filtros são ignorados. */
+  usuarios?: UsuarioDoEnvio[];
+  filtros: FiltrosDeEnvio;
+  /** Ausente: a citação é o nome de quem recebe. */
+  citado?: UsuarioDoEnvio;
+  envio_id?: string;
+  confirmacao?: string;
+}
+
+export interface PreviaDeEnvioSms {
+  total_usuarios: number;
+  total_sms: number;
+  total_ignorados: number;
+  usuarios: (UsuarioDoEnvio & { nome: string })[];
+  destinatarios: (UsuarioDoEnvio & { nome: string; telefone: string; texto: string })[];
+  ignorados: (UsuarioDoEnvio & { nome: string; motivo: string })[];
+  cota_disponivel: number;
+  limite_diario: { teto: number; usados: number; restante: number };
+  confirmacao: string;
+  pode_enviar: boolean;
+  motivo: string;
 }

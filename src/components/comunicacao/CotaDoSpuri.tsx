@@ -1,115 +1,116 @@
 "use client";
 
-import React, { useState } from "react";
-import CotaSms from "@/components/comunicacao/CotaSms";
-import InputField from "@/components/form/input/InputField";
-import Label from "@/components/form/Label";
+import React, { useCallback, useEffect, useState } from "react";
+import { TabelaDeMovimentos } from "@/components/comunicacao/CotaSms";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
-import { Subtela } from "@/components/ui/subtela";
-import { formatarKz } from "@/components/paineis/ServicosShared";
 import { formatApiError } from "@/lib/api/client";
 import { cotaSmsService } from "@/lib/api/modulos-service";
-import type { PacoteSms, SolicitarPacoteSpuriResponse } from "@/types/modulos";
+import type { SaldoSmsSpuriResponse } from "@/types/modulos";
 
-const SELECT = "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+/** Um item do histórico do provedor, sem contar com campos que ele pode não mandar. */
+function descreverCarregamento(item: unknown): string {
+  if (!item || typeof item !== "object") return String(item);
+  return Object.entries(item as Record<string, unknown>)
+    .map(([chave, valor]) => `${chave}: ${typeof valor === "object" ? JSON.stringify(valor) : String(valor)}`)
+    .join(" · ");
+}
 
-/** Cota de SMS do próprio Spuri (só FPP). O pacote é pago por fora e registado com código por e-mail. */
+/** Saldo de SMS do Spuri (só FPP). A conta no provedor é uma só; os números vêm do servidor. */
 export default function CotaDoSpuri() {
-  const [aberto, setAberto] = useState(false);
-  const [pacotes, setPacotes] = useState<PacoteSms[]>([]);
-  const [pacote, setPacote] = useState("basico");
-  const [motivo, setMotivo] = useState("");
-  const [referencia, setReferencia] = useState("");
-  const [pedido, setPedido] = useState<SolicitarPacoteSpuriResponse["data"] | null>(null);
-  const [codigo, setCodigo] = useState("");
-  const [enviando, setEnviando] = useState(false);
+  const [dados, setDados] = useState<SaldoSmsSpuriResponse["data"] | null>(null);
   const [erro, setErro] = useState("");
-  const [versao, setVersao] = useState(0);
+  const [carregando, setCarregando] = useState(true);
 
-  const abrir = async () => {
-    setPedido(null);
-    setCodigo("");
-    setMotivo("");
-    setReferencia("");
-    setErro("");
-    setAberto(true);
-    try {
-      setPacotes((await cotaSmsService.doSpuri()).data.pacotes);
-    } catch (e) {
-      setErro(formatApiError(e, "Não foi possível carregar os pacotes."));
-    }
-  };
-
-  const executar = async (fn: () => Promise<void>, falha: string) => {
-    setEnviando(true);
+  const carregar = useCallback(async () => {
+    setCarregando(true);
     setErro("");
     try {
-      await fn();
+      setDados((await cotaSmsService.doSpuri()).data);
     } catch (e) {
-      setErro(formatApiError(e, falha));
+      setErro(formatApiError(e, "Não foi possível carregar o saldo de SMS."));
     } finally {
-      setEnviando(false);
+      setCarregando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const carregarMais = async () => {
+    if (!dados) return;
+    try {
+      const r = (await cotaSmsService.doSpuri(dados.extrato.length)).data;
+      setDados({ ...r, extrato: [...dados.extrato, ...r.extrato] });
+    } catch (e) {
+      setErro(formatApiError(e, "Não foi possível carregar mais movimentos."));
     }
   };
 
-  const pedirCodigo = () => {
-    if (!motivo.trim()) return setErro("Informe o motivo.");
-    void executar(async () => {
-      setPedido((await cotaSmsService.solicitarPacoteSpuri({ pacote, motivo: motivo.trim(), referencia_externa: referencia.trim() || undefined })).data);
-    }, "Não foi possível pedir o código.");
-  };
+  if (erro && !dados) return <Alert variant="error" title="Erro" message={erro} />;
+  if (!dados) return <p className="text-sm text-gray-500 dark:text-gray-400">Consultando o saldo...</p>;
 
-  const confirmar = () => {
-    if (!pedido || !/^\d{6}$/.test(codigo)) return setErro("O código tem 6 dígitos.");
-    void executar(async () => {
-      await cotaSmsService.confirmarPacoteSpuri(pedido.solicitacao_id, codigo);
-      setAberto(false);
-      setVersao((v) => v + 1);
-    }, "Não foi possível confirmar o pacote.");
-  };
+  const numeros = [
+    ["Saldo no provedor", dados.saldo_provedor],
+    ["Reservado às academias", dados.reservado_academias],
+    ["Disponível do Spuri", dados.disponivel_spuri],
+  ] as const;
 
   return (
-    <>
-      <CotaSms key={versao} carregar={cotaSmsService.doSpuri} acao={<Button size="sm" type="button" onClick={() => void abrir()}>Registar pacote</Button>} />
-      <Subtela isOpen={aberto} onClose={() => setAberto(false)} titulo="Registar pacote de SMS do Spuri">
-        <div className="max-w-xl space-y-4">
-          {erro && <Alert variant="error" title="Erro" message={erro} />}
-          {!pedido ? (
-            <>
-              <div>
-                <Label>Pacote</Label>
-                <select aria-label="Pacote" className={SELECT} value={pacote} onChange={(e) => setPacote(e.target.value)}>
-                  {pacotes.map((p) => (
-                    <option key={p.id} value={p.id}>{p.nome} · {p.quantidade.toLocaleString("pt-PT")} SMS · {formatarKz(p.total)}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <Label>Motivo</Label>
-                <InputField value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 300))} />
-              </div>
-              <div>
-                <Label>Referência do pagamento (opcional)</Label>
-                <InputField value={referencia} onChange={(e) => setReferencia(e.target.value.slice(0, 100))} />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Vamos enviar um código de 6 dígitos para o seu e-mail. A cota só muda depois de o confirmar.</p>
-              <Button size="sm" type="button" onClick={pedirCodigo} disabled={enviando || !pacotes.length}>{enviando ? "Enviando..." : "Pedir código"}</Button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-gray-700 dark:text-gray-300">
-                {pedido.previa.quantidade.toLocaleString("pt-PT")} SMS · {formatarKz(pedido.previa.valor)}. Código enviado para {pedido.email_mascarado}.
-              </p>
-              <div>
-                <Label>Código de 6 dígitos</Label>
-                <InputField value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="000000" />
-              </div>
-              <Button size="sm" type="button" onClick={confirmar} disabled={enviando}>{enviando ? "Confirmando..." : "Confirmar pacote"}</Button>
-            </>
+    <section aria-label="Saldo de SMS do Spuri" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          {dados.lido_em ? `Lido no provedor em ${new Date(dados.lido_em).toLocaleString("pt-AO")}.` : "Ainda não há leitura do provedor."}
+        </p>
+        <Button size="sm" variant="outline" type="button" disabled={carregando} onClick={() => void carregar()}>
+          {carregando ? "Consultando..." : "Consultar de novo"}
+        </Button>
+      </div>
+      {erro && <Alert variant="error" title="Erro" message={erro} />}
+      {!dados.tem_leitura && <Alert variant="error" title="Sem saldo conhecido" message="Nenhum SMS é enviado até o provedor responder. Confira o remetente da GoSMS." />}
+      {dados.tem_leitura && dados.consulta_falhou && (
+        <Alert variant="warning" title="O provedor não respondeu" message="Os números são os da última leitura, menos os envios feitos depois dela." />
+      )}
+      {dados.postpaid && <Alert variant="error" title="Conta pós-paga" message="O provedor respondeu que a conta é pós-paga. O envio de SMS está parado até se decidir como tratar o saldo." />}
+      {dados.tem_leitura && dados.disponivel_spuri < 0 && (
+        <Alert variant="warning" title="Carregue a conta" message="As academias têm mais SMS por usar do que o saldo no provedor." />
+      )}
+      {dados.tem_leitura && (
+        <dl className="grid gap-4 sm:grid-cols-3">
+          {numeros.map(([rotulo, valor]) => (
+            <div key={rotulo}>
+              <dt className="text-sm text-gray-600 dark:text-gray-400">{rotulo}</dt>
+              <dd className="text-2xl font-semibold text-gray-900 dark:text-white">{valor.toLocaleString("pt-PT")}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="space-y-2">
+        <h2 className="font-semibold text-gray-900 dark:text-white">Carregamentos no provedor</h2>
+        {dados.carregamentos.length === 0 ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400">O provedor ainda não devolveu carregamentos.</p>
+        ) : (
+          <ul className="space-y-1 break-words text-sm text-gray-700 dark:text-gray-300">
+            {dados.carregamentos.map((item, i) => (
+              <li key={i}>{descreverCarregamento(item)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {dados.extrato.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-gray-900 dark:text-white">Movimentos antigos</h2>
+          <TabelaDeMovimentos extrato={dados.extrato} />
+          {dados.extrato.length < dados.total && (
+            <Button size="sm" variant="outline" type="button" onClick={() => void carregarMais()}>
+              Carregar mais
+            </Button>
           )}
         </div>
-      </Subtela>
-    </>
+      )}
+    </section>
   );
 }

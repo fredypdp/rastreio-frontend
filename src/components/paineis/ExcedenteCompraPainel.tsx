@@ -107,8 +107,8 @@ export default function ExcedenteCompraPainel({
       ) : (
         <>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Precisa de mais vagas antes de renovar? Acrescente estudantes ao limite da Gestão Acadêmica. Os outros módulos pagos sobem juntos e pagam só o que ainda não
-            cobrem, até ao fim do período de cada um.
+            Precisa de mais vagas antes de renovar? Acrescente estudantes ao limite da Gestão Acadêmica. O novo limite vale também para as renovações já pagas, e os
+            outros módulos pagos sobem juntos, pagando só o que ainda não cobrem.
           </p>
           {mensagem && <Alert variant="info" title="Excedente" message={mensagem} />}
           <div className="flex flex-wrap items-end gap-3">
