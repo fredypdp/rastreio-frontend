@@ -11,6 +11,8 @@ import {
   tokenStorage,
 } from "@/lib/api";
 import { useUserCookie } from "@/hooks/useUserCookie";
+import { recarregarPerfil } from "@/lib/sessao/perfil-store";
+import { ehSecretario, secretarioPodeAbrir, temPermissao } from "@/lib/perfil-efetivo";
 import { useAcademiaConfiguracaoStatus } from "@/hooks/useAcademiaConfiguracaoStatus";
 import GuiaConfiguracoesSection from "@/app/(painel)/configuracoes/GuiaConfiguracoesSection";
 import Icon from "@/components/ui/Icon";
@@ -280,10 +282,10 @@ function DashboardAdmin({ user }: { user: MeuPerfilResponse }) {
           icon="mdi:alert-outline"
           message={
             <>
-              <strong>{inativas}</strong> academia{inativas > 1 ? "s" : ""} aguardam activação.
+              <strong>{inativas}</strong> instituição{inativas > 1 ? "s" : ""} aguardam activação.
             </>
           }
-          action={{ label: "Ver academias", href: "/academias" }}
+          action={{ label: "Ver instituições", href: "/academias" }}
         />
       )}
 
@@ -292,7 +294,7 @@ function DashboardAdmin({ user }: { user: MeuPerfilResponse }) {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
             icon="fluent-emoji-high-contrast:school"
-            label="Academias"
+            label="Instituições"
             value={totalAcademias}
             sub={inativas > 0 ? `${inativas} inativas` : "Todas ativas"}
             color="bg-brand-50 dark:bg-brand-500/10"
@@ -334,7 +336,7 @@ function DashboardAdmin({ user }: { user: MeuPerfilResponse }) {
           <QuickLink
             href="/academias"
             icon="fluent-emoji-high-contrast:school"
-            label="Academias"
+            label="Instituições"
             sub="Gerir e activar instituições"
           />
           <QuickLink
@@ -409,12 +411,18 @@ function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
   const { data: dataCursos, loading: loadingCursos, execute: fetchCursos } =
     useApi(academiaService.listarCursos);
 
+  // O secretário só vê (e só pede) o que a instituição lhe concedeu.
+  const veEstudantes = temPermissao(user, "estudantes.ver");
+  const veTurmas = temPermissao(user, "turmas.ver");
+  const abre = (href: string) => !ehSecretario(user) || secretarioPodeAbrir(href, user.permissoes);
+
   const load = useCallback(() => {
-    fetchEst(token);
-    fetchTurmas(token);
-    fetchCursos(token);
+    // O erro fica no estado de cada pedido; o cartão mostra "—".
+    if (veEstudantes) fetchEst(token).catch(() => undefined);
+    if (veTurmas) fetchTurmas(token).catch(() => undefined);
+    fetchCursos(token).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [veEstudantes, veTurmas]);
 
   useEffect(() => {
     load();
@@ -451,7 +459,7 @@ function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
   return (
     <div className="space-y-6">
       {/* Alertas */}
-      {!academia.email_verificado && (
+      {!academia.email_verificado && !ehSecretario(user) && (
         <AlertBanner
           variant="warning"
           icon="mdi:email-alert-outline"
@@ -506,98 +514,122 @@ function DashboardAcademia({ user }: { user: MeuPerfilResponse }) {
       {/* Métricas */}
       <Section title="Visão geral" icon="mdi:chart-bar">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            icon="mdi:account-group-outline"
-            label="Estudantes"
-            value={totalEst}
-            color="bg-brand-50 dark:bg-brand-500/10"
-            iconColor="text-brand-500 dark:text-brand-400"
-            loading={loadingEst}
-            href="/estudantes"
-          />
-          <StatCard
-            icon="mdi:google-classroom"
-            label="Turmas activas"
-            value={turmasAtivas}
-            sub={`${turmas.length} no total`}
-            color="bg-brand-50 dark:bg-brand-500/10"
-            iconColor="text-brand-500 dark:text-brand-400"
-            loading={loadingTurmas}
-          />
-          <StatCard
-            icon="mdi:book-open-outline"
-            label={isSuperior ? "Cursos activos" : "Notas registadas"}
-            value={isSuperior ? cursosAtivos : totalNotasAcad}
-            color="bg-brand-50 dark:bg-brand-500/10"
-            iconColor="text-brand-500 dark:text-brand-400"
-            loading={loading}
-          />
+          {veEstudantes && (
+            <StatCard
+              icon="mdi:account-group-outline"
+              label="Estudantes"
+              value={totalEst}
+              color="bg-brand-50 dark:bg-brand-500/10"
+              iconColor="text-brand-500 dark:text-brand-400"
+              loading={loadingEst}
+              href="/estudantes"
+            />
+          )}
+          {veTurmas && (
+            <StatCard
+              icon="mdi:google-classroom"
+              label="Turmas activas"
+              value={turmasAtivas}
+              sub={`${turmas.length} no total`}
+              color="bg-brand-50 dark:bg-brand-500/10"
+              iconColor="text-brand-500 dark:text-brand-400"
+              loading={loadingTurmas}
+            />
+          )}
+          {(isSuperior || veEstudantes) && (
+            <StatCard
+              icon="mdi:book-open-outline"
+              label={isSuperior ? "Cursos activos" : "Notas registadas"}
+              value={isSuperior ? cursosAtivos : totalNotasAcad}
+              color="bg-brand-50 dark:bg-brand-500/10"
+              iconColor="text-brand-500 dark:text-brand-400"
+              loading={loading}
+            />
+          )}
         </div>
       </Section>
 
       {/* Registo */}
+      {veEstudantes && (abre("/notas") || abre("/faltas")) && (
       <Section title="Registos" icon="mdi:pencil-outline">
         <div className="grid grid-cols-2 gap-3">
-          <StatCard
-            icon="mdi:file-document-edit-outline"
-            label="Notas lançadas"
-            value={totalNotasAcad}
-            color="bg-brand-50 dark:bg-brand-500/10"
-            iconColor="text-brand-500 dark:text-brand-400"
-            loading={loadingEst}
-            href="/notas"
-          />
-          <StatCard
-            icon="mdi:calendar-remove-outline"
-            label="Faltas lançadas"
-            value={totalFaltasAcad}
-            color="bg-error-50 dark:bg-error-500/10"
-            iconColor="text-error-500 dark:text-error-400"
-            loading={loadingEst}
-            href="/faltas"
-          />
+          {veEstudantes && abre("/notas") && (
+            <StatCard
+              icon="mdi:file-document-edit-outline"
+              label="Notas lançadas"
+              value={totalNotasAcad}
+              color="bg-brand-50 dark:bg-brand-500/10"
+              iconColor="text-brand-500 dark:text-brand-400"
+              loading={loadingEst}
+              href="/notas"
+            />
+          )}
+          {veEstudantes && abre("/faltas") && (
+            <StatCard
+              icon="mdi:calendar-remove-outline"
+              label="Faltas lançadas"
+              value={totalFaltasAcad}
+              color="bg-error-50 dark:bg-error-500/10"
+              iconColor="text-error-500 dark:text-error-400"
+              loading={loadingEst}
+              href="/faltas"
+            />
+          )}
         </div>
       </Section>
+      )}
 
       {/* Acesso rápido */}
       <Section title="Acesso rápido" icon="mdi:lightning-bolt-outline">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <QuickLink
-            href="/estudantes"
-            icon="mdi:account-plus-outline"
-            label="Estudantes"
-            sub="Matricular e consultar"
-          />
-          <QuickLink
-            href="/notas"
-            icon="mdi:file-document-edit-outline"
-            label="Notas"
-            sub="Lançar e gerir notas"
-          />
-          <QuickLink
-            href="/faltas"
-            icon="mdi:calendar-remove-outline"
-            label="Faltas"
-            sub="Registar presenças"
-          />
-          <QuickLink
-            href="/gerenciamento"
-            icon="mdi:clipboard-list-outline"
-            label="Gerenciamento"
-            sub={`Turmas, cursos e ${termos.disciplinas}`}
-          />
-          <QuickLink
-            href="/avaliacoes/avaliacoes-finais"
-            icon="mdi:clipboard-check-outline"
-            label="Avaliações finais"
-            sub="Aprovações e reprovações"
-          />
-          <QuickLink
-            href="/perfil"
-            icon="mdi:account-edit-outline"
-            label="Perfil"
-            sub="Dados da instituição"
-          />
+          {abre("/estudantes") && (
+            <QuickLink
+              href="/estudantes"
+              icon="mdi:account-plus-outline"
+              label="Estudantes"
+              sub="Matricular e consultar"
+            />
+          )}
+          {abre("/notas") && (
+            <QuickLink
+              href="/notas"
+              icon="mdi:file-document-edit-outline"
+              label="Notas"
+              sub="Lançar e gerir notas"
+            />
+          )}
+          {abre("/faltas") && (
+            <QuickLink
+              href="/faltas"
+              icon="mdi:calendar-remove-outline"
+              label="Faltas"
+              sub="Registar presenças"
+            />
+          )}
+          {abre("/gerenciamento") && (
+            <QuickLink
+              href="/gerenciamento"
+              icon="mdi:clipboard-list-outline"
+              label="Gerenciamento"
+              sub={`Turmas, cursos e ${termos.disciplinas}`}
+            />
+          )}
+          {abre("/avaliacoes/avaliacoes-finais") && (
+            <QuickLink
+              href="/avaliacoes/avaliacoes-finais"
+              icon="mdi:clipboard-check-outline"
+              label="Avaliações finais"
+              sub="Aprovações e reprovações"
+            />
+          )}
+          {abre("/perfil") && (
+            <QuickLink
+              href="/perfil"
+              icon="mdi:account-edit-outline"
+              label="Perfil"
+              sub="Dados da instituição"
+            />
+          )}
         </div>
       </Section>
     </div>
@@ -683,7 +715,7 @@ function DashboardEstudante({ user }: { user: MeuPerfilResponse }) {
         <AlertBanner
           variant="info"
           icon="mdi:school-outline"
-          message="Ainda não está matriculado em nenhuma academia."
+          message="Ainda não está matriculado em nenhuma instituição."
         />
       )}
       {/* Card resumo do aluno */}
@@ -854,12 +886,8 @@ export default function PainelDashboard() {
     configuracaoStatus.completedCount < configuracaoStatus.totalCount
   );
 
-  // O cookie "user" pode ficar `loading: false` sem ainda ter os dados do
-  // sub-objeto correspondente ao `tipo` (ex.: cookie a meio caminho de ser
-  // renovado em segundo plano por PainelLayout). Só consideramos os dados
-  // essenciais prontos quando temos um `tipo` conhecido E o sub-objeto desse
-  // tipo — caso contrário nenhuma das três visões abaixo bate e a tela
-  // ficaria em branco mesmo com o skeleton já escondido.
+  // Só se desenha uma das três visões quando há um tipo conhecido E os dados desse
+  // tipo; sem isso a tela ficaria em branco.
   const tipoReconhecido = tipo === "admin" || tipo === "academia" || tipo === "estudante";
   const dadosDoTipoDisponiveis = !!user && (
     (tipo === "admin" && !!user.admin) ||
@@ -901,11 +929,11 @@ export default function PainelDashboard() {
             </span>
             <h2 className="text-lg font-semibold text-gray-800 dark:text-white">Não foi possível carregar os seus dados</h2>
             <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
-              Isto pode acontecer imediatamente após iniciar sessão. Recarregue a página para tentar novamente.
+              Isto pode acontecer imediatamente após iniciar sessão. Tente novamente.
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => void recarregarPerfil()}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
             >
               <Icon icon="mdi:refresh" width={16} />
@@ -938,7 +966,7 @@ export default function PainelDashboard() {
               <section className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-8 text-center dark:border-brand-500/20 dark:from-brand-500/10 dark:to-gray-900">
                 <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300"><Icon icon="mdi:clipboard-text-clock-outline" width={26} className="animate-pulse" /></span>
                 <h2 className="text-lg font-semibold text-gray-800 dark:text-white">Montando a guia de configurações</h2>
-                <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">Estamos a consultar as configurações da sua academia para mostrar os próximos passos mais importantes.</p>
+                <p className="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">Estamos a consultar as configurações da sua instituição para mostrar os próximos passos mais importantes.</p>
               </section>
             ) : deveMostrarGuiaAcademia ? <GuiaConfiguracoesSection /> : <DashboardAcademia user={user} />
           )}

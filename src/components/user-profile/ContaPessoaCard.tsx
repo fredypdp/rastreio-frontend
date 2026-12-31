@@ -58,7 +58,7 @@ export default function ContaPessoaCard({ profile, onAtualizado }: { profile: Me
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {linha('Código de acesso', profile.codigo)}
-          {profile.nome_academia && linha('Academia', `${profile.nome_academia} (${profile.codigo_academia})`)}
+          {profile.nome_academia && linha('Instituição', `${profile.nome_academia} (${profile.codigo_academia})`)}
           {linha('E-mail', profile.email)}
           {linha('Telefone', profile.telefone)}
         </div>

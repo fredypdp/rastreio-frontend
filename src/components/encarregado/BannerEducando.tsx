@@ -2,7 +2,7 @@
 "use client";
 
 import React from 'react';
-import { removeCookie } from '@/lib/utils/cookies';
+import { esquecerPerfil } from '@/lib/sessao/perfil-store';
 import { educandoStorage } from '@/lib/utils/educando';
 import type { EducandoEncarregado } from '@/types/contas';
 
@@ -16,8 +16,8 @@ export default function BannerEducando({ educando }: { educando: EducandoEncarre
 
   const trocar = () => {
     educandoStorage.clear();
-    // Sem o cookie do perfil, o layout volta a buscá-lo (já sem educando) e recarrega.
-    removeCookie('user');
+    // O perfil guardado era o do educando anterior.
+    esquecerPerfil();
     window.location.assign('/encarregado');
   };
 

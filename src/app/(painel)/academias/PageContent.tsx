@@ -141,7 +141,7 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
   const [feedbackCredenciais, setFeedbackCredenciais] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const handleReenviarCredenciais = async () => {
-    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: 'Gerar uma nova senha temporária e enviá-la por SMS ao telefone da academia? A senha atual e as sessões abertas deixam de valer.', confirmar: 'Reenviar' }))) return;
+    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: 'Gerar uma nova senha temporária e enviá-la por SMS ao telefone da instituição? A senha atual e as sessões abertas deixam de valer.', confirmar: 'Reenviar' }))) return;
     setFeedbackCredenciais(null);
     try {
       const res = await executarReenvioCredenciais(academia.codigo_academia);
@@ -156,19 +156,19 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
 
   return <div className="space-y-5">
     {dialogo}
-    <BotaoVoltar onClick={onVoltar} destino="academias" />
+    <BotaoVoltar onClick={onVoltar} destino="instituições" />
     <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]">
       <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Credenciais de acesso</h3>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
         {credenciaisPendentes
-          ? 'A academia ainda não trocou a senha temporária recebida por SMS. Se o SMS não chegou, reenvie as credenciais.'
-          : 'A academia já definiu a sua própria senha. Reenviar gera uma nova senha temporária e encerra as sessões abertas.'}
+          ? 'A instituição ainda não trocou a senha temporária recebida por SMS. Se o SMS não chegou, reenvie as credenciais.'
+          : 'A instituição já definiu a sua própria senha. Reenviar gera uma nova senha temporária e encerra as sessões abertas.'}
       </p>
       {feedbackCredenciais && <p className={`mb-3 rounded-lg border px-3 py-2 text-sm ${feedbackCredenciais.tipo === 'ok' ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300' : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'}`}>{feedbackCredenciais.texto}</p>}
       <Button size="sm" variant="outline" disabled={reenviandoCredenciais} onClick={handleReenviarCredenciais}>{reenviandoCredenciais ? 'A reenviar...' : 'Reenviar credenciais'}</Button>
     </section>
     <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]"><div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-semibold capitalize text-gray-900 dark:text-white">{academia.nome}</h2><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">{academia.codigo_academia}</span><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${getStatusBadgeClass(academia.status)}`}>{academia.status}</span></div></div><Icon icon="mdi:school-outline" width={34} className="text-brand-500" /></div></section>
-    <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"><h3 className="mb-4 text-sm font-semibold text-gray-800 dark:text-white">Dados da academia</h3><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"><DetailItem label="NIF" value={academia.nif} /><DetailItem label="Nível" value={labelNivel(academia.nivel)} /><DetailItem label="Natureza" value={labelNatureza(academia.type)} /><DetailItem label="Nível escolar" value={academia.nivel_escolar || '-'} /><DetailItem label="Província" value={academia.provincia} /><DetailItem label="Endereço" value={academia.endereco} /><DetailItem label="Website" value={academia.website || '-'} /><DetailItem label="E-mail" value={academia.email || '-'} /><DetailItem label="E-mail verificado" value={academia.email_verificado ? 'Sim' : 'Não'} /><DetailItem label="Telefone" value={academia.telefone || '-'} /><DetailItem label="Telefone verificado" value={academia.telefone_verificado ? 'Sim' : 'Não'} /><DetailItem label="Total de estudantes" value={academia.total_estudantes} /><DetailItem label="Ano letivo" value={academia.ano_letivo} /><DetailItem label="Tipo do ano letivo" value={academia.tipo_ano_letivo} /><DetailItem label="Ativação do ano letivo" value={formatarDataHora(academia.ano_letivo_ativado_em)} /><DetailItem label="Motivo de desativação/deleção" value={academia.motivo_desativacao} /><DetailItem label="Deletada em" value={formatarDataHora(academia.deleted_at)} /><DetailItem label="Deletada por" value={academia.deletado_por} /><DetailItem label="Versão" value={academia.version} /><DetailItem label="Data de criação" value={formatarDataHora(academia.created_at)} /><DetailItem label="Última atualização" value={formatarDataHora(academia.updated_at)} /></div></section>
+    <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"><h3 className="mb-4 text-sm font-semibold text-gray-800 dark:text-white">Dados da instituição</h3><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"><DetailItem label="NIF" value={academia.nif} /><DetailItem label="Nível" value={labelNivel(academia.nivel)} /><DetailItem label="Natureza" value={labelNatureza(academia.type)} /><DetailItem label="Nível escolar" value={academia.nivel_escolar || '-'} /><DetailItem label="Província" value={academia.provincia} /><DetailItem label="Endereço" value={academia.endereco} /><DetailItem label="Website" value={academia.website || '-'} /><DetailItem label="E-mail" value={academia.email || '-'} /><DetailItem label="E-mail verificado" value={academia.email_verificado ? 'Sim' : 'Não'} /><DetailItem label="Telefone" value={academia.telefone || '-'} /><DetailItem label="Telefone verificado" value={academia.telefone_verificado ? 'Sim' : 'Não'} /><DetailItem label="Total de estudantes" value={academia.total_estudantes} /><DetailItem label="Ano letivo" value={academia.ano_letivo} /><DetailItem label="Tipo do ano letivo" value={academia.tipo_ano_letivo} /><DetailItem label="Ativação do ano letivo" value={formatarDataHora(academia.ano_letivo_ativado_em)} /><DetailItem label="Motivo de desativação/deleção" value={academia.motivo_desativacao} /><DetailItem label="Deletada em" value={formatarDataHora(academia.deleted_at)} /><DetailItem label="Deletada por" value={academia.deletado_por} /><DetailItem label="Versão" value={academia.version} /><DetailItem label="Data de criação" value={formatarDataHora(academia.created_at)} /><DetailItem label="Última atualização" value={formatarDataHora(academia.updated_at)} /></div></section>
     <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]"><h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Anos acadêmicos</h3>{academia.anos_academicos?.length ? <div className="flex flex-wrap gap-2">{academia.anos_academicos.map((ano) => <span key={ano} className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-700 dark:bg-blue-900/40 dark:text-blue-200">{formatAnoAcademico(ano)}</span>)}</div> : <p className="text-sm text-gray-500 dark:text-gray-400">Não há anos acadêmicos registados.</p>}</section>
   </div>;
 }
@@ -647,7 +647,7 @@ function TabelaAcademias({
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <Icon icon="mdi:school-outline" width={48} className="text-gray-300 mb-3 opacity-40" />
-        <p className="text-sm text-gray-400">Nenhuma academia encontrada.</p>
+        <p className="text-sm text-gray-400">Nenhuma instituição encontrada.</p>
       </div>
     );
   }
@@ -768,7 +768,7 @@ function BarraLote({
           {selecionadas.size}
         </span>
         <span className="text-sm font-medium text-brand-700 dark:text-brand-300">
-          academia{selecionadas.size !== 1 ? 's' : ''} selecionada{selecionadas.size !== 1 ? 's' : ''}
+          instituição{selecionadas.size !== 1 ? 's' : ''} selecionada{selecionadas.size !== 1 ? 's' : ''}
         </span>
         {quantasAtivas > 0 && (
           <span className="text-xs text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-full">
@@ -919,7 +919,7 @@ function VistaEscalaAcademias({
             <div className="space-y-0.5 w-full">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-brand-600 dark:text-brand-400">
-                  {totalGeral} academia{totalGeral !== 1 ? 's' : ''}
+                  {totalGeral} instituição{totalGeral !== 1 ? 's' : ''}
                 </span>
                 <span className="text-xs text-green-600 dark:text-green-400">
                   {ativasGeral} ativa{ativasGeral !== 1 ? 's' : ''}
@@ -957,7 +957,7 @@ function VistaEscalaAcademias({
                 <div className="space-y-0.5 w-full">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {lista.length} academia{lista.length !== 1 ? 's' : ''}
+                      {lista.length} instituição{lista.length !== 1 ? 's' : ''}
                     </span>
                     <span className="text-xs text-green-600 dark:text-green-400">
                       {ativas} ativa{ativas !== 1 ? 's' : ''}
@@ -997,7 +997,7 @@ function VistaEscalaAcademias({
                 <div className="space-y-0.5 w-full">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {lista.length} academia{lista.length !== 1 ? 's' : ''}
+                      {lista.length} instituição{lista.length !== 1 ? 's' : ''}
                     </span>
                     <span className="text-xs text-green-600 dark:text-green-400">
                       {ativas} ativa{ativas !== 1 ? 's' : ''}
@@ -1015,7 +1015,7 @@ function VistaEscalaAcademias({
         {academias.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-gray-400">
             <Icon icon="mdi:school-outline" width={48} className="mb-3 opacity-30" />
-            <p className="text-sm">Nenhuma academia registrada.</p>
+            <p className="text-sm">Nenhuma instituição registrada.</p>
           </div>
         )}
       </div>
@@ -1058,7 +1058,7 @@ function VistaEscalaAcademias({
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <span className="text-gray-600 dark:text-gray-400">
             <span className="font-semibold text-gray-900 dark:text-white">{academiasDoLayer.length}</span>{' '}
-            academia(s)
+            instituição(ões)
           </span>
           <span className="text-green-600 dark:text-green-400">
             <span className="font-semibold">{ativas}</span> ativa(s)
@@ -1179,13 +1179,13 @@ export default function Academias() {
   const handleAbrirDeletar = (a: AcademiaDetalhada) => { setAcademiaParaDeletar(a); setMotivoDelecao(''); setErroDelecaoModal(''); openDeletarModal(); };
 
   const handleAtivar = async (academia: AcademiaDetalhada) => {
-    if (!(await confirmar({ titulo: 'Ativar academia', mensagem: `Tem certeza que deseja ativar "${academia.nome}"?`, confirmar: 'Ativar' }))) return;
+    if (!(await confirmar({ titulo: 'Ativar instituição', mensagem: `Tem certeza que deseja ativar "${academia.nome}"?`, confirmar: 'Ativar' }))) return;
     try {
       await executarAtivar(academia.codigo_academia, tokenStorage.get() || undefined);
-      await avisar('Ativar academia', 'Academia ativada!');
+      await avisar('Ativar instituição', 'Instituição ativada!');
       carregarLista();
     } catch {
-      await avisar('Ativar academia', 'Erro ao ativar academia.');
+      await avisar('Ativar instituição', 'Erro ao ativar instituição.');
     }
   };
 
@@ -1198,13 +1198,13 @@ export default function Academias() {
         { motivo: motivoDesativacao.trim() },
         tokenStorage.get() || undefined,
       );
-      void avisar('Desativar academia', 'Academia desativada!');
+      void avisar('Desativar instituição', 'Instituição desativada!');
       closeDesativarModal();
       setAcademiaParaDesativar(null);
       setMotivoDesativacao('');
       carregarLista();
     } catch {
-      void avisar('Desativar academia', 'Erro ao desativar academia.');
+      void avisar('Desativar instituição', 'Erro ao desativar instituição.');
     }
   };
 
@@ -1224,7 +1224,7 @@ export default function Academias() {
       setSelecionadas(new Set());
       carregarLista();
     } catch (err) {
-      setErroDelecaoModal(formatApiError(err, 'Erro ao deletar academia.'));
+      setErroDelecaoModal(formatApiError(err, 'Erro ao deletar instituição.'));
     }
   };
 
@@ -1263,7 +1263,7 @@ export default function Academias() {
       (a) => selecionadas.has(a.id) && a.status === 'inativo',
     );
     if (selecionadasList.length === 0) return;
-    if (!(await confirmar({ titulo: 'Ativar academias', mensagem: `Ativar ${selecionadasList.length} academia(s) selecionada(s)?`, confirmar: 'Ativar' }))) return;
+    if (!(await confirmar({ titulo: 'Ativar instituições', mensagem: `Ativar ${selecionadasList.length} instituição(ões) selecionada(s)?`, confirmar: 'Ativar' }))) return;
 
     setCarregandoLote(true);
     const resultados: BatchResultItem[] = [];
@@ -1281,7 +1281,7 @@ export default function Academias() {
 
     setCarregandoLote(false);
     setResultadosLote(resultados);
-    setTituloResultadoLote(`Resultado: Ativar ${selecionadasList.length} Academia(s)`);
+    setTituloResultadoLote(`Resultado: Ativar ${selecionadasList.length} Instituição(ões)`);
     openResultadoLoteModal();
     setSelecionadas(new Set());
     carregarLista();
@@ -1326,20 +1326,20 @@ export default function Academias() {
 
     setCarregandoLote(false);
     setResultadosLote(resultados);
-    setTituloResultadoLote(`Resultado: Desativar ${selecionadasAtivas.length} Academia(s)`);
+    setTituloResultadoLote(`Resultado: Desativar ${selecionadasAtivas.length} Instituição(ões)`);
     openResultadoLoteModal();
     setSelecionadas(new Set());
     carregarLista();
   };
 
   if (academiaSelecionada) {
-    return <div><PageBreadcrumb pageTitle="Academias" /><SubtelaDetalhesAcademia academia={academiaSelecionada} onVoltar={() => setAcademiaSelecionada(null)} /></div>;
+    return <div><PageBreadcrumb pageTitle="Instituições" /><SubtelaDetalhesAcademia academia={academiaSelecionada} onVoltar={() => setAcademiaSelecionada(null)} /></div>;
   }
 
   return (
     <div>
       {dialogo}
-      <PageBreadcrumb pageTitle="Academias" />
+      <PageBreadcrumb pageTitle="Instituições" />
       <div className="space-y-6">
 
         {/* Header */}
@@ -1349,7 +1349,7 @@ export default function Academias() {
               href="/academias/cadastrar"
               className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-5 py-3.5 text-sm bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600"
             >
-              <Icon icon="mdi:plus" width={16} /> Cadastrar Academia
+              <Icon icon="mdi:plus" width={16} /> Cadastrar Instituição
             </Link>
           )}
           <Button variant="outline" size="sm" disabled={carregandoAcademias} onClick={carregarLista}>
@@ -1378,7 +1378,7 @@ export default function Academias() {
           {dataAcademias && (
             <div className="flex items-center px-3 py-2 text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-white/[0.05] rounded-lg">
               <span className="font-medium">{academiasList.length}</span>
-              <span className="ml-1">academias</span>
+              <span className="ml-1">instituições</span>
             </div>
           )}
         </div>
@@ -1407,7 +1407,7 @@ export default function Academias() {
             {carregandoAcademias && (
               <div className="flex flex-col items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500 mb-4" />
-                <p className="text-sm text-gray-500 dark:text-gray-400">Carregando academias...</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Carregando instituições...</p>
               </div>
             )}
             {!carregandoAcademias && carregado && (
@@ -1439,13 +1439,13 @@ export default function Academias() {
                 {carregandoAcademias && (
                   <div className="flex flex-col items-center justify-center py-12">
                     <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500 mb-4" />
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Carregando academias...</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Carregando instituições...</p>
                   </div>
                 )}
                 {!carregandoAcademias && !carregado && (
                   <div className="flex flex-col items-center justify-center py-12">
                     <p className="text-gray-400 text-sm">
-                      Clique em &quot;Atualizar lista&quot; para carregar as academias
+                      Clique em &quot;Atualizar lista&quot; para carregar as instituições
                     </p>
                   </div>
                 )}
@@ -1483,17 +1483,17 @@ export default function Academias() {
         {/* Modal Desativar individual */}
         <Subtela isOpen={isDeletarOpen} onClose={closeDeletarModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDeletar}>
-            <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Deletar academia</h4>
+            <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Deletar instituição</h4>
             {academiaParaDeletar && (
               <div className="mb-5 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
                 <p className="text-sm text-red-800 dark:text-red-300">
-                  <span className="font-semibold">Academia:</span> {academiaParaDeletar.nome}
+                  <span className="font-semibold">Instituição:</span> {academiaParaDeletar.nome}
                 </p>
                 <p className="text-sm text-red-800 dark:text-red-300">
                   <span className="font-semibold">Código:</span> {academiaParaDeletar.codigo_academia}
                 </p>
                 <p className="mt-2 text-xs text-red-700 dark:text-red-400">
-                  Esta ação marca a academia como deletada e remove seus documentos formais do armazenamento.
+                  Esta ação marca a instituição como deletada e remove seus documentos formais do armazenamento.
                 </p>
               </div>
             )}
@@ -1519,7 +1519,7 @@ export default function Academias() {
                 Cancelar
               </Button>
               <Button size="sm" variant="danger" disabled={carregandoDeletar}>
-                {carregandoDeletar ? 'Deletando...' : 'Deletar Academia'}
+                {carregandoDeletar ? 'Deletando...' : 'Deletar Instituição'}
               </Button>
             </div>
           </form>
@@ -1528,11 +1528,11 @@ export default function Academias() {
         {/* Modal Desativar individual */}
         <Subtela isOpen={isDesativarOpen} onClose={closeDesativarModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDesativar}>
-            <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Desativar academia</h4>
+            <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">Desativar instituição</h4>
             {academiaParaDesativar && (
               <div className="mb-5 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                 <p className="text-sm text-yellow-800 dark:text-yellow-300">
-                  <span className="font-semibold">Academia:</span> {academiaParaDesativar.nome}
+                  <span className="font-semibold">Instituição:</span> {academiaParaDesativar.nome}
                 </p>
                 <p className="text-sm text-yellow-800 dark:text-yellow-300">
                   <span className="font-semibold">Código:</span> {academiaParaDesativar.codigo_academia}
@@ -1561,7 +1561,7 @@ export default function Academias() {
                 Cancelar
               </Button>
               <Button size="sm" variant="danger" disabled={carregandoDesativar}>
-                {carregandoDesativar ? 'Desativando...' : 'Desativar Academia'}
+                {carregandoDesativar ? 'Desativando...' : 'Desativar Instituição'}
               </Button>
             </div>
           </form>
@@ -1571,12 +1571,12 @@ export default function Academias() {
         <Subtela isOpen={isDesativarLoteOpen} onClose={closeDesativarLoteModal} className="max-w-[520px] p-5 lg:p-10">
           <form onSubmit={handleDesativarLote}>
             <h4 className="mb-4 text-lg font-medium text-gray-800 dark:text-white/90">
-              Desativar academias selecionadas
+              Desativar instituições selecionadas
             </h4>
             <div className="mb-5 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
               <p className="text-sm text-yellow-800 dark:text-yellow-300">
                 <span className="font-semibold">
-                  {academiasList.filter((a) => selecionadas.has(a.id) && a.status === 'ativo').length} academia(s) ativa(s)
+                  {academiasList.filter((a) => selecionadas.has(a.id) && a.status === 'ativo').length} instituição(ões) ativa(s)
                 </span>{' '}
                 serão desativadas.
               </p>
@@ -1611,7 +1611,7 @@ export default function Academias() {
                   ? 'Desativando...'
                   : `Desativar ${
                       academiasList.filter((a) => selecionadas.has(a.id) && a.status === 'ativo').length
-                    } Academia(s)`}
+                    } Instituição(ões)`}
               </Button>
             </div>
           </form>

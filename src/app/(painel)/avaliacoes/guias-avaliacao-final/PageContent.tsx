@@ -96,8 +96,8 @@ export default function GuiasAvaliacaoFinalPageContent() {
           type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar por academia ou código"
-          aria-label="Buscar academia"
+          placeholder="Buscar por instituição ou código"
+          aria-label="Buscar instituição"
           className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:text-white/90 sm:max-w-sm"
         />
         <button type="button" onClick={carregar} disabled={carregando} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
@@ -111,14 +111,14 @@ export default function GuiasAvaliacaoFinalPageContent() {
         <p className="text-sm text-gray-500">Carregando…</p>
       ) : filtrados.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-gray-700">
-          {itens.length === 0 ? "Nenhuma instituição enviou o guia ainda." : "Nenhuma academia encontrada para a busca."}
+          {itens.length === 0 ? "Nenhuma instituição enviou o guia ainda." : "Nenhuma instituição encontrada para a busca."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
               <tr>
-                <th className="px-4 py-3">Academia</th>
+                <th className="px-4 py-3">Instituição</th>
                 <th className="px-4 py-3">Código</th>
                                 <th className="px-4 py-3">Arquivo</th>
                 <th className="px-4 py-3">Enviado em</th>

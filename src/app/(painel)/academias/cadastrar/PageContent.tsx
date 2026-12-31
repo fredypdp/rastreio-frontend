@@ -24,14 +24,14 @@ function SuccessState({ resultado, onCadastrarOutra }: { resultado: ResultadoCad
     <div className="max-w-lg mx-auto">
       <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-6 text-center space-y-4">
         <div className="flex justify-center"><div className="w-16 h-16 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center"><svg className="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg></div></div>
-        <div><h3 className="text-lg font-semibold text-green-800 dark:text-green-300">Academia cadastrada com sucesso!</h3><p className="text-sm text-green-700 dark:text-green-400 mt-1 capitalize">{resultado.nome}</p></div>
+        <div><h3 className="text-lg font-semibold text-green-800 dark:text-green-300">Instituição cadastrada com sucesso!</h3><p className="text-sm text-green-700 dark:text-green-400 mt-1 capitalize">{resultado.nome}</p></div>
         <div className="bg-white dark:bg-green-900/30 rounded-lg p-4 space-y-2 text-left">
-          <div className="flex justify-between items-center"><span className="text-sm font-medium text-gray-600 dark:text-gray-400">Código da Academia</span><span className="text-sm font-bold text-gray-900 dark:text-white font-mono">{resultado.codigo_academia}</span></div>
+          <div className="flex justify-between items-center"><span className="text-sm font-medium text-gray-600 dark:text-gray-400">Código da Instituição</span><span className="text-sm font-bold text-gray-900 dark:text-white font-mono">{resultado.codigo_academia}</span></div>
                   </div>
-        <CredenciaisEnvioAviso credenciais={resultado.credenciais} destino="para a academia" />
+        <CredenciaisEnvioAviso credenciais={resultado.credenciais} destino="para a instituição" />
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
           <button onClick={onCadastrarOutra} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg border border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900/40 transition-colors"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>Cadastrar outra</button>
-          <Link href="/academias" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>Ver academias</Link>
+          <Link href="/academias" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>Ver instituições</Link>
         </div>
       </div>
     </div>
@@ -53,16 +53,16 @@ export default function CadastrarAcademiaPageContent() {
     if (result?.data) setResultado({ codigo_academia: result.data.codigo_academia, nome: payload.nome, credenciais: result.credenciais });
   };
 
-  if (resultado) return <div><PageBreadcrumb pageTitle="Cadastrar Academia" /><SuccessState resultado={resultado} onCadastrarOutra={limparFormulario} /></div>;
+  if (resultado) return <div><PageBreadcrumb pageTitle="Cadastrar Instituição" /><SuccessState resultado={resultado} onCadastrarOutra={limparFormulario} /></div>;
 
   return (
     <div>
-      <PageBreadcrumb pageTitle="Cadastrar Academia" />
+      <PageBreadcrumb pageTitle="Cadastrar Instituição" />
       <div className="max-w-2xl">
-        <div className="flex items-center gap-3 mb-6"><BotaoVoltar href="/academias" destino="academias" /></div>
+        <div className="flex items-center gap-3 mb-6"><BotaoVoltar href="/academias" destino="instituições" /></div>
         <div className="bg-white dark:bg-white/[0.03] rounded-2xl border border-gray-200 dark:border-white/[0.05] p-6 lg:p-8">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-6">Cadastrar Nova Academia</h2>
-          <AcademiaCadastroForm key={formKey} onSubmit={handleFormSubmit} submitting={carregandoCadastro} apiError={erroCadastro} infoNote={<div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg"><p className="text-xs text-blue-700 dark:text-blue-300"><strong>Informação:</strong> depois do cadastro, a academia fica aguardando a ativação por um administrador. Uma <strong>senha temporária</strong> será enviada por e-mail à academia e terá de ser trocada no primeiro acesso. O telefone é opcional.</p></div>} secondaryAction={<Link href="/academias" className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-4 py-3 text-sm bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]">Cancelar</Link>} />
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90 mb-6">Cadastrar Nova Instituição</h2>
+          <AcademiaCadastroForm key={formKey} onSubmit={handleFormSubmit} submitting={carregandoCadastro} apiError={erroCadastro} infoNote={<div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg"><p className="text-xs text-blue-700 dark:text-blue-300"><strong>Informação:</strong> depois do cadastro, a instituição fica aguardando a ativação por um administrador. Uma <strong>senha temporária</strong> será enviada por e-mail à instituição e terá de ser trocada no primeiro acesso. O telefone é opcional.</p></div>} secondaryAction={<Link href="/academias" className="inline-flex items-center justify-center font-medium gap-2 rounded-lg transition px-4 py-3 text-sm bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]">Cancelar</Link>} />
         </div>
       </div>
     </div>

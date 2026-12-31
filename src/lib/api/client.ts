@@ -2,6 +2,7 @@
 
 import { getCookie, setCookieHours, removeCookie } from '@/lib/utils/cookies';
 import { cabecalhosDoEducando, educandoStorage } from '@/lib/utils/educando';
+import { apagarPerfilArmazenado } from '@/lib/sessao/perfil-armazenado';
 
 // ✅ URL base com protocolo garantido
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
@@ -471,6 +472,7 @@ export const tokenStorage = {
     removeCookie('user');
     removeCookie('deve_alterar_senha');
     educandoStorage.clear();
+    apagarPerfilArmazenado();
   },
 
   getWithType: () => {

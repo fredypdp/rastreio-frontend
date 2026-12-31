@@ -35,7 +35,7 @@ export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, closeMobileSidebar } = useSidebar();
   const pathname = usePathname();
   const { user, loading: loadingUser } = useUserCookie();
-  const { situacaoDoModulo } = useModulos();
+  const { situacaoDoModulo, carregando: carregandoModulos } = useModulos();
 
   useEffect(() => {
     // Fecha a sidebar mobile sempre que a rota mudar (clique em qualquer
@@ -112,7 +112,8 @@ export default function AppSidebar() {
       nivelEscolar: user?.academia?.nivel_escolar ?? null,
       permissoes: user?.permissoes,
       emTestes: isTestesPageEnabled(),
-      situacaoDoModulo,
+      // Enquanto o servidor não diz que módulos existem, os itens de módulo ainda não aparecem.
+      situacaoDoModulo: carregandoModulos ? () => 'oculto' : situacaoDoModulo,
     }).map((item) => ({
       name: item.nome,
       secao: item.secao,
@@ -120,7 +121,7 @@ export default function AppSidebar() {
       path: item.path,
       subItems: item.subItems,
     }));
-  }, [user, loadingUser, situacaoDoModulo]);
+  }, [user, loadingUser, situacaoDoModulo, carregandoModulos]);
 
   // Derive which submenu should be open based on current pathname
   const derivedOpenSubmenu = useMemo(() => {

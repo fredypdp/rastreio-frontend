@@ -373,7 +373,7 @@ export async function analisarPlanilha(
   if (codigoAcademiaAtual && contexto.codigoAcademia !== codigoAcademiaAtual) {
     return erroGenerico(
       file.name,
-      'Este modelo foi gerado para outra academia. Descarregue novamente o modelo a partir desta conta antes de preencher os dados.'
+      'Este modelo foi gerado para outra instituição. Descarregue novamente o modelo a partir desta conta antes de preencher os dados.'
     );
   }
 

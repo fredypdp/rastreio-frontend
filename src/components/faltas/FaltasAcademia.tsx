@@ -19,16 +19,12 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import Input from "@/components/form/input/InputField";
 import { useModal } from "@/hooks/useModal";
 import { Dropdown } from "primereact/dropdown";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { useTermos } from "@/hooks/useTermos";
+import { temPermissao } from '@/lib/perfil-efetivo';
 
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-}
 
 function labelNivel(v: string): string {
   const match = v.match(/^(\d+)_ano_(fundamental|medio|superior)$/);
@@ -267,7 +263,7 @@ function TabelaFaltas({
 
 export default function FaltasAcademia() {
   const termos = useTermos();
-  const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user] = useState<MeuPerfilResponse | null>(lerPerfil);
   const token  = tokenStorage.get() ?? undefined;
 
   const academiaNivel = user?.academia?.nivel ?? "escola";
@@ -308,11 +304,12 @@ export default function FaltasAcademia() {
   // ─── carga inicial ──────────────────────────────────────────────────────────
 
   useEffect(() => {
-    carregarTurmas(token);
-    carregarCursos(token);
-    carregarMaterias(token);
-    buscarAnoLetivo(token);
-    buscarAnosLetivos(token);
+    carregarTurmas(token).catch(() => undefined);
+    carregarCursos(token).catch(() => undefined);
+    // Sem `materias.ver` o filtro fica sem a lista: não se pede o que o servidor recusa.
+    if (temPermissao(lerPerfil(), "materias.ver")) carregarMaterias(token).catch(() => undefined);
+    buscarAnoLetivo(token).catch(() => undefined);
+    buscarAnosLetivos(token).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -798,7 +795,7 @@ export default function FaltasAcademia() {
             {niveisFundamentais.length === 0 ? (
               <div className="text-center py-12 text-gray-400">
                 <Icon icon="mdi:school-outline" width={48} className="mx-auto mb-3 opacity-40" />
-                <p className="text-sm">Nenhum nível do Ensino Primário e Iº Ciclo configurado nesta academia.</p>
+                <p className="text-sm">Nenhum nível do Ensino Primário e Iº Ciclo configurado nesta instituição.</p>
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">

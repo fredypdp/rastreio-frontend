@@ -60,7 +60,7 @@ export default function ServicosExtrasCatalogoPainel() {
     </p>
   );
   const taxa = (s: { tem_taxa_inscricao: boolean; valor_taxa_inscricao: number }) =>
-    s.tem_taxa_inscricao && <p className="text-xs text-gray-600 dark:text-gray-300">Taxa de inscrição: {formatarKz(s.valor_taxa_inscricao)} (paga uma vez, quando a academia aprovar).</p>;
+    s.tem_taxa_inscricao && <p className="text-xs text-gray-600 dark:text-gray-300">Taxa de inscrição: {formatarKz(s.valor_taxa_inscricao)} (paga uma vez, quando a instituição aprovar).</p>;
 
   const cardTransporte = (t: CatalogoTransporte) => {
     const rota = t.rotas.find((r) => r.id === rotaEscolhida);
@@ -117,7 +117,7 @@ export default function ServicosExtrasCatalogoPainel() {
           {a.horarios.map((h, i) => <li key={i}>{DIAS_SEMANA[h.dia_semana - 1]}: {h.hora_inicio} – {h.hora_fim}</li>)}
         </ul>
       )}
-      {a.coletiva && <p className="text-xs text-gray-600 dark:text-gray-300">A academia coloca você numa turma da atividade quando aprovar a inscrição.</p>}
+      {a.coletiva && <p className="text-xs text-gray-600 dark:text-gray-300">A instituição coloca você numa turma da atividade quando aprovar a inscrição.</p>}
       {taxa(a)}
       <div className="mt-auto pt-1">
         {enviados[a.id] ? enviadoMsg : (

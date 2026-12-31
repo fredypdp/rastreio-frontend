@@ -31,10 +31,10 @@ describe('planilha de notas do professor', () => {
     expect(r.totalLinhasIgnoradas).toBe(1);
   });
 
-  it('recusa modelo de outra academia e turma que não é mais do professor', async () => {
+  it('recusa modelo de outra instituição e turma que não é mais do professor', async () => {
     const outra = await analisarPlanilhaNotas(planilha(meta, [['Ana', '0000001', '10']]), 'OUTRA', turmas, estudantes);
     expect(outra.contexto).toBeNull();
-    expect(outra.erros[0].mensagem).toMatch(/outra academia/);
+    expect(outra.erros[0].mensagem).toMatch(/outra instituição/);
     const semTurma = await analisarPlanilhaNotas(planilha(meta, [['Ana', '0000001', '10']]), 'ACAD01', [], estudantes);
     expect(semTurma.erros[0].mensagem).toMatch(/não existe mais/);
   });

@@ -16,6 +16,8 @@ import Label from "@/components/form/Label";
 import { formatarKz } from "@/components/paineis/ServicosShared";
 import LinhasDeCobranca from "@/components/paineis/LinhasDeCobranca";
 import { COR_DO_ESTADO_PEDIDO, NOME_DO_ESTADO_PEDIDO } from "@/components/paineis/modulosPagamento";
+import DatePicker from "@/components/form/DatePicker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import {
   CAMPOS_PAGAMENTO_MANUAL_VAZIOS, CamposPagamentoManual, hojeEmLuanda, paraDadosPagamentoManual, validarPagamentoManual,
   type CamposPagamentoManualValor,
@@ -39,7 +41,6 @@ const MODULOS_ATRIBUIVEIS: { id: ModuloId; planos: string[] }[] = [
 
 type Alvo = { tipo: "cobranca"; pedido: PedidoFPP } | { tipo: "atribuicao" };
 
-const SELECT = "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 /**
  * /modulos/pagamentos-manuais — pagamento manual de cobranças do Spuri
@@ -128,7 +129,7 @@ export default function PagamentosManuaisPainel() {
       corpo = { tipo: "cobranca", pedido_id: alvo.pedido.id, ...dados };
     } else {
       const lim = Number.parseInt(limite, 10);
-      if (!academia.trim()) return setErroModal("Informe o código da academia.");
+      if (!academia.trim()) return setErroModal("Informe o código da instituição.");
       if (ehGestao && (!Number.isFinite(lim) || lim <= 0)) return setErroModal("Informe o limite de estudantes (maior que zero).");
       if (dataInicio && dataInicio > hojeEmLuanda()) return setErroModal("A data de início não pode ser futura.");
       corpo = { tipo: "atribuicao", codigo_academia: academia.trim(), modulo, plano, limite: ehGestao ? lim : undefined, data_inicio: (modulo !== "comunicacao" && dataInicio) || undefined, ...dados };
@@ -172,8 +173,8 @@ export default function PagamentosManuaisPainel() {
         <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div className="w-full max-w-xs">
-              <Label>Filtrar por código da academia</Label>
-              <InputField value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Todas as academias" />
+              <Label>Filtrar por código da instituição</Label>
+              <InputField value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Todas as instituições" />
             </div>
             <Button size="sm" type="button" acao onClick={() => abrir({ tipo: "atribuicao" })}>Atribuir módulo pago por fora</Button>
           </div>
@@ -187,7 +188,7 @@ export default function PagamentosManuaisPainel() {
                 <thead className="text-gray-500 dark:text-gray-400">
                   <tr>
                     <th className="py-2 pr-4 font-medium">Data</th>
-                    <th className="py-2 pr-4 font-medium">Academia</th>
+                    <th className="py-2 pr-4 font-medium">Instituição</th>
                     <th className="py-2 pr-4 font-medium">Pedido</th>
                     <th className="py-2 pr-4 font-medium">Valor</th>
                     <th className="py-2 pr-4 font-medium">Estado</th>
@@ -237,21 +238,17 @@ export default function PagamentosManuaisPainel() {
                   <div className="space-y-3">
                     {/* o blur do campo sobe até aqui: consulta a Gestão Acadêmica da academia */}
                     <div onBlur={() => void consultarAcademia()}>
-                      <Label>Código da academia</Label>
+                      <Label>Código da instituição</Label>
                       <InputField value={academia} onChange={(e) => setAcademia(e.target.value)} />
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
                         <Label>Módulo</Label>
-                        <select className={SELECT} value={modulo} onChange={(e) => { const m = e.target.value as ModuloId; setModulo(m); const c = MODULOS_ATRIBUIVEIS.find((x) => x.id === m); if (c && !c.planos.includes(plano)) setPlano(c.planos[0]); }}>
-                          {MODULOS_ATRIBUIVEIS.map((m) => <option key={m.id} value={m.id}>{NOME_DO_MODULO[m.id]}</option>)}
-                        </select>
+                        <SearchableSelect ariaLabel="Módulo" value={modulo} onChange={(v) => { const m = v as ModuloId; setModulo(m); const c = MODULOS_ATRIBUIVEIS.find((x) => x.id === m); if (c && !c.planos.includes(plano)) setPlano(c.planos[0]); }} options={MODULOS_ATRIBUIVEIS.map((m) => ({ value: m.id as string, label: NOME_DO_MODULO[m.id] }))} isSearchable={false} />
                       </div>
                       <div>
                         <Label>{modulo === "comunicacao" ? "Pacote" : "Plano"}</Label>
-                        <select className={SELECT} value={plano} onChange={(e) => setPlano(e.target.value)}>
-                          {catalogo.planos.map((p) => <option key={p} value={p}>{NOME_DO_PLANO[p] ?? NOME_DO_PACOTE[p] ?? p}</option>)}
-                        </select>
+                        <SearchableSelect ariaLabel={modulo === "comunicacao" ? "Pacote" : "Plano"} value={plano} onChange={(v) => setPlano(v)} options={catalogo.planos.map((p) => ({ value: p as string, label: NOME_DO_PLANO[p] ?? NOME_DO_PACOTE[p] ?? p }))} isSearchable={false} />
                       </div>
                     </div>
                     {ehGestao ? (
@@ -260,15 +257,15 @@ export default function PagamentosManuaisPainel() {
                         <InputField value={limite} onChange={(e) => setLimite(e.target.value.replace(/\D/g, "").slice(0, 7))} inputMode="numeric" />
                       </div>
                     ) : semGestao ? (
-                      <Alert variant="warning" title="Contrate primeiro a Gestão Acadêmica" message="Esta academia não tem Gestão Acadêmica paga em curso: atribua-a antes." />
+                      <Alert variant="warning" title="Contrate primeiro a Gestão Acadêmica" message="Esta instituição não tem Gestão Acadêmica paga em curso: atribua-a antes." />
                     ) : (
                       <p className="text-sm text-gray-600 dark:text-gray-300">
-                        O limite é o da Gestão Acadêmica da academia{daAcademia ? `: ${daAcademia.limite} estudantes` : ""}.
+                        O limite é o da Gestão Acadêmica da instituição{daAcademia ? `: ${daAcademia.limite} estudantes` : ""}.
                       </p>
                     )}
                     {modulo !== "comunicacao" && <div>
                       <Label>Data de início (opcional, vazio = agora)</Label>
-                      <InputField type="date" value={dataInicio} max={hojeEmLuanda()} onChange={(e) => setDataInicio(e.target.value)} />
+                      <DatePicker ariaLabel="Data de início" value={dataInicio} max={hojeEmLuanda()} onChange={setDataInicio} />
                       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Só sem período pago em curso: uma renovação soma ao fim atual. Não pode ser futura nem ter mais de 30 dias.</p>
                     </div>}
                   </div>

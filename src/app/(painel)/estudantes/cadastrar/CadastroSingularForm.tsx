@@ -13,7 +13,6 @@ import { rotaAssinaturaDoModulo } from "@/lib/modulos/rotas";
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
-import BirthDatePicker from "@/components/form/BirthDatePicker";
 import DocumentUpload from "@/components/form/DocumentUpload";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import type { Genero, Curso, Turma, DocumentoExtra, AnoAcademico, CredenciaisEnvio } from '@/types/api';
@@ -27,6 +26,7 @@ import EncarregadoCadastroFields, {
   type EstadoEncarregado,
 } from "@/components/estudantes/EncarregadoCadastroFields";
 import type { EncarregadoDoCadastro } from "@/types/contas";
+import DatePicker, { ontemIso } from "@/components/form/DatePicker";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -633,10 +633,11 @@ export default function CadastroSingularForm() {
 
           {/* Data de Nascimento */}
           <div className="col-span-2 sm:col-span-1">
-            <BirthDatePicker
+            <DatePicker
               id="data-nascimento-cadastrar"
               label="Data de nascimento"
               required
+              max={ontemIso()}
               value={dataNascimento}
               onChange={setDataNascimento}
             />

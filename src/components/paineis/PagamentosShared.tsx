@@ -207,7 +207,7 @@ export function AvisoCredenciaisPagamentos() {
 export function PagamentosAcessoGuard({ loading, isAcademia, isFpp, children }: { loading: boolean; isAcademia: boolean; isFpp: boolean; children: React.ReactNode }) {
   if (loading) return <LoadingState label="Carregando pagamentos..." />;
   if (!isAcademia && !isFpp) {
-    return <UnauthorizedAccess requiredTypes={["Admin FPP", "Academia"]} message="O módulo financeiro é exclusivo de administradores com papel FPP e de academias." />;
+    return <UnauthorizedAccess requiredTypes={["Admin FPP", "Instituição"]} message="O módulo financeiro é exclusivo de administradores com papel FPP e de instituições." />;
   }
   if (isFpp) {
     return (

@@ -97,7 +97,7 @@ export default function SolicitacoesCadastroPageContent() {
       <PageBreadcrumb pageTitle="Solicitações de cadastro" />
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
         <p className="max-w-3xl text-sm text-gray-600 dark:text-gray-300">
-          Pedidos de cadastro feitos pela página independente. Aprovar cria a academia já ativa, com a senha que a própria instituição definiu; reprovar exige um motivo, que é enviado por e-mail. Só o administrador FPP decide.
+          Pedidos de cadastro feitos pela página independente. Aprovar cria a instituição já ativa, com a senha que ela própria definiu; reprovar exige um motivo, que é enviado por e-mail. Só o administrador FPP decide.
         </p>
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtro por estado">
           {FILTROS.map((f) => (

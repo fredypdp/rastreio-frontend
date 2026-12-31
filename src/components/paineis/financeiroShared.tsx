@@ -17,6 +17,8 @@ import Label from "@/components/form/Label";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { MAX_DIGITOS_VALOR_KZ } from "@/lib/dinheiro";
 import type { AcademiaNivel, ChargeResult, FormaPagamentoManual, PagamentoExternoInput, ReferenciaDePagamento, ReferenciaSituacao, EstudanteDetalhado, FinanceiroAvisoMetodos, FinanceiroMetodoPagamento, FinanceiroNivel, FinanceiroOrigemCobranca, MensalidadeMesView, NivelEscolar, PagamentoResumo } from "@/types/api";
+import DatePicker from "@/components/form/DatePicker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 /**
  * Utilitários e componentes partilhados pelas telas de pagamentos e de
@@ -402,7 +404,7 @@ const METODO_ICON: Record<FinanceiroMetodoPagamento, string> = {
 const METODOS_ORDEM: FinanceiroMetodoPagamento[] = ["GPO", "REF", "GPO_QR"];
 
 /**
- * Seletor de método de pagamento em 3 caixas (nunca um <select>) — usada
+ * Seletor de método de pagamento em 3 caixas (não é um seletor) — usada
  * em EstudantePagamentosPainel, onde a lógica de pagamento passou a ficar
  * na tela principal. Sempre mostra as 3 opções, na mesma ordem (GPO, REF,
  * GPO_QR); as que a academia não habilitou em
@@ -687,15 +689,7 @@ export function CamposPagamentoManual({ valor, onChange, disabled }: {
       </div>
       <div>
         <Label>Forma do pagamento (opcional)</Label>
-        <select
-          value={valor.forma_pagamento}
-          onChange={(e) => set({ forma_pagamento: e.target.value as FormaPagamentoManual | "" })}
-          disabled={disabled}
-          className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-        >
-          <option value="">Não informar</option>
-          {FORMAS_PAGAMENTO_MANUAL.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-        </select>
+        <SearchableSelect ariaLabel="Forma do pagamento" value={valor.forma_pagamento} onChange={(v) => set({ forma_pagamento: v as FormaPagamentoManual | "" })} options={[{ value: "", label: "Não informar" }, ...FORMAS_PAGAMENTO_MANUAL.map((f) => ({ value: f.value as string, label: f.label }))]} isSearchable={false} disabled={disabled} />
       </div>
       <div>
         <Label>Referência do comprovativo (opcional)</Label>
@@ -703,7 +697,7 @@ export function CamposPagamentoManual({ valor, onChange, disabled }: {
       </div>
       <div>
         <Label>Data do pagamento (opcional, vazio = hoje)</Label>
-        <Input type="date" value={valor.data_pagamento} max={hojeEmLuanda()} onChange={(e) => set({ data_pagamento: e.target.value })} disabled={disabled} />
+        <DatePicker ariaLabel="Data do pagamento" value={valor.data_pagamento} max={hojeEmLuanda()} onChange={(data_pagamento) => set({ data_pagamento })} disabled={disabled} />
       </div>
     </div>
   );
@@ -1150,7 +1144,7 @@ export function SubtelaDetalheCobranca({ cobranca, onVoltar, mostrarDadosEstudan
 
         {cobranca.pagamento_externo && (
           <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
-            Pagamento registado manualmente pela academia como feito fora da plataforma.
+            Pagamento registado manualmente pela instituição como feito fora da plataforma.
           </p>
         )}
 

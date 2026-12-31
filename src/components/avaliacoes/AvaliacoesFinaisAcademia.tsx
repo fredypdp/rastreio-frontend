@@ -12,7 +12,7 @@ import type {
   EstudanteDetalhado,
   TipoEnsino,
 } from "@/types/api";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import Icon from "@/components/ui/Icon";
 import { useTermos } from "@/hooks/useTermos";
 
@@ -59,11 +59,6 @@ function labelMomento(type?: string): string {
   return type.replace(/_/g, " ").replace(/\b\w/g, letra => letra.toUpperCase());
 }
 
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -279,7 +274,7 @@ function TabelaEstudantes({ turma, avaliacoes, estudantes, anoLetivo }: {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AvaliacoesFinaisAcademia() {
-  const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user] = useState<MeuPerfilResponse | null>(lerPerfil);
   const token = tokenStorage.get() ?? undefined;
 
   const academiaNivel = user?.academia?.nivel;
@@ -306,16 +301,16 @@ export default function AvaliacoesFinaisAcademia() {
 
   // Carrega avaliações para um ano letivo específico (ou todos se vazio)
   const recarregarAvaliacoes = useCallback((anoLetivo?: string) => {
-    carregarAvaliacoes({ ano_letivo: anoLetivo || undefined, token });
+    carregarAvaliacoes({ ano_letivo: anoLetivo || undefined, token }).catch(() => undefined);
   }, [carregarAvaliacoes, token]);
 
   useEffect(() => {
-    carregarTurmas(token);
-    carregarCursos(token);
-    carregarEstudantes({ token, limit: 50, offset: 0 });
-    buscarAnoLetivo(token);
+    carregarTurmas(token).catch(() => undefined);
+    carregarCursos(token).catch(() => undefined);
+    carregarEstudantes({ token, limit: 50, offset: 0 }).catch(() => undefined);
+    buscarAnoLetivo(token).catch(() => undefined);
     // Primeiro carrega sem filtro para descobrir anos disponíveis
-    carregarAvaliacoes({ token });
+    carregarAvaliacoes({ token }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

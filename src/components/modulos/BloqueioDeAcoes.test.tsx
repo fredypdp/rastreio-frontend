@@ -68,9 +68,17 @@ describe('módulo ativo, página sem módulo ou contexto sem resposta', () => {
     expect(screen.getByText('painel')).toBeTruthy();
   });
 
-  it('enquanto carrega (ou em erro), não bloqueia', () => {
+  it('enquanto não há resposta, mostra o esqueleto: nem a página do módulo, nem o bloqueio', () => {
     modulos = { ...contexto('oculto'), carregando: true };
-    render(<BloqueioDeAcoes><p>carregando</p></BloqueioDeAcoes>);
-    expect(screen.getByText('carregando')).toBeTruthy();
+    render(<BloqueioDeAcoes><p>lista de estudantes</p></BloqueioDeAcoes>);
+    expect(screen.queryByText('lista de estudantes')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('status')).toBeTruthy();
+  });
+
+  it('em erro (sem situação), não bloqueia: quem nega é o servidor', () => {
+    modulos = { ...contexto('oculto'), situacaoDoModulo: () => undefined, inativo: () => false };
+    render(<BloqueioDeAcoes><p>lista de estudantes</p></BloqueioDeAcoes>);
+    expect(screen.getByText('lista de estudantes')).toBeTruthy();
   });
 });

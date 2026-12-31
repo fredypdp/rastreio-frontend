@@ -138,7 +138,7 @@ export type FinanceiroNivelContext = ReturnType<typeof useFinanceiroNivelContext
  */
 export function FinanceiroAcessoGuard({ ctx, children }: { ctx: FinanceiroNivelContext; children: ReactNode }) {
   if (ctx.loading) return <LoadingState label="Carregando configurações..." />;
-  if (!ctx.isAcademia && !ctx.isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Academia"]} message="O módulo financeiro é exclusivo de administradores FPP e academias." />;
+  if (!ctx.isAcademia && !ctx.isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Instituição"]} message="O módulo financeiro é exclusivo de administradores FPP e instituições." />;
   if (ctx.isFpp) {
     return (
       <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
@@ -147,7 +147,7 @@ export function FinanceiroAcessoGuard({ ctx, children }: { ctx: FinanceiroNivelC
           <div>
             <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">Configurações financeiras</h2>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Propina e as demais configurações desta página pertencem a cada academia, não ao administrador —
+              Propina e as demais configurações desta página pertencem a cada instituição, não ao administrador —
               indisponível no momento. Ainda não existe nenhuma configuração financeira própria do Spuri.
             </p>
           </div>
@@ -239,7 +239,7 @@ export function MetodosPagamentoCheckboxes({ kind, selected, onToggle, suportado
     <div className="space-y-2">
       {suportados && suportados.length === 0 ? (
         <p className="text-sm text-amber-700 dark:text-amber-300">
-          Nenhum método disponível: a academia ainda não tem um provedor de pagamento ativo.{" "}
+          Nenhum método disponível: a instituição ainda não tem um provedor de pagamento ativo.{" "}
           <Link href="/financas/configuracoes/provedor" className="font-medium underline">Configurar o provedor</Link>
         </p>
       ) : (
@@ -250,7 +250,7 @@ export function MetodosPagamentoCheckboxes({ kind, selected, onToggle, suportado
         </div>
       )}
       {suportados && suportados.length > 0 && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">Métodos disponíveis no provedor {provedorNome ?? "de pagamento"} da sua academia.</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">Métodos disponíveis no provedor {provedorNome ?? "de pagamento"} da sua instituição.</p>
       )}
       {indisponiveis.length > 0 && (
         <p className="text-xs text-amber-700 dark:text-amber-300">

@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import PageContent from "./PageContent";
 
 export const metadata: Metadata = {
-  title: "Cadastrar Academia",
+  title: "Cadastrar Instituição",
 };
 
 export default function CadastrarAcademiaPage() {

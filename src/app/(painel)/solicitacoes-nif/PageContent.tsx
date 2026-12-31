@@ -84,7 +84,7 @@ export default function PageContent() {
       setAReprovar(item);
       return;
     }
-    if (!(await confirmar({ titulo: "Aprovar novo NIF", mensagem: `O NIF da academia ${item.codigo_academia} passa de ${item.nif_atual} para ${item.nif_solicitado} imediatamente.`, confirmar: "Aprovar" }))) return;
+    if (!(await confirmar({ titulo: "Aprovar novo NIF", mensagem: `O NIF da instituição ${item.codigo_academia} passa de ${item.nif_atual} para ${item.nif_solicitado} imediatamente.`, confirmar: "Aprovar" }))) return;
     await enviarDecisao(item, "aprovar", "");
   };
 
@@ -142,7 +142,7 @@ export default function PageContent() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Solicitações de alteração de NIF</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            NIF não é mais único entre academias. Aprovar aplica o novo NIF imediatamente; reprovar não altera nada.
+            NIF não é mais único entre instituições. Aprovar aplica o novo NIF imediatamente; reprovar não altera nada.
             {!podeDecidir && " Seu perfil pode consultar, mas só um admin com role adm ou fpp pode decidir."}
           </p>
         </div>
@@ -150,7 +150,7 @@ export default function PageContent() {
           <input
             value={codigoAcademia}
             onChange={(e) => setCodigoAcademia(e.target.value)}
-            placeholder="Filtrar por código da academia"
+            placeholder="Filtrar por código da instituição"
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
           />
           <div className="w-44 capitalize">
@@ -175,7 +175,7 @@ export default function PageContent() {
           <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
             <thead className="bg-gray-50 dark:bg-gray-900/40">
               <tr>
-                {["Código", "Academia", "NIF atual", "NIF solicitado", "Status", "Solicitado por", "Criada em", "Ações"].map((h) => (
+                {["Código", "Instituição", "NIF atual", "NIF solicitado", "Status", "Solicitado por", "Criada em", "Ações"].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{h}</th>
                 ))}
               </tr>

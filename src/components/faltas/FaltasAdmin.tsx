@@ -749,7 +749,7 @@ export default function FaltasAdmin() {
               niveisFundamentais.length === 0 ? (
                 <div className="text-center py-12 text-gray-400">
                   <Icon icon="mdi:school-outline" width={48} className="mx-auto mb-3 opacity-40" />
-                  <p className="text-sm">Nenhum nível do Ensino Primário e Iº Ciclo configurado nesta academia.</p>
+                  <p className="text-sm">Nenhum nível do Ensino Primário e Iº Ciclo configurado nesta instituição.</p>
                 </div>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -914,7 +914,7 @@ export default function FaltasAdmin() {
 
   // ─── render principal ─────────────────────────────────────────────────────────
 
-  if (loadingAcads) return <LoadingSpinner message="Carregando academias..." />;
+  if (loadingAcads) return <LoadingSpinner message="Carregando instituições..." />;
 
   // províncias
   if (navLayer.type === "provincias") return (
@@ -927,7 +927,7 @@ export default function FaltasAdmin() {
       {provincias.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
           <Icon icon="mdi:map-marker-outline" width={48} className="mx-auto mb-3 opacity-40" />
-          <p className="text-sm">Nenhuma academia registrada.</p>
+          <p className="text-sm">Nenhuma instituição registrada.</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -936,7 +936,7 @@ export default function FaltasAdmin() {
             return (
               <CardBtn key={prov} icon="mdi:map-marker-radius"
                 title={nomeProvinciaDeCodigo(prov)}
-                subtitle={`${acads.length} academia(s)`}
+                subtitle={`${acads.length} instituição(ões)`}
                 onClick={() => setNavLayer({ type: "academias", provincia: prov })}
               />
             );
@@ -958,7 +958,7 @@ export default function FaltasAdmin() {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
             Província de {nomeProvinciaDeCodigo(navLayer.provincia)}
           </h2>
-          <p className="text-sm text-gray-500 mt-1">{acads.length} academia(s)</p>
+          <p className="text-sm text-gray-500 mt-1">{acads.length} instituição(ões)</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {acads.map(a => (

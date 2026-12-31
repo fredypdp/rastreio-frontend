@@ -112,7 +112,7 @@ export default function MinhaAssinaturaPainel() {
             </section>
           )}
           {mostrarAvisoDemonstracaoJaUsada(dados.demonstracao) && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">A demonstração gratuita desta academia já foi usada.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">A demonstração gratuita desta instituição já foi usada.</p>
           )}
 
           <section aria-label="Módulos" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

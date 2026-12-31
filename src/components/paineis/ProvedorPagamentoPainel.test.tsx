@@ -36,9 +36,10 @@ const servico = vi.hoisted(() => ({
   criarCredencial: vi.fn(), atualizarCredencial: vi.fn(), removerCredencial: vi.fn(),
   consultarSegredoWebhook: vi.fn(), rotacionarSegredoWebhook: vi.fn(),
 }));
+const consultas = vi.hoisted(() => ({ listarAcademias: vi.fn() }));
 vi.mock('@/lib/api', async () => {
   const { useApi } = await vi.importActual<typeof import('@/hooks/useApi')>('@/hooks/useApi');
-  return { ApiError: class extends Error {}, financeiroService: servico, consultasService: { listarAcademias: vi.fn() }, useApi };
+  return { ApiError: class extends Error {}, financeiroService: servico, consultasService: consultas, useApi };
 });
 const utilizador = vi.hoisted(() => ({ user: { tipo: 'academia', academia: { codigo_academia: 'AC0001' } }, isAdmin: false, isAcademia: true, loading: false }));
 vi.mock('@/hooks/useRoutePermission', () => ({ useUserType: () => utilizador }));
@@ -220,8 +221,9 @@ describe('Provedor de pagamento em etapas', () => {
 // ── Parte 36: ordem dos provedores, passo a passo em cartões e texto da Intelize ──
 
 // Cópia do plano (Parte 36). Não editar: o texto mostrado tem de ser igual, caractere a caractere.
+// A única alteração ao original da Intelize: "0,004" é uma percentagem e mostra-se como "0,4%".
 const TEXTO_DA_INTELIZE_COMO_ADERIR = `1- Para esses dois meios de pagamento, os serviços seriam os pagamentos por sector(Referências) e o GPO(express).
-2-Ambas soluções têm um custo de 0,004 pelo valor transacionado mensalmente.
+2-Ambas soluções têm um custo de 0,4% pelo valor transacionado mensalmente.
 3-Requisitos necessários:
 Alvará comercial
 Certidão comercial
@@ -258,16 +260,25 @@ describe('Parte 36: página de provedores', () => {
     expect(opcoes.map((t) => ['Intelize', 'AppyPay', 'PayPay'].find((n) => t.startsWith(n)))).toEqual(['Intelize', 'AppyPay', 'PayPay']);
   });
 
-  it('a Intelize mostra o texto dela sem mudar nada, sem configurar credenciais nem ativar', async () => {
+  it('a Intelize mostra o texto dela, sem configurar credenciais nem ativar', async () => {
     render(<Painel />);
     await screen.findByText('Integração em preparação');
     expect(textoDaIntelize()).toBe(`${TEXTO_DA_INTELIZE_COMO_ADERIR}\n${TEXTO_DA_INTELIZE_CREDENCIAIS}`);
-    expect(screen.getByText('Texto da Intelize: como aderir')).toBeTruthy();
-    expect(screen.getByText('Texto da Intelize: quem envia as credenciais')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Configurar credenciais' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Definir como/ })).toBeNull();
-    expect(document.querySelectorAll('[data-cartao="conferencia"]')).toHaveLength(1);
-    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    expect(document.body.textContent).not.toContain('Texto da Intelize');
+    expect(document.body.textContent).not.toContain('0,004');
+  });
+
+  it('os cartões da Intelize são os passos do texto, com a numeração dele e sem títulos nossos', async () => {
+    render(<Painel />);
+    await screen.findByText('Integração em preparação');
+    const cartoes = Array.from(document.querySelectorAll('[data-cartao]'));
+    expect(cartoes.map((c) => c.querySelector('strong')!.textContent)).toEqual(['1-', '2-', '3-', '4.1', '4.2', '4.3']);
+    expect(cartoes.map((c) => c.querySelector('h4'))).toEqual([null, null, null, null, null, null]);
+    // O passo 3 traz os requisitos numa lista, sem caixas de marcar.
+    expect(cartoes[2].querySelectorAll('li')).toHaveLength(5);
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('na etapa "Provedor" a Intelize só leva ao passo a passo: não há credenciais nem "Salvar"', async () => {
@@ -284,19 +295,103 @@ describe('Parte 36: página de provedores', () => {
     expect(servico.definirProvedor).not.toHaveBeenCalled();
   });
 
-  it('AppyPay e PayPay em cartões numerados, com um cartão de conferência', async () => {
+  it('AppyPay e PayPay em cartões numerados, com os requisitos numa lista sem checkbox', async () => {
     await abrirAssistente();
     await continuar();
     let cartoes = document.querySelectorAll('[data-cartao]');
     expect(Array.from(cartoes).map((c) => c.querySelector('span')!.textContent)).toEqual(['1', '2', '3', '4']);
-    expect(cartoes[0].getAttribute('data-cartao')).toBe('conferencia');
+    expect(cartoes[0].querySelectorAll('ul li')).toHaveLength(1);
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(document.body.textContent).toContain('A AppyPay tem parceria com o BAI (GPO)');
     await anterior();
     await userEvent.click(screen.getByRole('radio', { name: /PayPay/ }));
     await continuar();
     cartoes = document.querySelectorAll('[data-cartao]');
     expect(cartoes).toHaveLength(3);
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(document.body.textContent).not.toContain('AppyPay tem parceria');
     expect(document.querySelector('[data-texto="intelize"]')).toBeNull();
+  });
+});
+
+// ── Vista do administrador: "Minhas credenciais" e "Credenciais das Instituições" ──
+
+describe('Provedor de pagamento visto pelo administrador', () => {
+  const daInstituicao = utilizador.user;
+  const instituicao = (n: number) => ({ codigo_academia: `IN${n}`, nome: `Instituição ${n}` });
+  const credencial = (codigo: string | undefined, contexto: 'spuri' | 'academia') => ({
+    id: `c-${codigo ?? 'spuri'}`, provedor: 'APPYPAY', contexto_tipo: contexto, codigo_academia: codigo, ambiente: 'test', ativo: true,
+    credenciais_mascaradas: { client_id: '****1234' }, updated_at: '2026-01-01T00:00:00Z',
+  });
+
+  beforeEach(() => {
+    Object.assign(utilizador, { isAdmin: true, isAcademia: false, user: { tipo: 'admin', admin: { role: 'fpp' } } });
+    servico.listarProvedores.mockResolvedValue([...catalogo, paypayDoAdmin]);
+    servico.consultarProvedor.mockResolvedValue({
+      contexto_tipo: 'spuri',
+      provedores: [...catalogo, paypayDoAdmin].map((p) => ({ ...p, ativo: false, credenciais_configuradas: false, cobrancas_pendentes: 0 })),
+    });
+    servico.listarCredenciais.mockImplementation(async (p?: { contexto_tipo?: string; codigo_academia?: string }) =>
+      p?.contexto_tipo === 'academia' ? [credencial(p.codigo_academia, 'academia')] : []);
+    consultas.listarAcademias.mockReset();
+    consultas.listarAcademias.mockImplementation(async ({ offset }: { offset: number }) => ({
+      academias: offset === 0 ? Array.from({ length: 10 }, (_, i) => instituicao(i + 1)) : [instituicao(11)],
+      total: offset === 0 ? 10 : 1,
+      total_geral: 11,
+    }));
+  });
+  afterEach(() => { Object.assign(utilizador, { isAdmin: false, isAcademia: true, user: daInstituicao }); });
+
+  const paypayDoAdmin = { id: 'PAYPAY', nome: 'PayPay', metodos: ['REF'], usa_segredo_webhook: false, webhooks: [], campos_credenciais: [] };
+
+  it('tem as duas secções e nenhum seletor de contexto', async () => {
+    render(<Painel />);
+    expect(await screen.findByRole('heading', { name: 'Minhas credenciais' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Credenciais das Instituições' })).toBeTruthy();
+    expect(screen.queryByText('Contexto')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+    await screen.findByRole('button', { name: /AppyPay/ });
+    expect(servico.listarCredenciais).toHaveBeenCalledWith({ contexto_tipo: 'spuri' });
+    expect(servico.consultarProvedor).toHaveBeenCalledWith({ contexto_tipo: 'spuri' });
+  });
+
+  it('um cartão abre a subtela com o passo a passo e o botão de configurar, que leva ao assistente', async () => {
+    render(<Painel />);
+    await userEvent.click(await screen.findByRole('button', { name: /AppyPay/ }));
+    expect(screen.getByText('Passo a passo da adesão')).toBeTruthy();
+    expect(document.querySelectorAll('[data-subtela] [data-cartao]')).toHaveLength(4);
+    await userEvent.click(screen.getByRole('button', { name: 'Configurar credenciais' }));
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeTruthy();
+    // Ao sair do assistente volta-se à subtela do provedor.
+    await userEvent.click(screen.getByRole('button', { name: /Voltar para provedores/ }));
+    expect(screen.getByText('Passo a passo da adesão')).toBeTruthy();
+  });
+
+  it('o cartão da Intelize mostra o texto dela, sem botão de configurar', async () => {
+    render(<Painel />);
+    await userEvent.click(await screen.findByRole('button', { name: /Intelize/ }));
+    expect(textoDaIntelize()).toBe(`${TEXTO_DA_INTELIZE_COMO_ADERIR}\n${TEXTO_DA_INTELIZE_CREDENCIAIS}`);
+    expect(screen.queryByRole('button', { name: 'Configurar credenciais' })).toBeNull();
+  });
+
+  it('lista as instituições por páginas e "Ver credenciais" é só consulta, sem segredos', async () => {
+    render(<Painel />);
+    await screen.findByText('Instituição 1');
+    expect(consultas.listarAcademias).toHaveBeenLastCalledWith({ limit: 10, offset: 0 });
+    expect(screen.getAllByRole('button', { name: 'Ver credenciais' })).toHaveLength(10);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Ver credenciais' })[0]);
+
+    const subtela = await waitFor(() => {
+      const s = document.querySelector('[data-subtela]') as HTMLElement;
+      expect(within(s).getByText('****1234')).toBeTruthy();
+      return s;
+    });
+    expect(servico.listarCredenciais).toHaveBeenLastCalledWith({ contexto_tipo: 'academia', codigo_academia: 'IN1' });
+    expect(Array.from(subtela.querySelectorAll('[data-provedor]')).map((n) => n.getAttribute('data-provedor'))).toEqual(['INTELIZE', 'APPYPAY', 'PAYPAY']);
+    expect(subtela.textContent).toContain('Sem credenciais.');
+    // Só o botão de voltar: nem editar, nem remover, nem ver ou trocar segredo.
+    expect(within(subtela).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('Voltar')]);
+    expect(servico.consultarSegredoWebhook).not.toHaveBeenCalled();
   });
 });

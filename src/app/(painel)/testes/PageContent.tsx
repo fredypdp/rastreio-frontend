@@ -1,10 +1,11 @@
 "use client";
-import { useState, useCallback, useRef, useEffect } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { jobApiService, pollJob, tokenStorage } from "@/lib/api";
 import { resolveJobItemError } from "@/lib/api/job-service";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import type { ApiDate, MeuPerfilResponse } from "@/types/api";
 import { useTermos } from "@/hooks/useTermos";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -596,13 +597,12 @@ export default function PageContent() {
   }, [logs]);
 
   useEffect(() => {
-    const userCookie = getCookie("user");
+    const parsed = lerPerfil();
     const token = tokenStorage.get();
-    if (!userCookie || !token) { setAuthError("Sem sessão ativa. Faça login como academia para usar esta página."); return; }
+    if (!parsed || !token) { setAuthError("Sem sessão ativa. Faça login como instituição para usar esta página."); return; }
     try {
-      const parsed: MeuPerfilResponse = JSON.parse(userCookie);
-      if (parsed.tipo !== "academia") { setAuthError("Esta página é exclusiva para academias."); return; }
-      if (!parsed.academia) { setAuthError("Dados da academia não encontrados. Faça login novamente."); return; }
+      if (parsed.tipo !== "academia") { setAuthError("Esta página é exclusiva para instituições."); return; }
+      if (!parsed.academia) { setAuthError("Dados da instituição não encontrados. Faça login novamente."); return; }
       setCurrentUser(parsed);
       const ac = parsed.academia;
       const acInfo: AcademiaInfo = {
@@ -685,7 +685,7 @@ export default function PageContent() {
       });
       const { ok, data, status } = await callApi("GET", `/estudantes?${params.toString()}`, undefined, tok);
       if (!ok) {
-        addLog(`Falha ao consultar estudantes da academia (status ${status})`, "warn");
+        addLog(`Falha ao consultar estudantes da instituição (status ${status})`, "warn");
         break;
       }
 
@@ -839,12 +839,12 @@ export default function PageContent() {
     if (!academia) return;
     const tiposValidos = tiposCursoValidos(academia);
     if (tiposValidos.length === 0) {
-      addLog("  ✗ Esta academia (fundamental) não suporta cursos", "err");
+      addLog("  ✗ Esta instituição (fundamental) não suporta cursos", "err");
       return;
     }
     const { tipo, qtd } = cursoConfig;
     if (!tiposValidos.find(t => t.value === tipo)) {
-      addLog(`  ✗ Tipo de curso "${tipo}" não é válido para esta academia`, "err");
+      addLog(`  ✗ Tipo de curso "${tipo}" não é válido para esta instituição`, "err");
       return;
     }
 
@@ -871,7 +871,7 @@ export default function PageContent() {
     const { tipo, qtd, cursoId } = materiaConfig;
 
     if (!tiposValidos.find(t => t.value === tipo)) {
-      addLog(`  ✗ Tipo de ${termos.disciplina} "${tipo}" não é válido para esta academia (${academia.tipo}/${academia.nivel})`, "err");
+      addLog(`  ✗ Tipo de ${termos.disciplina} "${tipo}" não é válido para esta instituição (${academia.tipo}/${academia.nivel})`, "err");
       return;
     }
 
@@ -898,7 +898,7 @@ export default function PageContent() {
     if (tipo === "fundamental") {
       anosDisponiveis = (academia.anos_academicos || []).filter(a => a.includes("fundamental"));
       if (anosDisponiveis.length === 0) {
-        addLog("  ✗ Academia não tem anos fundamentais configurados", "err");
+        addLog("  ✗ Instituição não tem anos fundamentais configurados", "err");
         return;
       }
     } else if (cursoAlvo) {
@@ -1019,7 +1019,7 @@ export default function PageContent() {
     }
 
     if (turmaConfig.nivel !== "random" && !niveisFiltrados.includes(turmaConfig.nivel)) {
-      addLog(`  ✗ Nível selecionado não pertence ao foco ${focoMisto || "da academia"}. Selecione "Aleatório" ou um nível compatível.`, "err");
+      addLog(`  ✗ Nível selecionado não pertence ao foco ${focoMisto || "da instituição"}. Selecione "Aleatório" ou um nível compatível.`, "err");
       return;
     }
 
@@ -1592,14 +1592,14 @@ export default function PageContent() {
 
   const gerarNotas = async () => {
     if (NOTAS_E_FALTAS_SO_PROFESSOR) {
-      addLog(`✗ Indisponível: a academia não lança notas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
+      addLog(`✗ Indisponível: a instituição não lança notas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
       return;
     }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
       addLog(`Sem ${termos.disciplinas} ou estudantes — crie-os primeiro`, "warn");
       return;
     }
-    if (!academia.ano_letivo) { addLog("Academia sem ano letivo configurado", "err"); return; }
+    if (!academia.ano_letivo) { addLog("Instituição sem ano letivo configurado", "err"); return; }
 
     const tipoNota = academia.tipo === "superior" ? "superior" : "escolar";
     const categoriasAtivas = tipoNota === "escolar" ? categoriaEscolarSel : categoriaSuperiorSel;
@@ -1792,14 +1792,14 @@ export default function PageContent() {
   // ─── Gerar Faltas ─────────────────────────────────────────────────────────────
   const gerarFaltas = async () => {
     if (NOTAS_E_FALTAS_SO_PROFESSOR) {
-      addLog(`✗ Indisponível: a academia não lança faltas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
+      addLog(`✗ Indisponível: a instituição não lança faltas. Entre como professor (com vínculo na turma e na ${termos.disciplina}) e lance pela área do professor.`, "err");
       return;
     }
     if (!academia || materias.length === 0 || estudantes.length === 0) {
       addLog(`Sem ${termos.disciplinas} ou estudantes`, "warn");
       return;
     }
-    if (!academia.ano_letivo) { addLog("Academia sem ano letivo configurado", "err"); return; }
+    if (!academia.ano_letivo) { addLog("Instituição sem ano letivo configurado", "err"); return; }
 
     const { qtdEstudantes } = faltaConfig;
     const total = qtdEstudantes > 0 ? Math.min(qtdEstudantes, estudantes.length) : estudantes.length;
@@ -1812,7 +1812,7 @@ export default function PageContent() {
     const materiasTipo = materias.filter(m => tiposMateriasCompativeisFalta.includes(m.type));
 
     if (materiasTipo.length === 0) {
-      addLog(`  ✗ Nenhuma ${termos.disciplina} ativa compatível com esta academia (${academia.tipo}/${academia.nivel || "—"})`, "err");
+      addLog(`  ✗ Nenhuma ${termos.disciplina} ativa compatível com esta instituição (${academia.tipo}/${academia.nivel || "—"})`, "err");
       return;
     }
 
@@ -2001,10 +2001,10 @@ export default function PageContent() {
   const perfilVisual = academia?.tipo === "superior"
     ? { titulo: "Ensino Superior", icon: "🎓", cor: "#7c3aed", descricao: "Cursos superiores, semestres, categorias fixas e avaliação final própria de cada instituição." }
     : academia?.nivel === "medio"
-      ? { titulo: "Academia Escola — Médio", icon: "🧪", cor: "#b45309", descricao: "Cursos médios obrigatórios, trimestres escolares e categorias fixas conforme o ano acadêmico." }
+      ? { titulo: "Instituição Escola — Médio", icon: "🧪", cor: "#b45309", descricao: "Cursos médios obrigatórios, trimestres escolares e categorias fixas conforme o ano acadêmico." }
       : academia?.nivel === "misto"
-        ? { titulo: "Academia Escola — Misto", icon: "🧩", cor: "#0f766e", descricao: "Combina fundamental e médio com distribuição percentual e vínculos separados por nível/curso." }
-        : { titulo: "Academia Escola — Ensino Primário e Iº Ciclo", icon: "📘", cor: "#2563eb", descricao: "Anos fundamentais próprios da academia, sem cursos, com notas escolares fixas." };
+        ? { titulo: "Instituição Escola — Misto", icon: "🧩", cor: "#0f766e", descricao: "Combina fundamental e médio com distribuição percentual e vínculos separados por nível/curso." }
+        : { titulo: "Instituição Escola — Ensino Primário e Iº Ciclo", icon: "📘", cor: "#2563eb", descricao: "Anos fundamentais próprios da instituição, sem cursos, com notas escolares fixas." };
 
   // ─── Render helpers ────────────────────────────────────────────────────────────
 
@@ -2028,7 +2028,7 @@ export default function PageContent() {
   if (!academia) {
     return (
       <div style={{ minHeight: "100vh", background: "#020817", color: "#e2e8f0", padding: 24, fontFamily: "'JetBrains Mono', monospace", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ fontSize: 14, color: "#475569" }}>Carregando dados da academia...</div>
+        <div style={{ fontSize: 14, color: "#475569" }}>Carregando dados da instituição...</div>
       </div>
     );
   }
@@ -2061,9 +2061,17 @@ export default function PageContent() {
     </div>
   );
 
-  const Sel = (props: React.SelectHTMLAttributes<HTMLSelectElement> & { style?: React.CSSProperties }) => (
-    <select {...props} style={{ background: "#1e293b", border: "1px solid #334155", color: "#e2e8f0", borderRadius: 8, padding: "6px 10px", fontSize: 13, cursor: "pointer", height: 34, ...props.style }} />
+  /** Configura o SearchableSelect com as <option> escritas em cada uso desta página de testes. */
+const Sel = ({ value, onChange, style, children }: { value: string; onChange: (e: { target: { value: string } }) => void; style?: React.CSSProperties; children: React.ReactNode }) => {
+  const opcoes = React.Children.toArray(children)
+    .filter(React.isValidElement<{ value: string; children: React.ReactNode }>)
+    .map((o) => ({ value: String(o.props.value), label: React.Children.toArray(o.props.children).join("") }));
+  return (
+    <div style={{ minWidth: 160, ...style }}>
+      <SearchableSelect value={value} options={opcoes} onChange={(v) => onChange({ target: { value: v } })} isSearchable={opcoes.length > 6} />
+    </div>
   );
+};
 
   const Btn = ({ onClick, children, color = "#2563eb", disabled = false }: { onClick: () => void; children: React.ReactNode; color?: string; disabled?: boolean }) => (
     <button onClick={onClick} disabled={disabled || running} style={{ background: disabled || running ? "#1e293b" : color, color: disabled || running ? "#475569" : "#fff", border: "none", borderRadius: 8, padding: "0 18px", height: 34, fontSize: 13, fontWeight: 600, cursor: disabled || running ? "not-allowed" : "pointer", transition: "all 0.15s", whiteSpace: "nowrap" }}>
@@ -2110,7 +2118,7 @@ export default function PageContent() {
             <span style={{ color: perfilVisual.cor }}>⬡</span> Painel de Testes
           </h1>
           <p style={{ margin: "6px 0 0", fontSize: 13, color: "#64748b" }}>
-            Academia: <span style={{ color: "#60a5fa", fontWeight: 700 }}>{academia.codigo}</span>
+            Instituição: <span style={{ color: "#60a5fa", fontWeight: 700 }}>{academia.codigo}</span>
             {" · "}{academia.tipo}{academia.nivel ? ` · ${academia.nivel}` : ""}
             {academia.ano_letivo ? ` · Ano letivo: ${academia.ano_letivo.replace("_", "/")}` : " · ⚠ sem ano letivo"}
             {" · "}<span style={{ color: "#facc15" }}>⚡ API v2.2.0 / Modo Assíncrono</span>
@@ -2227,7 +2235,7 @@ export default function PageContent() {
             {/* Matérias */}
             <Section title={termos.Disciplinas} badge={`${materias.length} ativas`}>
               {tiposMateriaDisp.length === 0 ? (
-                <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>Tipo de academia não suporta {termos.disciplinas} nesta configuração.</p>
+                <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>Tipo de instituição não suporta {termos.disciplinas} nesta configuração.</p>
               ) : (
                 <>
                   <Row>
@@ -2271,9 +2279,9 @@ export default function PageContent() {
             {/* Turmas */}
             <Section title="Turmas" badge={`${turmas.length} criadas`}>
               {academia.tipo === "superior" && cursosParaTurma.length === 0 ? (
-                <p style={{ color: "#f87171", fontSize: 12, margin: 0 }}>✗ Academia superior sem cursos ativos — crie cursos primeiro</p>
+                <p style={{ color: "#f87171", fontSize: 12, margin: 0 }}>✗ Instituição superior sem cursos ativos — crie cursos primeiro</p>
               ) : academia.nivel === "medio" && cursosParaTurma.length === 0 ? (
-                <p style={{ color: "#f87171", fontSize: 12, margin: 0 }}>✗ Academia de nível médio sem cursos ativos — crie cursos primeiro</p>
+                <p style={{ color: "#f87171", fontSize: 12, margin: 0 }}>✗ Instituição de nível médio sem cursos ativos — crie cursos primeiro</p>
               ) : (
                 <>
                   <Row>

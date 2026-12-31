@@ -29,9 +29,9 @@ import type { CredenciaisEnvio, Curso, Materia } from "@/types/api";
 import type { NovaDisciplinaProfessor, ProfessorComVinculos } from "@/types/contas";
 import { useTermos } from "@/hooks/useTermos";
 import { useConfirmacao } from "@/hooks/useConfirmacao";
+import DatePicker, { ontemIso } from "@/components/form/DatePicker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
-const CLASSE_SELECT =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 interface Formulario {
   nome: string;
@@ -310,14 +310,11 @@ export default function ProfessoresPageContent() {
             </div>
             <div>
               <Label>Género *</Label>
-              <select className={CLASSE_SELECT} value={form.genero} onChange={(e) => setForm({ ...form, genero: e.target.value as Formulario["genero"] })}>
-                <option value="masculino">Masculino</option>
-                <option value="feminino">Feminino</option>
-              </select>
+              <SearchableSelect ariaLabel="Género" value={form.genero} onChange={(v) => setForm({ ...form, genero: v as Formulario["genero"] })} options={[{ value: "masculino", label: "Masculino" }, { value: "feminino", label: "Feminino" }]} isSearchable={false} />
             </div>
             <div>
               <Label>Data de nascimento * (mín. 18 anos)</Label>
-              <InputField type="date" value={form.data_nascimento} onChange={(e) => setForm({ ...form, data_nascimento: e.target.value })} />
+              <DatePicker ariaLabel="Data de nascimento" value={form.data_nascimento} max={ontemIso()} onChange={(data_nascimento) => setForm({ ...form, data_nascimento })} />
             </div>
             <div>
               <Label>Telefone * {emDemonstracao ? "" : "(recebe as credenciais por SMS)"}</Label>

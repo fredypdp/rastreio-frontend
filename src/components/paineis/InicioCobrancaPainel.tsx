@@ -22,7 +22,7 @@ export default function InicioCobrancaPainel() {
         <ManualDeFuncionamento>
           <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
             <li>Isto define <b>a partir de que mês</b> a cobrança de mensalidade do ano letivo atual passa a valer. Por padrão, a cobrança começa no mês em que o ano letivo naturalmente começa (setembro para Ensino Primário/Iº Ciclo/Médio, outubro para Superior).</li>
-            <li>Use isto quando a academia é integrada à plataforma com o <b>ano letivo já em andamento</b> — por exemplo, aderindo ao Spuri em novembro, com as aulas tendo começado em setembro: defina novembro aqui para que a cobrança pelo Spuri comece a partir desse mês, sem tentar cobrar meses anteriores que já foram geridos fora da plataforma.</li>
+            <li>Use isto quando a instituição é integrada à plataforma com o <b>ano letivo já em andamento</b> — por exemplo, aderindo ao Spuri em novembro, com as aulas tendo começado em setembro: defina novembro aqui para que a cobrança pelo Spuri comece a partir desse mês, sem tentar cobrar meses anteriores que já foram geridos fora da plataforma.</li>
             <li>A mudança vale só para o <b>ano letivo atual</b> — no próximo ano letivo, a cobrança volta ao mês natural automaticamente, a menos que você defina uma nova exceção para ele também.</li>
             <li>Se este ano letivo não deveria mais ter uma exceção, use &ldquo;Remover início de cobrança&rdquo; para voltar ao mês natural.</li>
           </ul>

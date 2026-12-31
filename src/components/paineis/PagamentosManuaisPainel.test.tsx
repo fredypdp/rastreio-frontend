@@ -22,7 +22,8 @@ async function abrirAtribuicao(contratada: boolean) {
   api.assinaturaDaAcademia.mockResolvedValue({ data: { gestao_academica_contratada: contratada, limite: { vigente: 3000 } } });
   render(<PagamentosManuaisPainel />);
   await userEvent.click(await screen.findByRole('button', { name: 'Atribuir módulo pago por fora' }));
-  await userEvent.selectOptions(screen.getAllByRole('combobox')[0], 'financas');
+  await userEvent.click(screen.getByRole('combobox', { name: 'Módulo' }));
+  await userEvent.click(screen.getByRole('option', { name: 'Finanças' }));
   const codigo = screen.getAllByRole('textbox')[1];
   await userEvent.type(codigo, 'LSU20261');
   await userEvent.tab();
@@ -37,7 +38,7 @@ describe('atribuição manual de Finanças', () => {
 
   it('com Gestão Acadêmica não há campo de limite: mostra o herdado', async () => {
     await abrirAtribuicao(true);
-    expect(await screen.findByText(/O limite é o da Gestão Acadêmica da academia: 3000 estudantes/)).toBeTruthy();
+    expect(await screen.findByText(/O limite é o da Gestão Acadêmica da instituição: 3000 estudantes/)).toBeTruthy();
     expect(screen.queryByText('Limite de estudantes')).toBeNull();
     expect((screen.getByRole('button', { name: 'Enviar código' }) as HTMLButtonElement).disabled).toBe(false);
   });

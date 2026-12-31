@@ -31,7 +31,7 @@ export default function UserTypeBadge() {
       case 'admin':
         return 'Administrador';
       case 'academia':
-        return 'Academia';
+        return 'Instituição';
       case 'estudante':
         return 'Estudante';
       default:
@@ -59,7 +59,7 @@ export function UserTypeText() {
       case 'admin':
         return 'Administrador';
       case 'academia':
-        return 'Academia';
+        return 'Instituição';
       case 'estudante':
         return 'Estudante';
       default:

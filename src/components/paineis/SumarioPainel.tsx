@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { academiaService, tokenStorage, useApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import type { Materia, MeuPerfilResponse, Periodo, Sumario } from "@/types/api";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { periodoComTipo, tipoEnsinoDaAcademia } from "@/lib/periodo";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
@@ -12,17 +12,13 @@ import Icon from "@/components/ui/Icon";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { Modal } from "@/components/ui/modal";
 import { useTermos } from "@/hooks/useTermos";
+import { temPermissao } from '@/lib/perfil-efetivo';
 
 const PERIODOS_ESCOLARES: { value: Periodo; label: string }[] = [
   { value: "1_trimestre", label: "1º Trimestre" },
   { value: "2_trimestre", label: "2º Trimestre" },
   { value: "3_trimestre", label: "3º Trimestre" },
 ];
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-}
 
 function formatarPeriodo(periodo: string) {
   const semestre = periodo.match(/^(\d+)_semestre$/);
@@ -48,7 +44,7 @@ const emptyForm: FormData = { sumario_titulo: "", descricao: "", materia_id: "",
 
 export default function SumarioPainel() {
   const termos = useTermos();
-  const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user] = useState<MeuPerfilResponse | null>(lerPerfil);
   const tipoEnsino = tipoEnsinoDaAcademia(user?.academia?.nivel);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Sumario | null>(null);
@@ -69,7 +65,9 @@ export default function SumarioPainel() {
 
   const carregarDados = () => {
     const token = tokenStorage.get() ?? undefined;
-    return Promise.all([listarSumarios(token), listarMaterias(token)]);
+    // Sem `materias.ver` a lista de sumários abre na mesma; o erro fica no estado de cada pedido.
+    const materiasPermitidas = temPermissao(lerPerfil(), "materias.ver");
+    return Promise.all([listarSumarios(token), materiasPermitidas ? listarMaterias(token) : undefined]).catch(() => undefined);
   };
 
   useEffect(() => { void carregarDados(); // eslint-disable-next-line react-hooks/exhaustive-deps

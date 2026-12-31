@@ -58,7 +58,7 @@ export default function PageContent({ section }: { section: SettingsSection }) {
           <div>
             <p className="font-semibold text-amber-700 dark:text-amber-400">Página indisponível para este nível</p>
             <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-              A configuração de anos acadêmicos aparece apenas para academias do nível fundamental ou misto.
+              A configuração de anos acadêmicos aparece apenas para instituições do nível fundamental ou misto.
             </p>
           </div>
         </div>

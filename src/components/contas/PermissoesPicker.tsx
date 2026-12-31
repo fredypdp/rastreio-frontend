@@ -72,7 +72,7 @@ export default function PermissoesPicker({ catalogo, valor, onChange, disabled }
           disabled={disabled}
           onChange={() => onChange(todas ? [] : catalogo.map((p) => p.chave))}
           rotulo="Todas as permissões"
-          descricao="O secretário faz tudo o que a academia pode fazer, menos gerir outros secretários."
+          descricao="O secretário faz tudo o que a instituição pode fazer, menos gerir outros secretários."
           className="sm:max-w-md"
         />
         <span className="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">

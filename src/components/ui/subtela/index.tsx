@@ -10,6 +10,7 @@ import BotaoVoltar from "@/components/common/BotaoVoltar";
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useSubtelaContext } from "@/context/SubtelaContext";
+import { escapeEhDeUmCampo } from "@/lib/utils/escape";
 
 interface SubtelaProps {
   isOpen: boolean;
@@ -42,10 +43,10 @@ export const Subtela: React.FC<SubtelaProps> = ({ isOpen, onClose, children, tit
   useEffect(() => {
     if (!isOpen) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !escapeEhDeUmCampo(e.target)) onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
+    document.addEventListener("keydown", aoTeclar, true);
+    return () => document.removeEventListener("keydown", aoTeclar, true);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;

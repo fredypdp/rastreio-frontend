@@ -464,7 +464,7 @@ function buildSolicitacoesAlteracaoNIFAcademiaQuery(params?: ListarSolicitacoesA
 export const academiaPublicaService = {
   cadastrar: (data: CadastroAcademiaPublicaRequest) => {
     const senha = data.senha.trim();
-    if (!senha) throw new Error('A senha é obrigatória para o cadastro público de academia.');
+    if (!senha) throw new Error('A senha é obrigatória para o cadastro público de instituição.');
 
     const formData = new FormData();
 
@@ -1322,7 +1322,7 @@ export const academiaService = {
     const anoOficialNormalizado = anoLetivoOficial ? ensureAnoLetivoFormato(anoLetivoOficial) : undefined;
 
     if (anoOficialNormalizado && anoLetivoNormalizado && anoLetivoNormalizado !== anoOficialNormalizado) {
-      throw new Error(`O ano letivo da academia deve ser igual ao ano letivo oficial do sistema (${anoOficialNormalizado}).`);
+      throw new Error(`O ano letivo da instituição deve ser igual ao ano letivo oficial do sistema (${anoOficialNormalizado}).`);
     }
 
     return api.post<DefinirAnoLetivoResponse>(

@@ -77,7 +77,7 @@ export default function AnularReativarObrigacoesForm({ acao, codigoAcademia, onS
           value={anoLetivo}
           options={anosLetivos.map((a) => ({ value: a, label: formatAnoLetivo(a) }))}
           onChange={setAnoLetivo}
-          placeholder={anosLetivos.length ? "Selecione o ano letivo" : "Nenhum ano letivo definido para esta academia"}
+          placeholder={anosLetivos.length ? "Selecione o ano letivo" : "Nenhum ano letivo definido para esta instituição"}
           isSearchable={false}
           inputId="anular-reativar-ano-letivo"
           name="anular-reativar-ano-letivo"

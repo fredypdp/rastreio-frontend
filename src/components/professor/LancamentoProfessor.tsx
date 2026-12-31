@@ -25,10 +25,10 @@ import type {
   NotaConsultaProfessor,
 } from "@/types/contas";
 import { useTermos } from "@/hooks/useTermos";
+import DatePicker from "@/components/form/DatePicker";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 const PERIODOS_ESCOLA: Periodo[] = ["1_trimestre", "2_trimestre", "3_trimestre"];
-const SELECT_CLASSE =
-  "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export function rotuloPeriodo(p: string): string {
   const m = /^(\d+)_(trimestre|semestre)$/.exec(p);
@@ -141,21 +141,15 @@ export function LancarNotasSubtela({ turma, vinculos, estudantes, categorias, on
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <Label>{termos.Disciplina} *</Label>
-            <select className={SELECT_CLASSE} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setPeriodo(""); }}>
-              {vinculos.map((v) => <option key={v.materia_id} value={v.materia_id}>{v.materia_nome}</option>)}
-            </select>
+            <SearchableSelect ariaLabel={termos.Disciplina} value={materiaId} onChange={(v) => { setMateriaId(v); setPeriodo(""); }} options={vinculos.map((v) => ({ value: v.materia_id, label: v.materia_nome }))} />
           </div>
           <div>
             <Label>Período *</Label>
-            <select className={SELECT_CLASSE} value={periodoEfetivo} onChange={(e) => setPeriodo(e.target.value)} disabled={periodos.length <= 1}>
-              {periodos.map((p) => <option key={p} value={p}>{rotuloPeriodo(p)}</option>)}
-            </select>
+            <SearchableSelect ariaLabel="Período" value={periodoEfetivo} onChange={(v) => setPeriodo(v)} options={periodos.map((p) => ({ value: p, label: rotuloPeriodo(p) }))} isSearchable={false} disabled={periodos.length <= 1} />
           </div>
           <div>
             <Label>Categoria *</Label>
-            <select className={SELECT_CLASSE} value={categoriaEfetiva} onChange={(e) => setCategoria(e.target.value)}>
-              {categoriasDisponiveis.map((c) => <option key={c.codigo} value={c.codigo}>{c.nome || c.codigo}</option>)}
-            </select>
+            <SearchableSelect ariaLabel="Categoria" value={categoriaEfetiva} onChange={(v) => setCategoria(v)} options={categoriasDisponiveis.map((c) => ({ value: c.codigo, label: c.nome || c.codigo }))} isSearchable={false} />
           </div>
         </div>
         <div>
@@ -268,19 +262,15 @@ export function LancarFaltasSubtela({ turma, vinculos, estudantes, onClose, onGr
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <Label>{termos.Disciplina} *</Label>
-            <select className={SELECT_CLASSE} value={materiaId} onChange={(e) => { setMateriaId(e.target.value); setPeriodo(""); }}>
-              {vinculos.map((v) => <option key={v.materia_id} value={v.materia_id}>{v.materia_nome}</option>)}
-            </select>
+            <SearchableSelect ariaLabel={termos.Disciplina} value={materiaId} onChange={(v) => { setMateriaId(v); setPeriodo(""); }} options={vinculos.map((v) => ({ value: v.materia_id, label: v.materia_nome }))} />
           </div>
           <div>
             <Label>Período *</Label>
-            <select className={SELECT_CLASSE} value={periodoEfetivo} onChange={(e) => setPeriodo(e.target.value)} disabled={periodos.length <= 1}>
-              {periodos.map((p) => <option key={p} value={p}>{rotuloPeriodo(p)}</option>)}
-            </select>
+            <SearchableSelect ariaLabel="Período" value={periodoEfetivo} onChange={(v) => setPeriodo(v)} options={periodos.map((p) => ({ value: p, label: rotuloPeriodo(p) }))} isSearchable={false} disabled={periodos.length <= 1} />
           </div>
           <div>
             <Label>Data da aula *</Label>
-            <Input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            <DatePicker ariaLabel="Data da aula" value={data} onChange={setData} />
           </div>
         </div>
         <div>

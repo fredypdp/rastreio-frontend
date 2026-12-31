@@ -87,7 +87,7 @@ export default function CredenciaisEstudantesPageContent() {
     return (
       <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
         <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">Acesso negado</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">Esta página é da conta da academia.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Esta página é da conta da instituição.</p>
       </div>
     );
   }

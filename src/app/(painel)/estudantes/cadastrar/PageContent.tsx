@@ -30,7 +30,7 @@ export default function CadastrarEstudantePageContent() {
     return (
       <UnauthorizedAccess
         requiredTypes={['academia']}
-        message="Esta página está disponível apenas para academias."
+        message="Esta página está disponível apenas para instituições."
       />
     );
   }

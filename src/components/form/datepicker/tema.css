@@ -1,0 +1,36 @@
+/* Ajuste do seletor de datas (KendoReact) às cores, à altura dos campos e ao tema escuro. */
+:root {
+  --kendo-color-primary: var(--color-brand-500, #465fff);
+  --kendo-color-primary-hover: var(--color-brand-600, #3641f5);
+}
+
+.dark {
+  --kendo-color-app-surface: #101828;
+  --kendo-color-on-app-surface: rgb(255 255 255 / 0.9);
+  --kendo-color-surface: #1d2939;
+  --kendo-color-surface-alt: #101828;
+  --kendo-color-base: #1d2939;
+  --kendo-color-base-hover: #344054;
+  --kendo-color-base-active: #475467;
+  --kendo-color-base-subtle: #1d2939;
+  --kendo-color-base-emphasis: #475467;
+  --kendo-color-on-base: rgb(255 255 255 / 0.9);
+  --kendo-color-subtle: #98a2b3;
+  --kendo-color-border: #344054;
+}
+
+.campo-de-data.k-datepicker {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: 0.5rem;
+  font-family: inherit;
+}
+
+.campo-de-data.campo-de-data-erro {
+  border-color: #f04438;
+}
+
+/* O calendário abre por cima dos diálogos. */
+.k-animation-container {
+  z-index: 100001;
+}

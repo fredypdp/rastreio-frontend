@@ -34,7 +34,7 @@ export default function MensalidadeListaPainel() {
           <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">
             <li>Cada configuração enviada cria uma <b>nova versão vigente a partir de agora</b> — não edita nem apaga versões passadas. Meses já vencidos continuam usando o valor que estava vigente na época em que venceram.</li>
             <li>A configuração é específica por <b>nível de ensino</b> e, dentro dele, por <b>ano/classe</b> (Ensino Primário) ou por <b>curso e ano</b> (Iº Ciclo, Médio ou Superior) — por isso pode (e normalmente deve) haver várias configurações vigentes ao mesmo tempo, uma por combinação.</li>
-            <li>Use <b>Início de cobrança</b> quando o ano letivo já estiver em andamento na hora de configurar a mensalidade pela primeira vez (ex.: a academia aderiu ao Spuri em novembro, já em pleno ano letivo).</li>
+            <li>Use <b>Início de cobrança</b> quando o ano letivo já estiver em andamento na hora de configurar a mensalidade pela primeira vez (ex.: a instituição aderiu ao Spuri em novembro, já em pleno ano letivo).</li>
             <li>Pagamentos só podem ser feitos pelos métodos habilitados na criação de cada mensalidade.</li>
           </ul>
         </ManualDeFuncionamento>

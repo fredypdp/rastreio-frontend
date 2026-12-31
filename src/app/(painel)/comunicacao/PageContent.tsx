@@ -12,6 +12,7 @@ import { formatApiError } from "@/lib/api/client";
 import { useUserCookie } from "@/hooks/useUserCookie";
 import { useModulos } from "@/context/ModulosContext";
 import ConfiguracaoNotificacoes from "@/components/comunicacao/ConfiguracaoNotificacoes";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import type {
   EnviarMensagemComunicacaoPayload,
   MensagemComunicacao,
@@ -288,7 +289,7 @@ function MensagensTab({ isAdmin }: { isAdmin: boolean }) {
       {isAdmin && (
         <div className="mb-4 flex items-center gap-3">
           <label className="text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="filtro-academia">
-            Filtrar por código da academia
+            Filtrar por código da instituição
           </label>
           <input
             id="filtro-academia"
@@ -322,7 +323,7 @@ function MensagensTab({ isAdmin }: { isAdmin: boolean }) {
               </div>
               <p className="mt-2 text-gray-600 dark:text-gray-400">{mensagem.conteudo}</p>
               {isAdmin && mensagem.codigo_academia && (
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-500">Academia: {mensagem.codigo_academia}</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-500">Instituição: {mensagem.codigo_academia}</p>
               )}
             </li>
           ))}
@@ -450,14 +451,7 @@ function RemetentesTab({ isFpp }: { isFpp: boolean }) {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="provedor">
               Provedor
             </label>
-            <select
-              id="provedor"
-              value={provedor}
-              onChange={(event) => setProvedor(event.target.value as ProvedorComunicacao)}
-              className="h-11 w-full rounded-lg border border-gray-300 px-4 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            >
-              <option value="GOSMS">GoSMS</option>
-            </select>
+            <SearchableSelect inputId="provedor" value={provedor} onChange={(v) => { if (v) setProvedor(v as ProvedorComunicacao); }} options={[{ value: "GOSMS", label: "GoSMS" }]} isSearchable={false} />
           </div>
 
           <div>
@@ -573,13 +567,7 @@ function ConfiguracoesTab() {
             Atual: {provedorPadrao ? <BadgeProvedor provedor={provedorPadrao} /> : "nenhum definido ainda"}
           </p>
           <div className="flex items-center gap-3">
-            <select
-              value={selecionado}
-              onChange={(event) => setSelecionado(event.target.value as ProvedorComunicacao)}
-              className="h-11 w-full rounded-lg border border-gray-300 px-4 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-            >
-              <option value="GOSMS">GoSMS</option>
-            </select>
+            <div className="w-full"><SearchableSelect ariaLabel="Provedor de comunicação" value={selecionado} onChange={(v) => { if (v) setSelecionado(v as ProvedorComunicacao); }} options={[{ value: "GOSMS", label: "GoSMS" }]} isSearchable={false} /></div>
             <button
               type="button"
               onClick={handleSalvar}

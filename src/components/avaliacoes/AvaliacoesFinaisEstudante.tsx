@@ -6,7 +6,7 @@ import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useState, useEffect, useMemo } from "react";
 import { useApi, estudanteService, tokenStorage } from "@/lib/api";
 import type { MeuPerfilResponse, AvaliacaoFinal } from "@/types/api";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import Icon from "@/components/ui/Icon";
 import { useTermos } from "@/hooks/useTermos";
 
@@ -48,11 +48,6 @@ function sortAvs(avs: AvaliacaoFinal[]): AvaliacaoFinal[] {
     if (ia !== ib) return ia - ib;
     return new Date(a.registered_at).getTime() - new Date(b.registered_at).getTime();
   });
-}
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
 }
 
 // ─── Layer types ──────────────────────────────────────────────────────────────
@@ -169,7 +164,7 @@ function TabelaCiclo({ avs, anoSel }: { avs: AvaliacaoFinal[]; anoSel: string })
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AvaliacoesFinaisEstudante() {
-  const [user]  = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user]  = useState<MeuPerfilResponse | null>(lerPerfil);
   const token   = tokenStorage.get() ?? undefined;
   const [layer, setLayer] = useState<Layer>({ type: "ciclos" });
 

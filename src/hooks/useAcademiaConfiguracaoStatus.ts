@@ -93,8 +93,11 @@ export function useAcademiaConfiguracaoStatus() {
   const nivel = user?.academia?.nivel;
   const nivelEscolar = user?.academia?.nivel_escolar;
 
+  // O guia é da conta da instituição: o secretário não o vê, por isso nem se consulta.
+  const ativo = isAcademia && user?.tipo_real !== "secretario" && Boolean(nivel);
+
   const reload = useCallback(async () => {
-    if (!isAcademia || !nivel) return;
+    if (!ativo) return;
     setLoading(true); setError(null);
     const token = tokenStorage.get() || undefined;
     try {
@@ -102,11 +105,11 @@ export function useAcademiaConfiguracaoStatus() {
       setStatus(response);
     } catch (err) { setError(err instanceof Error ? err : new Error("Não foi possível carregar o guia.")); }
     finally { setLoading(false); }
-  }, [isAcademia, nivel]);
+  }, [ativo]);
 
   useEffect(() => { reload(); }, [reload]);
   const steps = useMemo(() => montarPassosDoGuia(status, nivel, nivelEscolar, Boolean(user?.academia?.email_verificado), user?.academia?.email), [status, nivel, nivelEscolar, user?.academia?.email, user?.academia?.email_verificado]);
   const obrigatorios = steps.filter((step) => !step.opcional);
   const completedCount = obrigatorios.filter((step) => step.completed).length;
-  return { steps, completedCount, totalCount: obrigatorios.length, nextStep: steps.find((step) => step.current) ?? null, loading, error, retry: reload, mutate: reload };
+  return { steps, completedCount, totalCount: obrigatorios.length, nextStep: steps.find((step) => step.current) ?? null, loading: ativo && loading, error, retry: reload, mutate: reload };
 }

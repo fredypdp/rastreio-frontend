@@ -2456,7 +2456,7 @@ export interface PermissaoDetalhe {
  */
 export interface MeuPerfilResponse {
   /**
-   * No cookie "user" este campo guarda o tipo EFETIVO usado pela interface
+   * No perfil da sessão este campo guarda o tipo EFETIVO usado pela interface
    * (secretário → 'academia'; encarregado com educando escolhido → 'estudante').
    * O tipo REAL de quem entrou fica em `tipo_real` (ver lib/perfil-efetivo).
    */

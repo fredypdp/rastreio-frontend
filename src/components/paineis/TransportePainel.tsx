@@ -136,7 +136,7 @@ export default function TransportePainel() {
       {dialogo}
       <div>
         <PageHeading>Transporte</PageHeading>
-        <PageDescription>Configure o preço, o prazo, as rotas e os veículos do transporte da sua academia.</PageDescription>
+        <PageDescription>Configure o preço, o prazo, as rotas e os veículos do transporte da sua instituição.</PageDescription>
       </div>
       {erro && <Alert variant="error" title="Transporte" message={erro} />}
       {ok && <Alert variant="success" title="Transporte" message={ok} />}

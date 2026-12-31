@@ -87,7 +87,7 @@ export default function MensalidadeEditarPainel() {
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     try {
-      if (!ctx.codigoAcademia) throw new Error("Academia não identificada.");
+      if (!ctx.codigoAcademia) throw new Error("Instituição não identificada.");
       const p: MensalidadeConfiguracaoInput = {
         codigo_academia: ctx.codigoAcademia,
         nivel: form.nivel,

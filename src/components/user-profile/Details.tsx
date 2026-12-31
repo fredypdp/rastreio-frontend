@@ -232,7 +232,7 @@ export default function Details({ user }: DetailsProps) {
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
 
               {/* Academia */}
-              <InfoItem label="Academia">
+              <InfoItem label="Instituição">
                 <span>{nomeAcademia || 'Não informado'}</span>
                 {codigoAcademia && (
                   <span className="ml-2 text-xs font-mono text-gray-400 dark:text-gray-500 uppercase">
@@ -368,7 +368,7 @@ export default function Details({ user }: DetailsProps) {
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-7 2xl:gap-x-32">
 
-              <InfoItem label="Código da Academia">
+              <InfoItem label="Código da Instituição">
                 <span className="font-mono uppercase">{codigoAcademia}</span>
               </InfoItem>
 

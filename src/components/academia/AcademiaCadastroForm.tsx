@@ -87,7 +87,7 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
 
   const validarFormulario = (): boolean => {
     const erros: string[] = [];
-    if (!nomeAcademia.trim()) erros.push('Informe o nome da academia');
+    if (!nomeAcademia.trim()) erros.push('Informe o nome da instituição');
     const nifDigitos = nif.replace(/\D/g, '');
     if (!nifDigitos) erros.push('Informe o NIF');
     else if (nifDigitos.length !== 10) erros.push('O NIF deve ter exatamente 10 números');
@@ -139,7 +139,7 @@ export default function AcademiaCadastroForm({ onSubmit, submitting, apiError, s
         {nivelAcademia === 'escola' && <div className="col-span-2 sm:col-span-1"><Label>Nível escolar *</Label><SearchableSelect value={nivelEscolar} onChange={(value) => { setNivelEscolar(value as NivelEscolar | ''); setAnosAcademicosSelecionados([]); }} options={NIVEL_ESCOLAR_OPCOES.map((opcao) => ({ value: opcao.value, label: opcao.nome }))} placeholder="Primário, Secundário..." searchable disabled={submitting} /></div>}
         <div className="col-span-2 sm:col-span-1"><Label>Província *</Label><SearchableSelect value={provinciaCodigo} onChange={setProvinciaCodigo} options={Provincias.map((provincia) => ({ value: provincia.codigo, label: provincia.nome }))} searchable placeholder="Selecione a província" disabled={submitting} noOptionsMessage={() => 'Nenhuma província encontrada'} /></div>
         <div className="col-span-2 sm:col-span-1"><Label>{showSenhaField ? 'Telefone *' : 'Telefone (opcional)'}</Label><Input type="tel" inputMode="numeric" placeholder="923 456 789" value={maskTelefoneAngola(numeroTelefone)} onChange={(e) => setNumeroTelefone(onlyDigits(e.target.value).slice(0, 9))} disabled={submitting} /><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Informe apenas os 9 dígitos locais, sem DDI.</p></div>
-        <div className="col-span-2 sm:col-span-1"><Label>E-mail *</Label><Input type="email" placeholder="email@academia.ao" value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} /></div>
+        <div className="col-span-2 sm:col-span-1"><Label>E-mail *</Label><Input type="email" placeholder="email@instituicao.ao" value={email} onChange={(e) => setEmail(e.target.value)} disabled={submitting} /></div>
         <div className="col-span-2 sm:col-span-1"><Label>Endereço *</Label><Input type="text" placeholder="Rua, Bairro, Município" value={endereco} onChange={(e) => setEndereco(e.target.value)} disabled={submitting} /></div>
         <div className="col-span-2 sm:col-span-1"><Label>Website (opcional)</Label><Input type="text" placeholder="https://academia.ao" value={website} onChange={(e) => setWebsite(e.target.value)} disabled={submitting} /></div>
         {showSenhaField && <div className="col-span-2 sm:col-span-1"><Label>Senha *</Label><Input type="password" placeholder="Mínimo 8 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} disabled={submitting} /><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Esta senha será usada para acessar a conta após a ativação.</p></div>}

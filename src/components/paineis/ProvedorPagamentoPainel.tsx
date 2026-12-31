@@ -4,17 +4,15 @@ import BotaoVoltar from "@/components/common/BotaoVoltar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Assistente, { useEtapaNaUrl } from "@/components/common/Assistente";
 import Link from "next/link";
-import { ApiError, consultasService, financeiroService, useApi } from "@/lib/api";
+import { ApiError, financeiroService, useApi } from "@/lib/api";
 import { formatApiError } from "@/lib/api/client";
 import { useUserType } from "@/hooks/useRoutePermission";
 import type {
-  AcademiaDetalhada,
   CriarFinanceiroCredencialRequest,
   FinanceiroContextoTipo,
   FinanceiroCredencial,
   FinanceiroProvedor,
   FinanceiroProvedorDoContexto,
-  ListarFinanceiroCredenciaisParams,
 } from "@/types/api";
 import UnauthorizedAccess from "@/components/guards/UnauthorizedAccess";
 import Button from "@/components/ui/button/Button";
@@ -23,15 +21,14 @@ import Alert from "@/components/ui/alert/Alert";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
-import Select from "@/components/form/Select";
-import SearchableSelect from "@/components/form/SearchableSelect";
+import { Subtela } from "@/components/ui/subtela";
+import CredenciaisDasInstituicoes from "./CredenciaisDasInstituicoes";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ConfirmDialog, METODO_PAGAMENTO_LABEL } from "./financeiroShared";
 import AdesaoAoProvedor from "./AdesaoAoProvedor";
 import { emPreparacao, listaDeProvedores, PROVEDOR_INTELIZE } from "@/lib/provedores";
 
 type AlertState = { variant: "success" | "error" | "warning" | "info"; message: string } | null;
-type ContextFilter = "todas" | "spuri" | "academia";
 type ContextoFinanceiro = { contexto_tipo: FinanceiroContextoTipo; codigo_academia?: string };
 
 /**
@@ -87,17 +84,11 @@ function formatDate(value: string) {
 
 function getErrorMessage(err: unknown) {
   if (err instanceof ApiError) {
-    if (err.status === 403) return "Você não tem permissão para configurar credenciais deste contexto.";
+    if (err.status === 403) return "Você não tem permissão para configurar estas credenciais.";
     if (err.status === 409) return "Já existe uma operação em andamento para esta credencial, tente novamente em instantes.";
     if (err.status === 503) return "Não foi possível confirmar com o provedor de pagamento agora. Tente novamente mais tarde.";
   }
   return formatApiError(err, "Não foi possível salvar a credencial.");
-}
-
-function contextParams(filter: ContextFilter, codigoAcademia: string): ListarFinanceiroCredenciaisParams | undefined {
-  if (filter === "spuri") return { contexto_tipo: "spuri" };
-  if (filter === "academia" && codigoAcademia) return { contexto_tipo: "academia", codigo_academia: codigoAcademia };
-  return undefined;
 }
 
 function emptyForm(provedor: FinanceiroProvedor | undefined): CredencialFormData {
@@ -111,8 +102,11 @@ function nomeDoProvedor(catalogo: FinanceiroProvedor[], id: string) {
 /**
  * Página /financas/configuracoes/provedor (Tarefa 30): escolha do provedor de
  * pagamento (PSP) e credenciais por provedor. Vive dentro de Configurações,
- * como a página de Mensalidade. Serve a academia (o seu
- * próprio contexto) e o admin FPP (contexto "Spuri (Global)"; nos demais, só consulta).
+ * como a página de Mensalidade.
+ *
+ * A instituição vê os provedores dela. O admin FPP vê duas secções: "Minhas
+ * credenciais" (as do Spuri, um cartão por provedor, que abre uma subtela) e
+ * "Credenciais das Instituições" (só consulta). Não há seletor de contexto.
  */
 /**
  * Resultado de uma EDIÇÃO de credenciais, descrito a partir do que o backend
@@ -142,9 +136,6 @@ export default function ProvedorPagamentoPainel() {
   const isFpp = isAdmin && user?.admin?.role === "fpp";
 
   const [alert, setAlert] = useState<AlertState>(null);
-  const [contextFilter, setContextFilter] = useState<ContextFilter>("todas");
-  const [codigoAcademia, setCodigoAcademia] = useState("");
-  const [academias, setAcademias] = useState<AcademiaDetalhada[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   // A etapa vive na URL (`?etapa=`): o "voltar" do navegador volta uma etapa. Os valores digitados
   // (inclusive segredos) ficam só em memória, nunca na URL.
@@ -177,6 +168,8 @@ export default function ProvedorPagamentoPainel() {
   // Provedor escolhido no seletor do topo (a subtela mostrada). Vazio = o ativo do
   // contexto, ou o primeiro do catálogo.
   const [provedorEscolhido, setProvedorEscolhido] = useState("");
+  // Admin: o provedor cuja subtela está aberta.
+  const [provedorAberto, setProvedorAberto] = useState<string | null>(null);
 
   const { execute: listarProvedores, data: catalogoData } = useApi(financeiroService.listarProvedores);
   const { execute: consultarProvedor, data: estadoProvedor } = useApi(financeiroService.consultarProvedor);
@@ -185,7 +178,6 @@ export default function ProvedorPagamentoPainel() {
   const { execute: criarCredencial, loading: criando } = useApi(financeiroService.criarCredencial);
   const { execute: atualizarCredencial, loading: atualizando } = useApi(financeiroService.atualizarCredencial);
   const { execute: removerCredencial } = useApi(financeiroService.removerCredencial);
-  const { execute: listarAcademias, loading: listandoAcademias } = useApi(consultasService.listarAcademias);
   const [removendoId, setRemovendoId] = useState<string | null>(null);
   const [ativandoId, setAtivandoId] = useState<string | null>(null);
 
@@ -194,45 +186,25 @@ export default function ProvedorPagamentoPainel() {
   // Ordem Intelize, AppyPay, PayPay (lib/provedores): só o catálogo do servidor tem credenciais.
   const lista = useMemo(() => listaDeProvedores(catalogo), [catalogo]);
 
-  const academiaOptions = useMemo(() => academias.map((academia) => ({
-    value: academia.codigo_academia,
-    label: `${academia.nome} (${academia.codigo_academia})`,
-  })), [academias]);
-
-  const activeParams = useCallback((): ListarFinanceiroCredenciaisParams | undefined => {
-    if (isAcademia) return undefined;
-    return contextParams(contextFilter, codigoAcademia);
-  }, [codigoAcademia, contextFilter, isAcademia]);
-
-  // Contexto único sobre o qual a tela age (provedor ativo e definição de
-  // provedor só fazem sentido para UM contexto). Com o filtro "Todas" não há.
+  // A tela age sempre sobre UM contexto: a própria instituição ou, para o admin, o Spuri.
+  const codigoDaInstituicao = user?.academia?.codigo_academia;
   const contextoBase = useMemo((): ContextoFinanceiro | null => {
-    if (isAcademia) return user?.academia?.codigo_academia ? { contexto_tipo: "academia", codigo_academia: user.academia.codigo_academia } : null;
-    if (contextFilter === "spuri") return { contexto_tipo: "spuri" };
-    if (contextFilter === "academia" && codigoAcademia) return { contexto_tipo: "academia", codigo_academia: codigoAcademia };
-    return null;
-  }, [codigoAcademia, contextFilter, isAcademia, user?.academia?.codigo_academia]);
+    if (!isAcademia) return { contexto_tipo: "spuri" };
+    return codigoDaInstituicao ? { contexto_tipo: "academia", codigo_academia: codigoDaInstituicao } : null;
+  }, [codigoDaInstituicao, isAcademia]);
 
   const carregarTudo = useCallback(async () => {
     if (!isAcademia && !isFpp) return;
-    if (isFpp && contextFilter === "academia" && !codigoAcademia) return;
     try {
       await Promise.all([
         listarProvedores(),
-        listarCredenciais(activeParams()),
+        listarCredenciais(isAcademia ? undefined : { contexto_tipo: "spuri" }),
         contextoBase ? consultarProvedor(contextoBase) : Promise.resolve(undefined),
       ]);
     } catch (err) {
       setAlert({ variant: "error", message: formatApiError(err, "Não foi possível carregar os provedores e as credenciais.") });
     }
-  }, [activeParams, codigoAcademia, consultarProvedor, contextFilter, contextoBase, isAcademia, isFpp, listarCredenciais, listarProvedores]);
-
-  useEffect(() => {
-    if (!isFpp) return;
-    listarAcademias({ status: "ativo" })
-      .then((response) => setAcademias(response?.academias ?? []))
-      .catch((err) => setAlert({ variant: "error", message: formatApiError(err, "Não foi possível carregar as academias.") }));
-  }, [isFpp, listarAcademias]);
+  }, [consultarProvedor, contextoBase, isAcademia, isFpp, listarCredenciais, listarProvedores]);
 
   useEffect(() => {
     if (!loading) void carregarTudo();
@@ -242,9 +214,10 @@ export default function ProvedorPagamentoPainel() {
   // Estado do contexto só é válido para o contexto atualmente selecionado.
   const estado = contextoBase && estadoProvedor && estadoProvedor.contexto_tipo === contextoBase.contexto_tipo && (estadoProvedor.codigo_academia ?? "") === (contextoBase.codigo_academia ?? "") ? estadoProvedor : null;
   const provedorAtivo = estado?.provedor_ativo ? catalogo.find((p) => p.id === estado.provedor_ativo) ?? null : null;
-  // Provedor cuja subtela está aberta: o escolhido no seletor, senão o ativo, senão o primeiro com
-  // credenciais guardadas, senão o primeiro da lista.
+  // Provedor em foco. Instituição: o escolhido no seletor, senão o ativo, senão o primeiro com
+  // credenciais guardadas, senão o primeiro da lista. Admin: o do cartão aberto (ou nenhum).
   const emFoco = catalogo.length === 0 ? null
+    : !isAcademia ? lista.find((p) => p.id === provedorAberto) ?? null
     : lista.find((p) => p.id === provedorEscolhido) ?? provedorAtivo
       ?? lista.find((p) => (credenciais ?? []).some((c) => c.provedor === p.id)) ?? lista[0];
   const focoEmPreparacao = !!emFoco && emPreparacao(emFoco.id, catalogo);
@@ -281,13 +254,8 @@ export default function ProvedorPagamentoPainel() {
     setFormOpen(true);
   };
 
-  const resolveContext = (): ContextoFinanceiro | null => {
-    if (isAcademia) return { contexto_tipo: "academia", codigo_academia: user?.academia?.codigo_academia };
-    if (editing) return { contexto_tipo: editing.contexto_tipo, codigo_academia: editing.codigo_academia };
-    if (contextFilter === "spuri") return { contexto_tipo: "spuri" };
-    if (contextFilter === "academia" && codigoAcademia) return { contexto_tipo: "academia", codigo_academia: codigoAcademia };
-    return null;
-  };
+  const resolveContext = (): ContextoFinanceiro | null =>
+    editing && !isAcademia ? { contexto_tipo: editing.contexto_tipo, codigo_academia: editing.codigo_academia } : contextoBase;
 
   const validate = () => {
     const errors: FormErrors = {};
@@ -296,7 +264,7 @@ export default function ProvedorPagamentoPainel() {
       if (campo.obrigatorio && !(formData[campo.chave] ?? "").trim()) errors[campo.chave] = "Campo obrigatório.";
       else if (campo.prefixo && (formData[campo.chave] ?? "").trim() && !(formData[campo.chave] ?? "").trim().startsWith(campo.prefixo)) errors[campo.chave] = `Deve começar por ${campo.prefixo}.`;
     });
-    if (!resolveContext()) errors.contexto = "Selecione um contexto antes de salvar.";
+    if (!resolveContext()) errors.contexto = "Não foi possível identificar a instituição. Recarregue a página.";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -400,30 +368,25 @@ export default function ProvedorPagamentoPainel() {
   };
 
   if (loading) return <LoadingState />;
-  if (!isAcademia && !isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Academia"]} />;
+  if (!isAcademia && !isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Instituição"]} />;
 
   const todasAsCredenciais = credenciais ?? [];
   const temProvedorAtivo = todasAsCredenciais.some((c) => c.ativo);
   // A subtela mostra só as credenciais do provedor escolhido no seletor.
   const rows = todasAsCredenciais.filter((c) => !emFoco || c.provedor === emFoco.id);
-  // Espelha authorizeFinanceScope no backend (internal/handlers/financeiro_handlers.go):
-  // um admin FPP só tem permissão de ESCRITA (configurar/definir provedor/remover/rotacionar)
-  // no contexto "spuri" — nunca no contexto de uma academia específica, mesmo que já
-  // esteja filtrando por uma academia nesta tela. A academia sempre pode gerir o próprio
-  // contexto. Fora isso, o backend responde 403; aqui evitamos oferecer a ação para não
-  // gerar esse erro confuso.
-  const canCreate = isAcademia || (isFpp && contextFilter === "spuri");
+  // Escreve-se sempre no próprio contexto (instituição ou Spuri): é o que o servidor permite.
+  const canCreate = !!contextoBase;
   const ativoAtual = estado?.provedores.find((p) => p.ativo) ?? null;
   // Cobranças pendentes do provedor da credencial em foco (só conhecidas com um contexto único selecionado).
   const pendentesDaRemocao = credencialParaRemover ? estado?.provedores.find((p) => p.id === credencialParaRemover.provedor)?.cobrancas_pendentes ?? 0 : 0;
   const pendentesDaEdicao = editing ? estado?.provedores.find((p) => p.id === editing.provedor)?.cobrancas_pendentes ?? 0 : 0;
 
-  return (
-    <div className="space-y-6">
+  const dialogos = (
+    <>
       {credencialParaRemover && (
         <ConfirmDialog
           title={`Remover credenciais ${nomeDoProvedor(catalogo, credencialParaRemover.provedor)}`}
-          message={`Tem certeza que deseja remover as credenciais ${nomeDoProvedor(catalogo, credencialParaRemover.provedor)} ${credencialParaRemover.contexto_tipo === "spuri" ? "Spuri (Global)" : `da academia ${credencialParaRemover.codigo_academia ?? ""}`}? ${credencialParaRemover.ativo ? "Este é o provedor de pagamento atual: nenhuma cobrança nova poderá ser criada nesse contexto até definir outro provedor. " : ""}${pendentesDaRemocao > 0 ? `Há ${pendentesDaRemocao} cobrança(s) pendente(s) neste provedor: as credenciais ficam arquivadas, só para concluí-las, e são descartadas quando forem resolvidas.` : "Se houver cobranças pendentes neste provedor, as credenciais ficam arquivadas, só para concluí-las, e são descartadas quando forem resolvidas."}`}
+          message={`Tem certeza que deseja remover as credenciais ${nomeDoProvedor(catalogo, credencialParaRemover.provedor)} ${credencialParaRemover.contexto_tipo === "spuri" ? "do Spuri" : "da sua instituição"}? ${credencialParaRemover.ativo ? "Este é o provedor de pagamento atual: nenhuma cobrança nova poderá ser criada nesse contexto até definir outro provedor. " : ""}${pendentesDaRemocao > 0 ? `Há ${pendentesDaRemocao} cobrança(s) pendente(s) neste provedor: as credenciais ficam arquivadas, só para concluí-las, e são descartadas quando forem resolvidas.` : "Se houver cobranças pendentes neste provedor, as credenciais ficam arquivadas, só para concluí-las, e são descartadas quando forem resolvidas."}`}
           confirmLabel="Remover"
           onConfirm={() => handleRemover(credencialParaRemover)}
           onClose={() => setCredencialParaRemover(null)}
@@ -438,7 +401,10 @@ export default function ProvedorPagamentoPainel() {
           onClose={() => setProvedorParaAtivar(null)}
         />
       )}
-      <BotaoVoltar href="/financas/configuracoes" />
+    </>
+  );
+  const avisos = (
+    <>
       {alert && <Alert variant={alert.variant} title={alert.variant === "success" ? "Sucesso" : "Atenção"} message={alert.message} />}
 
       {novoWebhookSecret && (
@@ -448,46 +414,117 @@ export default function ProvedorPagamentoPainel() {
           onFechar={() => setNovoWebhookSecret(null)}
         />
       )}
+    </>
+  );
+  // Situação e ações do provedor em foco (ou o passo a passo, se a integração está em preparação).
+  const detalheDoProvedor = emFoco && (focoEmPreparacao ? (
+    <div className="mt-4 space-y-4 rounded-xl border border-gray-200 p-4 dark:border-white/[0.08]">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-gray-800 dark:text-white/90">{emFoco.nome}</span>
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">Integração em preparação</span>
+        </div>
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Ainda não é possível configurar credenciais aqui nem definir este provedor como ativo. A adesão já pode ser iniciada.</p>
+      </div>
+      <AdesaoAoProvedor provedorId={emFoco.id} nome={emFoco.nome} />
+    </div>
+  ) : (
+    <SubtelaProvedor
+      provedor={emFoco}
+      doContexto={emFocoDoContexto}
+      canCreate={canCreate}
+      ativando={ativandoId === emFocoDoContexto?.id}
+      onConfigurar={() => openCreate(emFoco.id)}
+      onDefinir={() => emFocoDoContexto && setProvedorParaAtivar(emFocoDoContexto)}
+    />
+  ));
+  const tabelaDeCredenciais = (
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+        {listando ? <LoadingState /> : rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+            <Icon icon="mdi:credit-card-remove-outline" width={44} className="text-gray-400" />
+            <div>
+              <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Nenhuma credencial {emFoco ? `${emFoco.nome} ` : ""}configurada.</h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Salve as credenciais deste provedor para habilitar as próximas operações financeiras.</p>
+            </div>
+            <Button size="sm" onClick={() => openCreate()} disabled={!canCreate || catalogo.length === 0}>Configurar credenciais</Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table className="w-full text-left">
+              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]"><TableRow>{[...(isAcademia ? ["Instituição"] : []), "Provedor", "Ambiente", "Credenciais", "Segredo do webhook", "Atualizado em", "Ações"].map((h) => <TableCell key={h} isHeader className="px-4 py-3 text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{h}</TableCell>)}</TableRow></TableHeader>
+              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+                {rows.map((credencial) => {
+                  const info = catalogo.find((p) => p.id === credencial.provedor);
+                  return (
+                  <TableRow key={credencial.id}>
+                    {isAcademia && <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/20 dark:text-brand-300">{credencial.codigo_academia}</span></TableCell>}
+                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{info?.nome ?? credencial.provedor}</span>
+                        {credencial.ativo && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Ativo</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm"><span className={credencial.ambiente === "prod" ? "rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/20 dark:text-green-300" : "rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"}>{credencial.ambiente}</span></TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <ul className="space-y-0.5">
+                        {Object.entries(credencial.credenciais_mascaradas ?? {}).map(([chave, valor]) => (
+                          <li key={chave}><span className="text-xs text-gray-500 dark:text-gray-400">{info?.campos_credenciais.find((c) => c.chave === chave)?.rotulo ?? chave}:</span> {valor}</li>
+                        ))}
+                      </ul>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      {info?.usa_segredo_webhook === false ? <span className="text-xs text-gray-400 dark:text-gray-500">Não utiliza</span> : <WebhookSecretPanel credencialId={credencial.id} podeRotacionar onRotacionar={() => setRotacao({ credencialId: credencial.id, provedor: info?.nome ?? credencial.provedor })} />}
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{formatDate(credencial.updated_at)}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" onClick={() => openEdit(credencial)}>Editar</Button>
+                          <Button size="sm" variant="danger" disabled={removendoId === credencial.id} onClick={() => setCredencialParaRemover(credencial)} startIcon={<Icon icon="mdi:delete-outline" width={14} />}>
+                            {removendoId === credencial.id ? "Removendo..." : "Remover"}
+                          </Button>
+                        </div>
+                    </TableCell>
+                  </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+  );
+  // A subtela do admin dá lugar ao assistente e volta quando ele fecha.
+  const subtelaAberta = !isAcademia && !!provedorAberto && !formOpen && !rotacao;
+
+  return (
+    <div className="space-y-6">
+      {!subtelaAberta && dialogos}
+      <BotaoVoltar href="/financas/configuracoes" />
+      {!subtelaAberta && avisos}
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h2 className="text-xl font-semibold text-gray-800 dark:text-white/90">Provedor de pagamento</h2>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Escolha o provedor de serviços de pagamento (PSP) que vai receber os pagamentos e configure as suas credenciais para habilitar o seu módulo de finanças</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {isAcademia
+                ? "Escolha o provedor de serviços de pagamento (PSP) que vai receber os pagamentos e configure as suas credenciais para habilitar o seu módulo de finanças"
+                : "As credenciais do Spuri em cada provedor de serviços de pagamento (PSP) e a consulta das credenciais das instituições."}
+            </p>
           </div>
-          {!focoEmPreparacao && (
+          {isAcademia && !focoEmPreparacao && (
             <Button size="sm" onClick={() => openCreate()} disabled={!canCreate || catalogo.length === 0} startIcon={<Icon icon="mdi:plus" width={16} />}>Configurar credenciais</Button>
           )}
         </div>
-
-        {isFpp && (
-          <div className="mt-5 grid gap-4 rounded-xl bg-gray-50 p-4 dark:bg-white/[0.03] lg:grid-cols-[260px_1fr]">
-            <div>
-              <Label>Contexto</Label>
-              <Select
-                key={contextFilter}
-                defaultValue={contextFilter}
-                options={[{ value: "todas", label: "Todas" }, { value: "spuri", label: "Spuri (Global)" }, { value: "academia", label: "Academia" }]}
-                onChange={(value) => { setContextFilter(value as ContextFilter); setCodigoAcademia(""); }}
-              />
-            </div>
-            {contextFilter === "academia" && (
-              <div>
-                <Label>Academia</Label>
-                <SearchableSelect value={codigoAcademia} options={academiaOptions} onChange={setCodigoAcademia} placeholder={listandoAcademias ? "Carregando academias..." : "Selecione uma academia"} isDisabled={listandoAcademias} isClearable />
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
-
-      {!formOpen && !rotacao && catalogo.length > 0 && (
+      {isAcademia && !formOpen && !rotacao && catalogo.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
           <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Provedores disponíveis</h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {!estado
-              ? "Escolha um provedor para ver e configurar as suas credenciais. Selecione um contexto único (o Spuri ou uma academia) para ver qual provedor está ativo."
+              ? "Escolha um provedor para ver e configurar as suas credenciais."
               : estado.provedor_ativo
                 ? "Apenas o provedor ativo gera cobranças novas. Cobranças já criadas continuam a ser acompanhadas no provedor que as emitiu, mesmo depois de trocar de provedor; uma cobrança pendente é substituída quando o pagador gerar uma nova referência."
                 : "Ainda não há provedor definido. Configure as credenciais de um provedor e defina-o como o provedor de pagamento."}
@@ -512,94 +549,56 @@ export default function ProvedorPagamentoPainel() {
               );
             })}
           </div>
-          {emFoco && focoEmPreparacao && (
-            <div className="mt-4 space-y-4 rounded-xl border border-gray-200 p-4 dark:border-white/[0.08]">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-gray-800 dark:text-white/90">{emFoco.nome}</span>
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">Integração em preparação</span>
-                </div>
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Ainda não é possível configurar credenciais aqui nem definir este provedor como ativo. A adesão já pode ser iniciada.</p>
-              </div>
-              <AdesaoAoProvedor provedorId={emFoco.id} nome={emFoco.nome} />
-            </div>
-          )}
-          {emFoco && !focoEmPreparacao && (
-            <SubtelaProvedor
-              provedor={emFoco}
-              doContexto={emFocoDoContexto}
-              canCreate={canCreate}
-              ativando={ativandoId === emFocoDoContexto?.id}
-              onConfigurar={() => openCreate(emFoco.id)}
-              onDefinir={() => emFocoDoContexto && setProvedorParaAtivar(emFocoDoContexto)}
-            />
-          )}
+          {detalheDoProvedor}
         </div>
       )}
 
-      {!formOpen && !rotacao && !focoEmPreparacao && <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
-        {listando ? <LoadingState /> : rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
-            <Icon icon="mdi:credit-card-remove-outline" width={44} className="text-gray-400" />
-            <div>
-              <h3 className="text-base font-semibold text-gray-800 dark:text-white/90">Nenhuma credencial {emFoco ? `${emFoco.nome} ` : ""}configurada.</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Salve as credenciais deste provedor para habilitar as próximas operações financeiras.</p>
-            </div>
-            <Button size="sm" onClick={() => openCreate()} disabled={!canCreate || catalogo.length === 0}>Configurar credenciais</Button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-left">
-              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]"><TableRow>{["Contexto", "Provedor", "Ambiente", "Credenciais", "Segredo do webhook", "Atualizado em", "Ações"].map((h) => <TableCell key={h} isHeader className="px-4 py-3 text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{h}</TableCell>)}</TableRow></TableHeader>
-              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-                {rows.map((credencial) => {
-                  // Mesmo critério de canCreate, mas por linha: cada credencial
-                  // pertence a um contexto (spuri ou uma academia específica), e é
-                  // esse contexto — não o filtro selecionado na tela — que decide se
-                  // o admin FPP pode geri-la (ver authorizeFinanceScope no backend).
-                  const podeGerir = isAcademia || (isFpp && credencial.contexto_tipo === "spuri");
-                  const info = catalogo.find((p) => p.id === credencial.provedor);
+      {isAcademia && !formOpen && !rotacao && !focoEmPreparacao && tabelaDeCredenciais}
+
+      {!isAcademia && !formOpen && !rotacao && (
+        <>
+          <section aria-labelledby="titulo-minhas-credenciais" className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+            <h3 id="titulo-minhas-credenciais" className="text-base font-semibold text-gray-800 dark:text-white/90">Minhas credenciais</h3>
+            {catalogo.length === 0 ? <div className="mt-4"><LoadingState /></div> : (
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {lista.map((p) => {
+                  const noContexto = estado?.provedores.find((x) => x.id === p.id);
                   return (
-                  <TableRow key={credencial.id}>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300"><span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/20 dark:text-brand-300">{credencial.contexto_tipo === "spuri" ? "Spuri" : `Academia ${credencial.codigo_academia ?? ""}`}</span></TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span>{info?.nome ?? credencial.provedor}</span>
-                        {credencial.ativo && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Ativo</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-sm"><span className={credencial.ambiente === "prod" ? "rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/20 dark:text-green-300" : "rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"}>{credencial.ambiente}</span></TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                      <ul className="space-y-0.5">
-                        {Object.entries(credencial.credenciais_mascaradas ?? {}).map(([chave, valor]) => (
-                          <li key={chave}><span className="text-xs text-gray-500 dark:text-gray-400">{info?.campos_credenciais.find((c) => c.chave === chave)?.rotulo ?? chave}:</span> {valor}</li>
-                        ))}
-                      </ul>
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                      {info?.usa_segredo_webhook === false ? <span className="text-xs text-gray-400 dark:text-gray-500">Não utiliza</span> : <WebhookSecretPanel credencialId={credencial.id} podeRotacionar={podeGerir} onRotacionar={() => setRotacao({ credencialId: credencial.id, provedor: info?.nome ?? credencial.provedor })} />}
-                    </TableCell>
-                    <TableCell className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{formatDate(credencial.updated_at)}</TableCell>
-                    <TableCell className="px-4 py-3">
-                      {podeGerir ? (
-                        <div className="flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" onClick={() => openEdit(credencial)}>Editar</Button>
-                          <Button size="sm" variant="danger" disabled={removendoId === credencial.id} onClick={() => setCredencialParaRemover(credencial)} startIcon={<Icon icon="mdi:delete-outline" width={14} />}>
-                            {removendoId === credencial.id ? "Removendo..." : "Remover"}
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400 dark:text-gray-500">Apenas consulta</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
+                    <li key={p.id}>
+                      <button type="button" onClick={() => setProvedorAberto(p.id)} className="flex h-full w-full flex-col items-start gap-2 rounded-xl border border-gray-200 p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40 dark:border-white/[0.08] dark:hover:bg-white/[0.05]">
+                        <span className="text-sm font-semibold text-gray-800 dark:text-white/90">{p.nome}</span>
+                        <span className="flex flex-wrap gap-2">
+                          {emPreparacao(p.id, catalogo) && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/[0.08] dark:text-gray-300">Em preparação</span>}
+                          {noContexto?.ativo && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">Provedor ativo</span>}
+                          {noContexto && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-white/[0.06] dark:text-gray-300">{noContexto.credenciais_configuradas ? "Credenciais configuradas" : "Sem credenciais"}</span>}
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </ul>
+            )}
+          </section>
+          <CredenciaisDasInstituicoes provedores={lista} catalogo={catalogo} />
+        </>
+      )}
+
+      <Subtela isOpen={subtelaAberta} onClose={() => setProvedorAberto(null)} titulo={emFoco?.nome} voltarPara="provedores">
+        {subtelaAberta && (
+          <div className="space-y-5">
+            {dialogos}
+            {avisos}
+            {detalheDoProvedor}
+            {emFoco && !focoEmPreparacao && rows.length > 0 && tabelaDeCredenciais}
+            {emFoco && !focoEmPreparacao && (
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold text-gray-800 dark:text-white/90">Passo a passo da adesão</h4>
+                <AdesaoAoProvedor provedorId={emFoco.id} nome={emFoco.nome} />
+              </div>
+            )}
           </div>
         )}
-      </div>}
+      </Subtela>
 
       {formOpen && (
         <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03] lg:p-8">
@@ -619,7 +618,7 @@ export default function ProvedorPagamentoPainel() {
               if (etapaId !== "provedor") return true;
               const erros: FormErrors = {};
               if (!provedorFormInfo && !formEmPreparacao) erros.provedor = "Selecione um provedor de pagamento.";
-              if (!formEmPreparacao && !resolveContext()) erros.contexto = "Selecione um contexto antes de continuar.";
+              if (!formEmPreparacao && !resolveContext()) erros.contexto = "Não foi possível identificar a instituição. Recarregue a página.";
               setFormErrors(erros);
               return Object.keys(erros).length === 0;
             }}
@@ -722,7 +721,7 @@ export default function ProvedorPagamentoPainel() {
                 <p className="text-sm text-gray-600 dark:text-gray-300">Confira antes de salvar. Nada foi gravado até aqui.</p>
                 <dl className="divide-y divide-gray-100 rounded-xl border border-gray-200 text-sm dark:divide-white/[0.05] dark:border-white/[0.08]">
                   {[
-                    ["Contexto", resolveContext()?.contexto_tipo === "spuri" ? "Spuri (Global)" : `Academia ${resolveContext()?.codigo_academia ?? ""}`],
+                    ...(isAcademia ? [["Instituição", codigoDaInstituicao ?? ""]] : []),
                     ["Provedor", provedorFormInfo?.nome ?? ""],
                     ...(provedorFormInfo?.campos_credenciais ?? []).map((c) => [c.rotulo, !(formData[c.chave] ?? "").trim() ? "Não preenchido" : c.secreto ? "Preenchido (não é mostrado)" : formData[c.chave].trim()]),
                   ].map(([rotulo, valor]) => (
@@ -733,7 +732,7 @@ export default function ProvedorPagamentoPainel() {
                   ))}
                 </dl>
                 {!editing && !temProvedorAtivo && (
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Como este contexto ainda não tem provedor de pagamento, o provedor configurado agora passa a ser o provedor ativo.</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Como ainda não há provedor de pagamento, o provedor configurado agora passa a ser o provedor ativo.</p>
                 )}
                 {!editing && temProvedorAtivo && !estado?.provedores.find((p) => p.id === formProvedor)?.ativo && (
                   <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
@@ -907,7 +906,7 @@ function PasswordField({ label, value, show, error, onToggle, onChange }: { labe
 }
 
 /**
- * Subtela de um provedor: situação no contexto (ativo, credenciais, pendentes),
+ * Cartão de situação de um provedor (ativo, credenciais, pendentes),
  * métodos suportados e as ações. As credenciais dele ficam na tabela logo abaixo.
  * As instruções de adesão vêm de AdesaoAoProvedor (Parte 36), na etapa "O que preparar".
  */

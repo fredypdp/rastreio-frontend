@@ -5,16 +5,11 @@ import { useCallback, useState, useEffect, useMemo } from "react";
 import { consultasService, tokenStorage, useApi } from "@/lib/api";
 import type { ApiDate, MeuPerfilResponse, Falta, Turma } from "@/types/api";
 import Icon from "@/components/ui/Icon";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { periodoComTipo, tipoEnsinoDoNivelTurma } from "@/lib/periodo";
 import { useTermos } from "@/hooks/useTermos";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-}
 
 function labelNivel(v: string): string {
   const match = v.match(/^(\d+)_ano_(fundamental|medio|superior)$/);
@@ -140,7 +135,7 @@ function LoadingSpinner({ message = "Carregando..." }: { message?: string }) {
 
 export default function FaltasEstudante() {
   const termos = useTermos();
-  const [user] = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user] = useState<MeuPerfilResponse | null>(lerPerfil);
   const [layer, setLayer] = useState<Layer>({ type: "academias" });
   const [loadingLayer, setLoadingLayer] = useState(false);
 
@@ -280,42 +275,42 @@ export default function FaltasEstudante() {
   // Breadcrumbs
   const crumbs = useMemo(() => {
     const goAcademias = () => setLayer({ type: "academias" });
-    if (layer.type === "academias") return [{ label: "Academias" }];
+    if (layer.type === "academias") return [{ label: "Instituições" }];
     if (layer.type === "anos_letivos") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome },
     ];
     if (layer.type === "tipo_ensino") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/") },
     ];
     if (layer.type === "cursos") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/"), onClick: () => setLayer(layer.a.nivel_escolar === "misto" ? { type: "tipo_ensino", a: layer.a, anoLetivo: layer.anoLetivo } : { type: "anos_letivos", a: layer.a }) },
       { label: layer.tipoEnsino === "superior" ? "Ensino Superior" : "Ensino Médio" },
     ];
     if (layer.type === "turmas") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/") },
     ];
     if (layer.type === "periodos") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/"), onClick: () => setLayer({ type: "turmas", a: layer.a, anoLetivo: layer.anoLetivo, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId }) },
       { label: `Turma ${layer.turma.codigo_turma}` },
     ];
     if (layer.type === "materias") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/"), onClick: () => setLayer({ type: "turmas", a: layer.a, anoLetivo: layer.anoLetivo, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId }) },
       { label: `Turma ${layer.turma.codigo_turma}`, onClick: () => setLayer({ type: "periodos", a: layer.a, anoLetivo: layer.anoLetivo, turma: layer.turma, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId }) },
       { label: PERIODOS_LABEL[layer.periodo] ?? layer.periodo },
     ];
     if (layer.type === "faltas") return [
-      { label: "Academias", onClick: goAcademias },
+      { label: "Instituições", onClick: goAcademias },
       { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) },
       { label: layer.anoLetivo.replace("_", "/"), onClick: () => setLayer({ type: "turmas", a: layer.a, anoLetivo: layer.anoLetivo, tipoEnsino: layer.tipoEnsino, cursoId: layer.cursoId }) },
       {
@@ -325,7 +320,7 @@ export default function FaltasEstudante() {
       { label: PERIODOS_LABEL[layer.periodo] ?? layer.periodo },
       { label: layer.materiaNome },
     ];
-    return [{ label: "Academias" }];
+    return [{ label: "Instituições" }];
   }, [layer]);
 
   const canGoBack = () => layer.type !== "academias";
@@ -352,7 +347,7 @@ export default function FaltasEstudante() {
       <div className="space-y-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Minhas Faltas</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma academia</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma instituição</p>
         </div>
         {academias.length === 0 ? (
           <div className="text-center py-16 text-gray-400">

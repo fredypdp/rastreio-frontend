@@ -6,17 +6,12 @@ import { academiaService, consultasService, tokenStorage, useApi } from "@/lib/a
 import { listarTodasAcademias } from "@/lib/api/pagination";
 import type { CategoriaNotaItem, Materia, MeuPerfilResponse, Nota, Turma } from "@/types/api";
 import Icon from "@/components/ui/Icon";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { periodoComTipo, tipoEnsinoDoNivelTurma } from "@/lib/periodo";
 import { useTermos } from "@/hooks/useTermos";
 
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function getUserFromCookie(): MeuPerfilResponse | null {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-}
 
 const PERIODOS_LABEL: Record<string, string> = {
   "1_trimestre": "1º Trimestre", "2_trimestre": "2º Trimestre", "3_trimestre": "3º Trimestre",
@@ -305,7 +300,7 @@ function TabelaNotasSuperiorEstudante({ notas, materias = [], anoAcademico, cate
 // ─── componente principal ────────────────────────────────────────────────────
 
 export default function NotasEstudante() {
-  const [user]  = useState<MeuPerfilResponse | null>(getUserFromCookie);
+  const [user]  = useState<MeuPerfilResponse | null>(lerPerfil);
   const [layer, setLayer] = useState<Layer>({ type: "academias" });
   const [loadingLayer, setLoadingLayer] = useState(false);
   const [categoriasPorAcademia, setCategoriasPorAcademia] = useState<Record<string, CategoriaNotaItem[]>>({});
@@ -424,7 +419,7 @@ export default function NotasEstudante() {
 
   // Breadcrumbs
   const crumbs = useMemo(() => {
-    const base = { label: "Academias", onClick: () => setLayer({ type: "academias" }) };
+    const base = { label: "Instituições", onClick: () => setLayer({ type: "academias" }) };
     if (layer.type === "academias")    return [base];
     if (layer.type === "anos_letivos") return [base, { label: layer.a.nome }];
     if (layer.type === "tipo_ensino") return [base, { label: layer.a.nome, onClick: () => setLayer({ type: "anos_letivos", a: layer.a }) }, { label: layer.anoLetivo.replace("_", "/") }];
@@ -481,7 +476,7 @@ export default function NotasEstudante() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Minhas Notas</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma academia</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma instituição</p>
       </div>
       {academias.length === 0 ? (
         <div className="text-center py-16 text-gray-400">

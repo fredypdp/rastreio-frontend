@@ -1,53 +1,17 @@
 // src/hooks/useUserCookie.ts
+//
+// Perfil EFETIVO do usuário. O nome é histórico: o perfil já não vive num cookie
+// (ver lib/sessao/perfil-armazenado.ts); vem da loja única da sessão.
 
-import { useState, useEffect } from 'react';
-import { getCookie } from '@/lib/utils/cookies';
-import { MeuPerfilResponse } from '@/types/api';
+import { useEffect, useSyncExternalStore } from 'react';
+import { ESTADO_NO_SERVIDOR, assinarPerfil, garantirPerfil, obterEstadoDoPerfil } from '@/lib/sessao/perfil-store';
 
 export function useUserCookie() {
-  const [user, setUser] = useState<MeuPerfilResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { perfil, carregando, erro } = useSyncExternalStore(assinarPerfil, obterEstadoDoPerfil, () => ESTADO_NO_SERVIDOR);
 
   useEffect(() => {
-    const checkCookie = () => {
-      try {
-        const userCookie = getCookie('user');
-        if (userCookie) {
-          const parsedUser = JSON.parse(userCookie);
-          setUser(parsedUser);
-          setLoading(false);
-          return true;
-        }
-        return false;
-      } catch (error) {
-        setUser(null);
-        return false;
-      }
-    };
+    garantirPerfil();
+  });
 
-    // Verificação inicial
-    const found = checkCookie();
-    
-    if (!found) {
-      // Se não encontrou, tenta novamente a cada 100ms por até 3 segundos
-      const interval = setInterval(() => {
-        const foundNow = checkCookie();
-        if (foundNow) {
-          clearInterval(interval);
-        }
-      }, 100);
-
-      const timeout = setTimeout(() => {
-        clearInterval(interval);
-        setLoading(false);
-      }, 3000);
-
-      return () => {
-        clearInterval(interval);
-        clearTimeout(timeout);
-      };
-    }
-  }, []);
-
-  return { user, loading };
+  return { user: perfil, loading: carregando, erro };
 }

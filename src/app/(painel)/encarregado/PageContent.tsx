@@ -12,13 +12,12 @@ import Label from '@/components/form/Label';
 import { encarregadoService } from '@/lib/api';
 import MeuDocumentoCard from './MeuDocumentoCard';
 import { formatApiError } from '@/lib/api/client';
-import { removeCookie } from '@/lib/utils/cookies';
+import { esquecerPerfil } from '@/lib/sessao/perfil-store';
 import { educandoStorage } from '@/lib/utils/educando';
 import { ROTULOS_RELACAO } from '@/types/contas';
 import type { EducandoEncarregado, RelacaoEncarregado } from '@/types/contas';
+import SearchableSelect from "@/components/form/SearchableSelect";
 
-const CLASSE_SELECT =
-  'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 function rotuloRelacao(e: EducandoEncarregado): string {
   if (!e.relacao) return 'Relação não informada';
@@ -60,8 +59,8 @@ export default function EncarregadoPageContent() {
 
   const agirEmNome = (e: EducandoEncarregado) => {
     educandoStorage.set(e.codigo_estudante);
-    // Sem o cookie do perfil, o layout volta a buscá-lo já com o educando escolhido.
-    removeCookie('user');
+    // O perfil guardado não é o deste educando.
+    esquecerPerfil();
     window.location.assign('/painel');
   };
 
@@ -137,10 +136,7 @@ export default function EncarregadoPageContent() {
           <h4 className="text-lg font-medium text-gray-800 dark:text-white/90">Relação com {editando?.nome}</h4>
           <div>
             <Label>Relação (opcional)</Label>
-            <select className={CLASSE_SELECT} value={relacao} onChange={(e) => setRelacao(e.target.value as RelacaoEncarregado | '')}>
-              <option value="">Não informar</option>
-              {(Object.keys(ROTULOS_RELACAO) as RelacaoEncarregado[]).map((r) => <option key={r} value={r}>{ROTULOS_RELACAO[r]}</option>)}
-            </select>
+            <SearchableSelect ariaLabel="Relação" value={relacao} onChange={(v) => setRelacao(v as RelacaoEncarregado | '')} options={[{ value: '', label: 'Não informar' }, ...(Object.keys(ROTULOS_RELACAO) as RelacaoEncarregado[]).map((r) => ({ value: r as string, label: ROTULOS_RELACAO[r] }))]} isSearchable={false} />
           </div>
           {relacao === 'outro' && (
             <div>

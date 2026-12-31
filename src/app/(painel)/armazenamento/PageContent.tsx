@@ -103,7 +103,7 @@ export default function PageContent() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Armazenamento</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Veja quanto espaço os documentos ocupam no provider ativo de arquivos e identifique o que pertence às academias ou está fora delas.
+          Veja quanto espaço os documentos ocupam no provider ativo de arquivos e identifique o que pertence às instituições ou está fora delas.
         </p>
       </div>
 
@@ -149,8 +149,8 @@ export default function PageContent() {
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {[
-                ["Arquivos das academias", quota.managed_human || formatBytes(quota.managed_bytes)],
-                ["Arquivos fora das academias", quota.outside_academias_human || formatBytes(quota.outside_academias_bytes)],
+                ["Arquivos das instituições", quota.managed_human || formatBytes(quota.managed_bytes)],
+                ["Arquivos fora das instituições", quota.outside_academias_human || formatBytes(quota.outside_academias_bytes)],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-gray-100 p-4 dark:border-gray-800">
                   <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
@@ -165,11 +165,11 @@ export default function PageContent() {
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Arquivos na pasta principal</h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Lista dos arquivos conhecidos pelo provider ativo, incluindo os que ainda não estão ligados a uma academia.
+                  Lista dos arquivos conhecidos pelo provider ativo, incluindo os que ainda não estão ligados a uma instituição.
                 </p>
               </div>
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                {accountFiles.length} arquivo(s) · {managedFilesCount} de academia(s) · {outsideFilesCount} fora das academias
+                {accountFiles.length} arquivo(s) · {managedFilesCount} de instituição(ões) · {outsideFilesCount} fora das instituições
               </span>
             </div>
 
@@ -192,7 +192,7 @@ export default function PageContent() {
                           <td className="max-w-md truncate px-4 py-3 text-gray-500 dark:text-gray-400" title={file.path}>{file.path || "/"}</td>
                           <td className="px-4 py-3">
                             <span className={`rounded-full px-2 py-1 text-xs font-semibold ${file.managed ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300" : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"}`}>
-                              {file.managed ? "Academia" : "Outro arquivo"}
+                              {file.managed ? "Instituição" : "Outro arquivo"}
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900 dark:text-white">{getFileSize(file)}</td>
@@ -212,12 +212,12 @@ export default function PageContent() {
           <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
             <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Uso por academia</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Uso por instituição</h2>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  Total de arquivos encontrados na pasta de cada academia.
+                  Total de arquivos encontrados na pasta de cada instituição.
                 </p>
               </div>
-              <span className="text-sm text-gray-500 dark:text-gray-400">{academias.length} academia(s)</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">{academias.length} instituição(ões)</span>
             </div>
 
             {academias.length > 0 ? (
@@ -245,7 +245,7 @@ export default function PageContent() {
               </div>
             ) : (
               <div className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                Ainda não há arquivos ligados às academias. Se isto parecer incorreto, peça à equipa responsável para rever a configuração do armazenamento.
+                Ainda não há arquivos ligados às instituições. Se isto parecer incorreto, peça à equipa responsável para rever a configuração do armazenamento.
               </div>
             )}
           </div>

@@ -8,7 +8,7 @@ import { adminService, tokenStorage, useApi } from "@/lib/api";
 import type { AuditoriaDelecaoTipo } from "@/types/api";
 
 const LIMIT = 20;
-const labels: Record<AuditoriaDelecaoTipo, string> = { academia: "Academia", admin: "Administrador", estudante: "Estudante" };
+const labels: Record<AuditoriaDelecaoTipo, string> = { academia: "Instituição", admin: "Administrador", estudante: "Estudante" };
 
 function formatDate(value?: string) { if (!value) return "—"; const d = new Date(value); return Number.isNaN(d.getTime()) ? value : d.toLocaleString("pt-AO"); }
 
@@ -23,7 +23,7 @@ export default function AuditoriaPageContent() {
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
   return <div><PageBreadcrumb pageTitle="Auditoria de Deleções" /><div className="space-y-6">
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-white/[0.05] dark:bg-white/[0.03]">
-      <div className="min-w-[200px]"><SearchableSelect value={tipo} options={[{ value: "", label: "Todos os tipos" }, { value: "academia", label: "Academias" }, { value: "admin", label: "Administradores" }, { value: "estudante", label: "Estudantes" }]} onChange={(v)=>{setTipo((v || "") as AuditoriaDelecaoTipo | ""); setOffset(0);}} isClearable={false} /></div>
+      <div className="min-w-[200px]"><SearchableSelect value={tipo} options={[{ value: "", label: "Todos os tipos" }, { value: "academia", label: "Instituições" }, { value: "admin", label: "Administradores" }, { value: "estudante", label: "Estudantes" }]} onChange={(v)=>{setTipo((v || "") as AuditoriaDelecaoTipo | ""); setOffset(0);}} isClearable={false} /></div>
       <Button size="sm" variant="outline" disabled={loading} onClick={()=>execute({ tipo, limit: LIMIT, offset, token: tokenStorage.get() || undefined }).catch(()=>undefined)}>{loading?"Carregando...":"Atualizar"}</Button>
       <span className="text-sm text-gray-500 dark:text-gray-400">{total} registro(s)</span>
     </div>

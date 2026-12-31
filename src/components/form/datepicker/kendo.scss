@@ -1,0 +1,17 @@
+// Só o que o seletor de datas usa do tema da KendoReact (o tema inteiro tem 800 KB e estiliza
+// componentes que o projeto não usa). Depois de atualizar o tema, gerar de novo o kendo.css:
+//   npx sass@1.89.2 --no-source-map --style=compressed --load-path=node_modules --quiet \
+//     src/components/form/datepicker/kendo.scss src/components/form/datepicker/kendo.css
+@use "@progress/kendo-theme-default/scss/button/_index.scss" as button;
+@use "@progress/kendo-theme-default/scss/input/_index.scss" as input;
+@use "@progress/kendo-theme-default/scss/popup/_index.scss" as popup;
+@use "@progress/kendo-theme-default/scss/calendar/_index.scss" as calendar;
+@use "@progress/kendo-theme-default/scss/dateinput/_index.scss" as dateinput;
+@use "@progress/kendo-theme-default/scss/datepicker/_index.scss" as datepicker;
+
+@include button.kendo-button--styles();
+@include input.kendo-input--styles();
+@include popup.kendo-popup--styles();
+@include calendar.kendo-calendar--styles();
+@include dateinput.kendo-date-input--styles();
+@include datepicker.kendo-date-picker--styles();

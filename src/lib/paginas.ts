@@ -103,7 +103,7 @@ export const ITENS_DA_BARRA: ItemDaBarra[] = [
   { nome: 'Serviços', secao: 'Serviços', icone: 'mdi:package-variant-closed-plus' },
   { nome: 'Comunicação', secao: 'Comunicação', icone: 'mdi:message-text-outline' },
   { nome: 'Secretários', secao: 'Administração', icone: 'mdi:account-key-outline' },
-  { nome: 'Academias', secao: 'Administração', icone: 'fluent-emoji-high-contrast:school' },
+  { nome: 'Instituições', secao: 'Administração', icone: 'fluent-emoji-high-contrast:school' },
   { nome: 'Módulos', secao: 'Administração', icone: 'mdi:cube-outline' },
   { nome: 'Administradores', secao: 'Administração', icone: 'mdi:account-tie-outline' },
   { nome: 'Auditoria', secao: 'Administração', icone: 'mdi:clipboard-search-outline' },
@@ -124,7 +124,7 @@ export const PAGINAS: Pagina[] = [
   { path: '/esqueci-senha', rotulo: 'Esqueci a senha', tipos: 'public', redireciona: '/' },
   { path: '/dominis/esqueci-senha', rotulo: 'Esqueci a senha (administrador)', tipos: 'public', redireciona: '/' },
   { path: '/verificar-email/[token]', rotulo: 'Verificar e-mail', tipos: 'public' },
-  { path: '/cadastro-academia', rotulo: 'Cadastro de academia', tipos: 'public' },
+  { path: '/cadastro-academia', rotulo: 'Cadastro de instituição', tipos: 'public' },
   { path: '/recuperar-senha/[token]', rotulo: 'Recuperar senha', tipos: 'public' },
   { path: '/error-404', rotulo: 'Página não encontrada', tipos: 'public' },
 
@@ -204,10 +204,10 @@ export const PAGINAS: Pagina[] = [
   { path: '/comunicacao', rotulo: 'Comunicação', tipos: ADMIN_ACADEMIA, redireciona: '/painel', modulo: 'comunicacao', permissao: 'comunicacao.ver', barra: { item: 'Comunicação' } },
 
   // ───────────────────────── Administração (Spuri) ─────────────────────────
-  { path: '/academias', rotulo: 'Academias', tipos: ADMIN, redireciona: '/', barra: { item: 'Academias', subitem: 'Listar' } },
-  { path: '/academias/cadastrar', rotulo: 'Cadastrar academia', tipos: ADMIN, redireciona: '/', barra: { item: 'Academias', subitem: 'Cadastrar' } },
-  { path: '/solicitacoes-nif', rotulo: 'Solicitações de NIF', tipos: ADMIN, redireciona: '/', barra: { item: 'Academias', subitem: 'Solicitações de NIF' } },
-  { path: '/academias/solicitacoes-cadastro', rotulo: 'Solicitações de cadastro', tipos: ADMIN, redireciona: '/', barra: { item: 'Academias', subitem: 'Solicitações de cadastro' } },
+  { path: '/academias', rotulo: 'Instituições', tipos: ADMIN, redireciona: '/', barra: { item: 'Instituições', subitem: 'Listar' } },
+  { path: '/academias/cadastrar', rotulo: 'Cadastrar instituição', tipos: ADMIN, redireciona: '/', barra: { item: 'Instituições', subitem: 'Cadastrar' } },
+  { path: '/solicitacoes-nif', rotulo: 'Solicitações de NIF', tipos: ADMIN, redireciona: '/', barra: { item: 'Instituições', subitem: 'Solicitações de NIF' } },
+  { path: '/academias/solicitacoes-cadastro', rotulo: 'Solicitações de cadastro', tipos: ADMIN, redireciona: '/', barra: { item: 'Instituições', subitem: 'Solicitações de cadastro' } },
   { path: '/modulos', rotulo: 'Módulos', tipos: ADMIN, redireciona: '/', barra: { item: 'Módulos', subitem: 'Visão geral' } },
   { path: '/modulos/precos', rotulo: 'Preços dos módulos', tipos: ADMIN, redireciona: '/', barra: { item: 'Módulos', subitem: 'Preços dos módulos' } },
   { path: '/modulos/pagamentos-manuais', rotulo: 'Pagamentos manuais', tipos: ADMIN, redireciona: '/', barra: { item: 'Módulos', subitem: 'Pagamentos manuais' } },

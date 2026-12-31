@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import PageContent from "./PageContent";
 
 export const metadata: Metadata = {
-  title: "Academias",
+  title: "Instituições",
 };
 
 export default function login() {

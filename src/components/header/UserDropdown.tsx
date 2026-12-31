@@ -1,46 +1,16 @@
 "use client"
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tokenStorage } from '@/lib/api/client';
 import { authService } from '@/lib/api/services';
-import { getCookie } from '@/lib/utils/cookies';
-import type { MeuPerfilResponse } from '@/types/api';
-
-const getUserFromCookie = (): MeuPerfilResponse | null => {
-  if (typeof window === 'undefined') return null;
-
-  const userCookie = getCookie("user");
-  if (userCookie) {
-    try {
-      return JSON.parse(userCookie);
-    } catch {
-      return null;
-    }
-  }
-  return null;
-};
+import { useUserCookie } from '@/hooks/useUserCookie';
 
 export default function UserDropdown() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [user, setUser] = useState<MeuPerfilResponse | null>(() => getUserFromCookie());
-
-  // Sincroniza o estado local com o cookie a cada segundo
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const updatedUser = getUserFromCookie();
-      setUser(prev => {
-        if (JSON.stringify(prev) !== JSON.stringify(updatedUser)) {
-          return updatedUser;
-        }
-        return prev;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
+  const { user, loading: carregandoPerfil } = useUserCookie();
 
   const userName = useMemo(() =>
     user?.estudante?.nome || user?.academia?.nome || user?.admin?.nome || "Usuário",
@@ -80,6 +50,10 @@ export default function UserDropdown() {
       router.push("/login");
     }
   }, [isLoggingOut, router]);
+
+  if (carregandoPerfil) {
+    return <div aria-hidden="true" className="h-10 w-10 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700 lg:w-44 lg:rounded-lg" />;
+  }
 
   return (
     <div className="relative">

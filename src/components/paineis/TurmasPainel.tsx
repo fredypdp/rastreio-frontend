@@ -11,7 +11,7 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import Alert from "@/components/ui/alert/Alert";
 import Checkbox from "@/components/form/input/Checkbox";
 import { Modal } from "@/components/ui/modal";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { ehGrupo, termoAgrupamento, TEMA_TRABALHO_MAX } from "@/lib/agrupamento";
 
 // ── Constantes ─────────────────────────────────────────────────────────────
@@ -55,12 +55,6 @@ const estudantePertenceAoCurso = (estudante: EstudanteDetalhado, ano: string, cu
   if (ano.includes("medio")) return estudante.curso_medio_id === cursoId;
   if (ano.includes("superior")) return estudante.curso_superior_id === cursoId;
   return true;
-};
-
-const getUserFromCookie = (): MeuPerfilResponse | null => {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); }
-  catch { return null; }
 };
 
 // ── Batch polling helper ────────────────────────────────────────────────────
@@ -237,7 +231,7 @@ function TabelaEstudantesGerenciamento({ estudantes, calcularIdade }: { estudant
 // ── Componente principal ────────────────────────────────────────────────────
 
 export default function TurmasPainel() {
-  const [user] = useState<MeuPerfilResponse | null>(() => getUserFromCookie());
+  const [user] = useState<MeuPerfilResponse | null>(() => lerPerfil());
   const [expandedNivel, setExpandedNivel] = useState<string | null>(null);
   const [expandedCurso, setExpandedCurso] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -801,8 +795,7 @@ export default function TurmasPainel() {
             {turmaEmFoco.status !== "deletado" && (
               addingTo === turmaEmFoco.codigo_turma ? (
                 <div className="flex gap-2 items-center">
-                  <input type="text" value={codigoAdd} onChange={e => setCodigoAdd(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAdd(turmaEmFoco.codigo_turma); } }} placeholder="Código do estudante" list="estudantes-list-dp" className="flex-1 text-sm px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-500 dark:bg-gray-700 dark:text-white" />
-                  <datalist id="estudantes-list-dp">{estudantesParaAdicionar.map(e => <option key={e.codigo_estudante} value={e.codigo_estudante}>{e.nome}</option>)}</datalist>
+                  <div className="min-w-0 flex-1"><SearchableSelect ariaLabel="Estudante" value={codigoAdd} onChange={(v) => setCodigoAdd(v)} options={estudantesParaAdicionar.map((e) => ({ value: e.codigo_estudante, label: `${e.nome || e.codigo_estudante} (${e.codigo_estudante})` }))} placeholder="Nome ou código do estudante" isClearable /></div>
                   <button onClick={() => handleAdd(turmaEmFoco.codigo_turma)} disabled={adicionando || !codigoAdd.trim()} className="px-3 py-1.5 text-sm bg-brand-500 text-white rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors">{adicionando ? "…" : "Adicionar"}</button>
                   <button onClick={() => { setAddingTo(null); setCodigoAdd(""); }} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">Cancelar</button>
                 </div>

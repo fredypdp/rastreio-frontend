@@ -130,7 +130,7 @@ export default function SolicitacoesPageContent() {
       consultasService
         .listarAcademias({ status: "ativo" })
         .then((response) => setAcademias(response.academias ?? []))
-        .catch((err) => setError(formatApiError(err, "Não foi possível carregar as academias.")));
+        .catch((err) => setError(formatApiError(err, "Não foi possível carregar as instituições.")));
     }
   }, [isAdmin, loading]);
 
@@ -271,7 +271,7 @@ export default function SolicitacoesPageContent() {
     const aprovar = action === "aprovar";
     setPedidoDeTexto({
       titulo: `${aprovar ? "Aprovar" : "Reprovar"}: ${tipoLabel(item.tipo)}`,
-      rotulo: aprovar ? "Observação da academia" : "Motivo da reprovação",
+      rotulo: aprovar ? "Observação da instituição" : "Motivo da reprovação",
       obrigatorio: !aprovar,
       confirmar: aprovar ? "Aprovar" : "Reprovar",
       executar: (texto) => void enviarDecisao(item, action, texto),
@@ -324,7 +324,7 @@ export default function SolicitacoesPageContent() {
         {isAdmin && (
           <section className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:grid-cols-[1fr_auto] md:items-end">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Academia
+              Instituição
               <div className="mt-1">
                 <SearchableSelect
                   value={academiaSelecionada}
@@ -333,7 +333,7 @@ export default function SolicitacoesPageContent() {
                     setAcademiaSelecionada(value);
                     setItems([]);
                   }}
-                  placeholder="Selecione a academia"
+                  placeholder="Selecione a instituição"
                   isSearchable={false}
                 />
               </div>
@@ -370,7 +370,7 @@ export default function SolicitacoesPageContent() {
                 <SearchableSelect value={tipo} options={tipos} onChange={(value) => setTipo(value as SolicitacaoStatusAcademicoTipo)} isSearchable={false} />
               </div>
             </label>
-            {tipo === "revinculacao" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Código da academia<input value={codigoAcademia} onChange={(e) => setCodigoAcademia(e.target.value)} required className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
+            {tipo === "revinculacao" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Código da instituição<input value={codigoAcademia} onChange={(e) => setCodigoAcademia(e.target.value)} required className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
             {tipo === "revinculacao" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Tipo de ensino<div className="mt-1"><SearchableSelect value={tipoEnsino} options={tiposEnsino} onChange={(value) => setTipoEnsino(value as TipoEnsino | "")} isSearchable={false} /></div></label>}
             {tipo === "revinculacao" && tipoEnsino === "medio" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Curso médio (opcional)<input value={cursoMedioId} onChange={(e) => setCursoMedioId(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
             {tipo === "revinculacao" && tipoEnsino === "superior" && <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Curso superior (opcional)<input value={cursoSuperiorId} onChange={(e) => setCursoSuperiorId(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 bg-transparent p-2.5 dark:border-gray-700" /></label>}
@@ -397,7 +397,7 @@ export default function SolicitacoesPageContent() {
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-                <thead className="bg-gray-50 dark:bg-gray-900/40"><tr>{["Código", "Campo", "Status", "Estudante", ...(isAcademia ? [] : ["Academia"]), "Valor solicitado", "Criada em", "Ações"].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{h}</th>)}</tr></thead>
+                <thead className="bg-gray-50 dark:bg-gray-900/40"><tr>{["Código", "Campo", "Status", "Estudante", ...(isAcademia ? [] : ["Instituição"]), "Valor solicitado", "Criada em", "Ações"].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{h}</th>)}</tr></thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                   {editItems.map((item) => <tr key={item.codigo_solicitacao}>
                     <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">{item.codigo_solicitacao}</td>
@@ -420,7 +420,7 @@ export default function SolicitacoesPageContent() {
           <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
             <BotaoVoltar onClick={() => { setEditSelecionadaCodigo(null); setDocumentoAberto((atual) => { if (atual?.url) URL.revokeObjectURL(atual.url); return null; }); }} />
             <div className="flex flex-wrap justify-between gap-3 border-b border-gray-100 pb-4 dark:border-gray-800"><div><h3 className="text-lg font-semibold text-gray-900 dark:text-white">{camposEdicaoLabel[editSelecionada.campo] ?? editSelecionada.campo}</h3><p className="text-sm text-gray-500">{editSelecionada.codigo_solicitacao} · {editSelecionada.codigo_estudante}</p></div><span className={`h-fit rounded-full px-3 py-1 text-xs font-medium ${statusClass[editSelecionada.status] ?? statusClass.cancelada}`}>{editSelecionada.status}</span></div>
-            <div className="grid gap-3 text-sm md:grid-cols-2"><Info label="Valor atual" value={editSelecionada.valor_atual || "—"} /><Info label="Valor solicitado" value={editSelecionada.valor_solicitado || "—"} /><Info label="Academia" value={editSelecionada.codigo_academia} /><Info label="Criada em" value={formatDate(editSelecionada.created_at)} /></div>
+            <div className="grid gap-3 text-sm md:grid-cols-2"><Info label="Valor atual" value={editSelecionada.valor_atual || "—"} /><Info label="Valor solicitado" value={editSelecionada.valor_solicitado || "—"} /><Info label="Instituição" value={editSelecionada.codigo_academia} /><Info label="Criada em" value={formatDate(editSelecionada.created_at)} /></div>
             <div className="rounded-lg bg-gray-50 p-3 dark:bg-gray-950"><h4 className="mb-2 text-xs font-semibold uppercase text-gray-500">Documento PDF</h4><div className="flex flex-wrap gap-2"><button type="button" onClick={() => abrirDocumentoEdicao(editSelecionada)} disabled={documentoAbrindo} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{documentoAbrindo ? "Abrindo..." : "Visualizar PDF"}</button><button type="button" onClick={() => baixarDocumentoEdicao(editSelecionada)} disabled={documentoBaixando} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium dark:border-gray-700 dark:text-gray-200 disabled:opacity-60">{documentoBaixando ? "Baixando..." : "Baixar PDF"}</button></div>{documentoAberto && <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"><div className="flex items-center justify-between border-b border-gray-200 px-3 py-2 dark:border-gray-700"><span className="text-sm font-semibold text-gray-800 dark:text-white/90">{documentoAberto.titulo}</span><button type="button" onClick={() => setDocumentoAberto((atual) => { if (atual?.url) URL.revokeObjectURL(atual.url); return null; })} className="rounded-lg px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">Fechar</button></div><iframe title={`Pré-visualização de ${documentoAberto.titulo}`} src={documentoAberto.url} className="h-[70vh] w-full bg-white" /></div>}</div>
             {editSelecionada.status === "pendente" && <div className="flex flex-col gap-2 border-t border-gray-100 pt-4 dark:border-gray-800 sm:flex-row"><button type="button" onClick={() => decidirEdicao(editSelecionada, "aprovar")} disabled={saving} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Aprovar</button><button type="button" onClick={() => decidirEdicao(editSelecionada, "reprovar")} disabled={saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Reprovar</button></div>}
           </section>
@@ -432,7 +432,7 @@ export default function SolicitacoesPageContent() {
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-900/40"><tr>{["Código", "Tipo", "Status", "Estudante", ...(isAcademia ? [] : ["Academia"]), "Motivo", "Criada em", "Ações"].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{h}</th>)}</tr></thead>
+              <thead className="bg-gray-50 dark:bg-gray-900/40"><tr>{["Código", "Tipo", "Status", "Estudante", ...(isAcademia ? [] : ["Instituição"]), "Motivo", "Criada em", "Ações"].map((h) => <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {itemsDaAba.map((item) => <tr key={item.codigo_solicitacao}>
                   <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">{item.codigo_solicitacao}</td>

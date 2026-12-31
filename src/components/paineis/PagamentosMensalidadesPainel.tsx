@@ -77,7 +77,7 @@ export default function PagamentosMensalidadesPainel() {
           ) : anosLetivosErro ? (
             <Alert variant="error" title="Finanças" message={anosLetivosErro} />
           ) : anosLetivos.length === 0 ? (
-            <EmptyState title="Nenhum ano letivo encontrado." description="Esta academia ainda não teve nenhum ano letivo definido." />
+            <EmptyState title="Nenhum ano letivo encontrado." description="Esta instituição ainda não teve nenhum ano letivo definido." />
           ) : (
             <SubtelasMenu
               opcoes={anosLetivos.map((a) => ({

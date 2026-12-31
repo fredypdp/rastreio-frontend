@@ -9,6 +9,7 @@ import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import type { ConfiguracaoSistemaItem } from "@/types/api";
+import SearchableSelect from "@/components/form/SearchableSelect";
 import {
   ORIGEM_LABEL,
   ORIGEM_COLOR,
@@ -133,20 +134,11 @@ export default function SistemaConfiguracoesSection() {
     let campo: React.ReactNode;
     if (item.tipo === "booleano") {
       campo = (
-        <select id={id} value={valorEditor} onChange={(e) => setValorEditor(e.target.value)} disabled={salvando} className={INPUT_CLASS}>
-          <option value="true">Sim</option>
-          <option value="false">Não</option>
-        </select>
+        <SearchableSelect inputId={id} value={valorEditor} onChange={(v) => setValorEditor(v)} isDisabled={salvando} options={[{ value: "true", label: "Sim" }, { value: "false", label: "Não" }]} isSearchable={false} />
       );
     } else if (item.opcoes && item.opcoes.length > 0) {
       campo = (
-        <select id={id} value={valorEditor} onChange={(e) => setValorEditor(e.target.value)} disabled={salvando} className={INPUT_CLASS}>
-          {item.opcoes.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
+        <SearchableSelect inputId={id} value={valorEditor} onChange={(v) => setValorEditor(v)} isDisabled={salvando} options={item.opcoes.map((o) => ({ value: o, label: o }))} isSearchable={false} />
       );
     } else if (item.tipo === "numero") {
       campo = (

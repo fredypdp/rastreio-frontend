@@ -53,7 +53,7 @@ export default function CotaDoSpuri() {
 
   const numeros = [
     ["Saldo no provedor", dados.saldo_provedor],
-    ["Reservado às academias", dados.reservado_academias],
+    ["Reservado às instituições", dados.reservado_academias],
     ["Disponível do Spuri", dados.disponivel_spuri],
   ] as const;
 
@@ -74,7 +74,7 @@ export default function CotaDoSpuri() {
       )}
       {dados.postpaid && <Alert variant="error" title="Conta pós-paga" message="O provedor respondeu que a conta é pós-paga. O envio de SMS está parado até se decidir como tratar o saldo." />}
       {dados.tem_leitura && dados.disponivel_spuri < 0 && (
-        <Alert variant="warning" title="Carregue a conta" message="As academias têm mais SMS por usar do que o saldo no provedor." />
+        <Alert variant="warning" title="Carregue a conta" message="As instituições têm mais SMS por usar do que o saldo no provedor." />
       )}
       {dados.tem_leitura && (
         <dl className="grid gap-4 sm:grid-cols-3">

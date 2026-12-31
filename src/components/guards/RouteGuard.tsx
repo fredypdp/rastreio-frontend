@@ -6,33 +6,17 @@ import { useRouter, usePathname } from 'next/navigation';
 import { checkRoutePermission } from '@/lib/route-guards';
 import { tokenStorage } from '@/lib/api';
 import { useUserCookie } from '@/hooks/useUserCookie';
-
-interface RouteGuardProps {
-  children: React.ReactNode;
-}
+import { recarregarPerfil } from '@/lib/sessao/perfil-store';
+import EsqueletoDaPagina from '@/components/common/EsqueletoDaPagina';
 
 /**
- * Loading component reutilizável
+ * Protege a ÁREA DE CONTEÚDO do painel: a barra e o cabeçalho abrem logo; o
+ * conteúdo só é montado quando se sabe quem é e se a página é dele.
  */
-function LoadingScreen({ message = "Carregando..." }: { message?: string }) {
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="flex flex-col items-center gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Componente que protege rotas baseado no tipo de usuário
- * Versão otimizada - sem setState síncrono, sem estado local
- */
-export default function RouteGuard({ children }: RouteGuardProps) {
+export default function RouteGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading: loadingUser } = useUserCookie();
+  const { user, loading: loadingUser, erro } = useUserCookie();
   const redirectedRef = useRef<string | null>(null);
 
   // Calcular permissão baseado no estado atual
@@ -57,22 +41,35 @@ export default function RouteGuard({ children }: RouteGuardProps) {
 
   // Lidar com redirecionamento
   useEffect(() => {
-    if (loadingUser) return; // Aguardar carregar usuário
+    // Sem perfil (a caminho ou falhou) não há como decidir: não se redireciona.
+    if (loadingUser || erro) return;
 
     if (!allowed && redirectTo && redirectedRef.current !== redirectTo) {
       redirectedRef.current = redirectTo;
       router.push(redirectTo);
     }
-  }, [allowed, redirectTo, pathname, router, loadingUser]);
+  }, [allowed, redirectTo, pathname, router, loadingUser, erro]);
 
-  // Estados de renderização
-  if (loadingUser) {
-    return <LoadingScreen message="Espere um pouco..." />;
+  if (loadingUser) return <EsqueletoDaPagina />;
+
+  if (erro) {
+    return (
+      <div role="alert" className="rounded-2xl border border-gray-200 bg-white p-8 text-center dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">Não foi possível carregar os seus dados</h2>
+        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Verifique a ligação à internet e tente novamente.</p>
+        <div className="mt-4 flex justify-center gap-3">
+          <button type="button" onClick={() => void recarregarPerfil()} className="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">
+            Tentar novamente
+          </button>
+          <button type="button" onClick={() => { tokenStorage.remove(); router.push('/login'); }} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 dark:border-gray-700 dark:text-gray-300">
+            Sair
+          </button>
+        </div>
+      </div>
+    );
   }
 
-  if (!allowed) {
-    return <LoadingScreen message="Redirecionando..." />;
-  }
+  if (!allowed) return <EsqueletoDaPagina aviso="Redirecionando..." />;
 
   return <>{children}</>;
 }

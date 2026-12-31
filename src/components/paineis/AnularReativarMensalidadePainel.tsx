@@ -27,8 +27,8 @@ export default function AnularReativarMensalidadePainel({ acao }: { acao: "anula
   const codigoAcademia = user?.academia?.codigo_academia ?? "";
 
   if (loading) return <LoadingState label="Carregando..." />;
-  if (!isAcademia && !isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Academia"]} message="A gestão de cobranças é exclusiva de administradores FPP e academias." />;
-  if (isFpp) return <UnauthorizedAccess requiredTypes={["Academia"]} message="A gestão de cobranças pertence a cada academia — indisponível para o administrador FPP." />;
+  if (!isAcademia && !isFpp) return <UnauthorizedAccess requiredTypes={["Admin FPP", "Instituição"]} message="A gestão de cobranças é exclusiva de administradores FPP e instituições." />;
+  if (isFpp) return <UnauthorizedAccess requiredTypes={["Instituição"]} message="A gestão de cobranças pertence a cada instituição — indisponível para o administrador FPP." />;
 
   return (
     <SubtelaPanel title={TITULO[acao]} icon={acao === "anular" ? "mdi:close-circle-outline" : "mdi:reload"} onVoltar="/financas/gestao-cobrancas">

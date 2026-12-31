@@ -57,7 +57,7 @@ function montarLinhasInstrucoes(contexto: ContextoModelo): (string | undefined)[
   const linhas: (string | undefined)[][] = [
     ['Modelo de Cadastro em Massa de Estudantes — Spuri'],
     [],
-    ['Academia', contexto.nomeAcademia],
+    ['Instituição', contexto.nomeAcademia],
   ];
 
   if (contexto.modoCadastro === 'turma' && contexto.codigoTurma) {

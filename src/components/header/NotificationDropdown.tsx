@@ -46,9 +46,9 @@ const TONE_CONFIG: Record<NotifTone, { bg: string; dot: string; label: string }>
 
 function jobTypeLabel(type?: string): string {
   const map: Record<string, string> = {
-    register_academia_batch:         "Academias",
-    ativar_academia_batch:           "Ativação academias",
-    desativar_academia_batch:        "Desativação academias",
+    register_academia_batch:         "Instituições",
+    ativar_academia_batch:           "Ativação instituições",
+    desativar_academia_batch:        "Desativação instituições",
     register_estudante_batch:        "Estudantes",
     registrar_nota_batch:            "Notas",
     atualizar_nota_batch:            "Atualização notas",

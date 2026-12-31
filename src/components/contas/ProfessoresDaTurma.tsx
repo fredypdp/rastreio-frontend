@@ -16,9 +16,8 @@ import { useUserCookie } from "@/hooks/useUserCookie";
 import { temPermissao } from "@/lib/perfil-efetivo";
 import type { MateriaDaTurmaComProfessor } from "@/types/contas";
 import { useTermos } from "@/hooks/useTermos";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
-const CLASSE_SELECT =
-  "h-10 w-full min-w-[12rem] rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma: string; ativa: boolean }) {
   const termos = useTermos();
@@ -90,17 +89,7 @@ export default function ProfessoresDaTurma({ codigoTurma, ativa }: { codigoTurma
                   <div className="flex flex-wrap items-center gap-2">
                     {outros.length > 0 ? (
                       <>
-                        <select
-                          aria-label={`Professor de ${m.materia}`}
-                          className={CLASSE_SELECT}
-                          value={escolha[m.materia_id] ?? ""}
-                          onChange={(e) => setEscolha((s) => ({ ...s, [m.materia_id]: e.target.value }))}
-                        >
-                          <option value="">{m.professor ? "Trocar por…" : "Escolher professor…"}</option>
-                          {outros.map((c) => (
-                            <option key={c.id} value={c.id}>{c.nome} ({c.codigo})</option>
-                          ))}
-                        </select>
+                        <SearchableSelect ariaLabel={`Professor de ${m.materia}`} value={escolha[m.materia_id] ?? ""} onChange={(v) => setEscolha((s) => ({ ...s, [m.materia_id]: v }))} options={outros.map((c) => ({ value: c.id, label: `${c.nome} (${c.codigo})` }))} placeholder={m.professor ? "Trocar por…" : "Escolher professor…"} />
                         <Button size="sm" disabled={!escolha[m.materia_id] || ocupado === m.materia_id} onClick={() => definir(m, escolha[m.materia_id])}>
                           {m.professor ? "Trocar" : "Definir"}
                         </Button>

@@ -53,7 +53,9 @@ export function ModulosProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: carregandoUsuario } = useUserCookie();
   const pathname = usePathname();
   const aplicavel = !!user && user.tipo !== "admin";
-  const [carregando, setCarregando] = useState(true);
+  // Enquanto o servidor não responde uma vez, não se sabe que módulos a academia tem.
+  const [respondido, setRespondido] = useState(false);
+  const carregando = !respondido;
   const [erro, setErro] = useState(false);
   const [modulos, setModulos] = useState<EstadoModulo[]>([]);
   const [podeContratar, setPodeContratar] = useState(false);
@@ -72,16 +74,12 @@ export function ModulosProvider({ children }: { children: React.ReactNode }) {
     } catch {
       setErro(true);
     } finally {
-      setCarregando(false);
+      setRespondido(true);
     }
   }, []);
 
   useEffect(() => {
-    if (carregandoUsuario) return;
-    if (!aplicavel) {
-      setCarregando(false);
-      return;
-    }
+    if (carregandoUsuario || !aplicavel) return;
     if (Date.now() - ultimaConsulta.current < INTERVALO_MINIMO_MS && ultimaConsulta.current !== 0) return;
     void recarregar();
   }, [carregandoUsuario, aplicavel, pathname, recarregar]);

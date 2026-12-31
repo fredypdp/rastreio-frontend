@@ -307,8 +307,8 @@ function AcademiaDetalhe({
       <Icon icon="mdi:clipboard-check-outline" width={36} className="mx-auto mb-2 text-gray-300 dark:text-gray-700" />
       <p className="text-sm text-gray-400">
         {anoLetivoSel
-          ? `Nenhuma avaliação registada em ${anoLetivoSel.replace("_", "/")} para esta academia.`
-          : "Nenhuma avaliação registada para esta academia."}
+          ? `Nenhuma avaliação registada em ${anoLetivoSel.replace("_", "/")} para esta instituição.`
+          : "Nenhuma avaliação registada para esta instituição."}
       </p>
     </div>
   );
@@ -471,7 +471,7 @@ export default function AvaliacoesFinaisAdmin() {
     return [];
   }
 
-  if (loadAcads) return <LoadingSpinner message="Carregando academias..." />;
+  if (loadAcads) return <LoadingSpinner message="Carregando instituições..." />;
 
   // ── Províncias ──
   if (layer.type === "provincias") {
@@ -480,7 +480,7 @@ export default function AvaliacoesFinaisAdmin() {
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Avaliações Finais</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma província para explorar as academias</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Selecione uma província para explorar as instituições</p>
           </div>
           <AnoLetivoSelector anosDisponiveis={anosGlobais} anoSelecionado={anoLetivoGlobal} onChange={v => { setAnoLetivoGlobal(v); carregarAvaliacoes({ ano_letivo: v || undefined, token }); }} />
         </div>
@@ -494,7 +494,7 @@ export default function AvaliacoesFinaisAdmin() {
                 key={prov}
                 icon="mdi:map-marker-radius"
                 title={nomeProvincia(prov)}
-                subtitle={`${acads.length} academia(s) · ${avsProvd.length} avaliação(ões)`}
+                subtitle={`${acads.length} instituição(ões) · ${avsProvd.length} avaliação(ões)`}
                 stats={{ approved: avsProvd.filter(a => a.aprovado).length, reprovated: avsProvd.filter(a => !a.aprovado).length }}
                 onClick={() => setLayer({ type: "academias", provincia: prov })}
               />
@@ -516,7 +516,7 @@ export default function AvaliacoesFinaisAdmin() {
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{nomeProvincia(provincia)}</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{acads.length} academia(s) nesta província</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{acads.length} instituição(ões) nesta província</p>
           </div>
           {anoLetivoGlobal && <FilterTag label="Ano letivo" value={anoLetivoGlobal.replace("_", "/")} />}
         </div>

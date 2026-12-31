@@ -19,7 +19,7 @@ const getApiErrorMessage = (error: any, fallback: string) => {
 
   if (detail?.field === "anos_academicos") {
     if (detail.code === "estudantes_ativos_vinculados") return "Não foi possível remover este ano porque existem estudantes ativos nele.";
-    if (detail.code === "remocao_invalida") return "A academia precisa manter pelo menos um ano ativo.";
+    if (detail.code === "remocao_invalida") return "A instituição precisa manter pelo menos um ano ativo.";
     if (detail.code === "formato_invalido") return "Escolha apenas anos do Ensino Primário e Iº Ciclo (1ª a 9ª Classe).";
     if (detail.code === "campo_obrigatorio") return "Selecione pelo menos um ano antes de continuar.";
   }
@@ -47,7 +47,8 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
   } = useApi(academiaService.getAnoLetivo);
 
   const buscarAnoLetivo = useCallback(() => {
-    _buscarAnoLetivo();
+    // Antes de haver ano letivo definido o servidor responde 404: não é uma falha.
+    _buscarAnoLetivo().catch(() => undefined);
   }, [_buscarAnoLetivo]);
 
   const {
@@ -135,7 +136,7 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
   const alterarAnosFundamentais = async (modo: "add" | "remove", anos = anosFundSelecionados) => {
     if (!anos.length) { setErroAnosFund("Selecione pelo menos um ano antes de continuar."); return; }
     if (modo === "remove" && anosFundamentais.filter(ano => !anos.includes(ano)).length === 0) {
-      setErroAnosFund("A academia deve manter ao menos um ano fundamental ativo.");
+      setErroAnosFund("A instituição deve manter ao menos um ano fundamental ativo.");
       return;
     }
     setLoadingAnosFund(true);
@@ -306,7 +307,7 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
           {!loadingAtual && !valorAtual && anoLetivoOficial && (
             <p className="mb-4 text-sm text-brand-600 dark:text-brand-300">
               Ano letivo oficial do sistema:{" "}
-              <strong>{formatAnoLetivo(anoLetivoOficial)}</strong>. Selecione-o abaixo para confirmar explicitamente a configuração da academia.
+              <strong>{formatAnoLetivo(anoLetivoOficial)}</strong>. Selecione-o abaixo para confirmar explicitamente a configuração da instituição.
             </p>
           )}
 
@@ -314,7 +315,7 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
             <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-900/20">
               <Icon icon="mdi:alert-outline" width="18px" className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <p className="text-sm text-amber-700 dark:text-amber-300">
-                Atenção: depois de definir o ano letivo da academia não há como voltar pela interface. Confirme o intervalo antes de guardar.
+                Atenção: depois de definir o ano letivo da instituição não há como voltar pela interface. Confirme o intervalo antes de guardar.
               </p>
             </div>
           )}
@@ -418,7 +419,7 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   Tipo
                   <span className="ml-1.5 text-sm font-normal text-gray-400 dark:text-gray-500">
-                    (definido pela academia)
+                    (definido pela instituição)
                   </span>
                 </label>
                 <div className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 px-3 py-2.5 text-sm flex items-center gap-2 select-none">
@@ -518,7 +519,7 @@ export default function AcademiaSection({ section = "all" }: { section?: Academi
                 Finalização do ano letivo
               </h3>
               <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-                Finalize somente depois de encerrar notas, faltas e avaliações. Esta é a ação que encerra o ano atual e avança automaticamente a academia para o próximo ano letivo, respeitando a janela operacional do período configurado.
+                Finalize somente depois de encerrar notas, faltas e avaliações. Esta é a ação que encerra o ano atual e avança automaticamente a instituição para o próximo ano letivo, respeitando a janela operacional do período configurado.
               </p>
             </div>
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-sm font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">

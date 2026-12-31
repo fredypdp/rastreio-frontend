@@ -7,6 +7,7 @@ import { formatApiError } from "@/lib/api/client";
 import { envioSmsService } from "@/lib/api/modulos-service";
 import { academiaService } from "@/lib/api/services";
 import type { FiltrosDeEnvio, PedidoDeEnvioSms, PreviaDeEnvioSms, TipoDeDestinatario, UsuarioDoEnvio } from "@/types/modulos";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 const CITACAO = "[usuario.nome]";
 const LIMITE = 160;
@@ -25,17 +26,10 @@ const campo = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-
 
 function Seletor({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: string; opcoes: Opcao[]; aoMudar: (v: string) => void }) {
   return (
-    <label className="block text-sm text-gray-700 dark:text-gray-300">
+    <div className="block text-sm text-gray-700 dark:text-gray-300">
       {rotulo}
-      <select className={`${campo} mt-1`} value={valor} onChange={(e) => aoMudar(e.target.value)}>
-        <option value="">Todos</option>
-        {opcoes.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.nome}
-          </option>
-        ))}
-      </select>
-    </label>
+      <div className="mt-1"><SearchableSelect ariaLabel={rotulo} value={valor} onChange={(v) => aoMudar(v)} options={[{ value: "", label: "Todos" }, ...opcoes.map((o) => ({ value: o.id, label: o.nome }))]} /></div>
+    </div>
   );
 }
 

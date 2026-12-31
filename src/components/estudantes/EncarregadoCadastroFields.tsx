@@ -4,13 +4,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
-import BirthDatePicker from '@/components/form/BirthDatePicker';
 import DocumentUpload from '@/components/form/DocumentUpload';
 import SeletorTipoDocumento from '@/components/documentos/SeletorTipoDocumento';
 import { ROTULO_DOCUMENTO, erroDoNumero, normalizarNumeroDocumento, passaporteValido, type TipoDocumento } from '@/lib/documento-identificacao';
 import { encarregadoService } from '@/lib/api';
 import { ROTULOS_RELACAO } from '@/types/contas';
 import type { BlocoEncarregado, RelacaoEncarregado } from '@/types/contas';
+import DatePicker, { ontemIso } from '@/components/form/DatePicker';
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 /** Estado do bloco no formulário (todos os campos como texto). */
 export interface EncarregadoForm {
@@ -48,8 +49,6 @@ export type EstadoEncarregado =
 /** A conta já tem o documento: nada é pedido nem enviado de novo. */
 export const documentoJaNaConta = (estado: EstadoEncarregado) => estado.tipo === 'existente' && !!estado.documentoCompleto;
 
-const CLASSE_SELECT =
-  'h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
 
 const soDigitos = (v: string) => v.replace(/\D/g, '').slice(0, 9);
 
@@ -180,10 +179,7 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
         </div>
         <div>
           <Label>Relação com o estudante (opcional)</Label>
-          <select className={CLASSE_SELECT} value={valor.relacao} disabled={disabled} onChange={(e) => set('relacao', e.target.value as RelacaoEncarregado | '')}>
-            <option value="">Não informar</option>
-            {(Object.keys(ROTULOS_RELACAO) as RelacaoEncarregado[]).map((r) => <option key={r} value={r}>{ROTULOS_RELACAO[r]}</option>)}
-          </select>
+          <SearchableSelect ariaLabel="Relação com o estudante" value={valor.relacao} onChange={(v) => set('relacao', v as RelacaoEncarregado | '')} options={[{ value: '', label: 'Não informar' }, ...(Object.keys(ROTULOS_RELACAO) as RelacaoEncarregado[]).map((r) => ({ value: r as string, label: ROTULOS_RELACAO[r] }))]} isSearchable={false} disabled={disabled} />
         </div>
         {valor.relacao === 'outro' && (
           <div className="sm:col-span-2">
@@ -211,13 +207,10 @@ export default function EncarregadoCadastroFields({ valor, onChange, estado, onE
           </div>
           <div>
             <Label>Género *</Label>
-            <select className={CLASSE_SELECT} value={valor.genero} disabled={disabled} onChange={(e) => set('genero', e.target.value as EncarregadoForm['genero'])}>
-              <option value="feminino">Feminino</option>
-              <option value="masculino">Masculino</option>
-            </select>
+            <SearchableSelect ariaLabel="Género" value={valor.genero} onChange={(v) => set('genero', v as EncarregadoForm['genero'])} options={[{ value: 'feminino', label: 'Feminino' }, { value: 'masculino', label: 'Masculino' }]} isSearchable={false} disabled={disabled} />
           </div>
           <div>
-            <BirthDatePicker id="encarregado-data-nascimento" label="Data de nascimento * (mín. 18 anos)" value={valor.data_nascimento} onChange={(v) => set('data_nascimento', v)} disabled={disabled} />
+            <DatePicker id="encarregado-data-nascimento" label="Data de nascimento * (mín. 18 anos)" max={ontemIso()} value={valor.data_nascimento} onChange={(v) => set('data_nascimento', v)} disabled={disabled} />
           </div>
           <div className="sm:col-span-2">
             <Label>E-mail do encarregado (opcional)</Label>

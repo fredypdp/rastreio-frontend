@@ -40,7 +40,7 @@ const PROJECTIONS: ProjectionMeta[] = [
   {
     name: "anos_letivos_academia",
     label: "Anos letivos",
-    description: "Anos letivos de cada academia.",
+    description: "Anos letivos de cada instituição.",
     tier: 1,
   },
   {
@@ -52,7 +52,7 @@ const PROJECTIONS: ProjectionMeta[] = [
   {
     name: "estudante_vinculos",
     label: "Vínculos de estudantes",
-    description: "Vínculos dos estudantes com as academias.",
+    description: "Vínculos dos estudantes com as instituições.",
     tier: 2,
   },
   {
@@ -96,19 +96,19 @@ const PROJECTIONS: ProjectionMeta[] = [
   {
     name: "mensagens_comunicacao",
     label: "Mensagens",
-    description: "Mensagens de comunicação enviadas pelas academias.",
+    description: "Mensagens de comunicação enviadas pelas instituições.",
     tier: 6,
   },
   {
     name: "remetentes_comunicacao",
     label: "Remetentes",
-    description: "Remetentes de comunicação de cada academia.",
+    description: "Remetentes de comunicação de cada instituição.",
     tier: 6,
   },
   {
     name: "solicitacoes_alteracao_nif_academia",
     label: "Solicitações de NIF",
-    description: "Pedidos de alteração de NIF das academias.",
+    description: "Pedidos de alteração de NIF das instituições.",
     tier: 6,
   },
   {
@@ -661,7 +661,7 @@ export function GlobalAcademicYearCard({ isFPP }: { isFPP: boolean }) {
             Ano letivo oficial global
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-            Responsabilidade do admin FPP: definir a referência inicial obrigatória por tipo. Depois disso, o global evolui automaticamente quando as academias finalizam seus anos letivos e ficam alinhadas.
+            Responsabilidade do admin FPP: definir a referência inicial obrigatória por tipo. Depois disso, o global evolui automaticamente quando as instituições finalizam seus anos letivos e ficam alinhadas.
           </p>
         </div>
         <span className={`inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold ${isFPP ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"}`}>
@@ -694,8 +694,8 @@ export function GlobalAcademicYearCard({ isFPP }: { isFPP: boolean }) {
                     </div>
                     <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
                       {anoTipo
-                        ? "A evolução deste tipo passa a ser automática quando todas as academias aplicáveis finalizam e ficam alinhadas."
-                        : "Defina a referência inicial deste tipo antes de as academias configurarem seus próprios anos letivos."}
+                        ? "A evolução deste tipo passa a ser automática quando todas as instituições aplicáveis finalizam e ficam alinhadas."
+                        : "Defina a referência inicial deste tipo antes de as instituições configurarem seus próprios anos letivos."}
                     </p>
                     {historicoTipo.length > 0 && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Histórico: {historicoTipo.map((item) => formatAnoLetivo(item)).join(", ")}</p>}
                     {!anoTipo && (
@@ -774,7 +774,7 @@ export function GlobalAcademicYearCard({ isFPP }: { isFPP: boolean }) {
                       <p className="font-semibold text-gray-800 dark:text-white">{limite?.minimo_global_permitido ? formatAnoLetivo(limite.minimo_global_permitido) : "—"}</p>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Academias finalizadas: {limite?.academias_finalizadas ?? 0}/{limite?.academias_total ?? 0}</p>
+                  <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Instituições finalizadas: {limite?.academias_finalizadas ?? 0}/{limite?.academias_total ?? 0}</p>
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{descreverJanelaFinalizacao(periodos[type])}</p>
                 </div>
               );

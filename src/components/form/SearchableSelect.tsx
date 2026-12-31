@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import AsyncSelect from "react-select/async";
 import Select, { type GroupBase, type Props as SelectProps, type StylesConfig } from "react-select";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -11,9 +12,12 @@ export type SearchableSelectOption<T extends string = string> = {
   disabled?: boolean;
 };
 
+// O ÚNICO seletor do sistema (Parte 43 do Plano 2), nas versões pesquisável e não pesquisável
+// (`isSearchable={false}`), e o único ficheiro que importa o react-select. Nunca um seletor nativo,
+// uma datalist nem outra adaptação.
 type SearchableSelectProps<T extends string = string> = {
   value?: T | "" | null;
-  options: SearchableSelectOption<T>[];
+  options?: SearchableSelectOption<T>[];
   onChange: (value: T | "") => void;
   placeholder?: string;
   isDisabled?: boolean;
@@ -25,7 +29,14 @@ type SearchableSelectProps<T extends string = string> = {
   inputId?: string;
   name?: string;
   noOptionsMessage?: SelectProps<SearchableSelectOption<T>, false>["noOptionsMessage"];
+  /** Nome acessível, quando não há um <label> ligado por `inputId`. */
+  ariaLabel?: string;
+  /** Busca no servidor: com ela, `options` não é usado e a lista vem do que a pessoa escreve. */
+  onSearch?: (termo: string) => Promise<SearchableSelectOption<T>[]>;
 };
+
+const CARACTERES_MINIMOS = 2;
+const ESPERA_DA_BUSCA_MS = 300;
 
 export type SelectThemeColors = {
   background: string;
@@ -118,7 +129,7 @@ export const createStyles = <T extends string>(colors: SelectThemeColors): Style
   }),
   menuPortal: (base) => ({
     ...base,
-    zIndex: 9999,
+    zIndex: 100001,
     color: colors.foreground,
   }),
   menu: (base) => ({
@@ -190,7 +201,7 @@ export const createStyles = <T extends string>(colors: SelectThemeColors): Style
 
 export default function SearchableSelect<T extends string = string>({
   value,
-  options,
+  options = [],
   onChange,
   placeholder = "Selecione",
   isDisabled,
@@ -202,29 +213,74 @@ export default function SearchableSelect<T extends string = string>({
   inputId,
   name,
   noOptionsMessage,
+  ariaLabel,
+  onSearch,
 }: SearchableSelectProps<T>) {
   const { theme } = useTheme();
   const selectedOption = useMemo(() => options.find((option) => option.value === value) ?? null, [options, value]);
   const normalizedOptions = useMemo(() => options.map((option) => ({ ...option, isDisabled: option.isDisabled ?? option.disabled })), [options]);
   const styles = useMemo(() => createStyles<T>(selectThemeColors[theme]), [theme]);
 
+  // Na busca no servidor não há lista de onde tirar o rótulo do valor: guarda-se a escolha.
+  const [escolhida, setEscolhida] = useState<SearchableSelectOption<T> | null>(null);
+  const [valorAnterior, setValorAnterior] = useState(value);
+  if (value !== valorAnterior) {
+    setValorAnterior(value);
+    if (!value) setEscolhida(null); // o formulário limpou o campo por fora
+  }
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const comuns = {
+    inputId,
+    name,
+    instanceId: inputId ?? name,
+    "aria-label": ariaLabel,
+    "aria-invalid": !!error,
+    placeholder,
+    isDisabled: isDisabled ?? disabled,
+    isClearable,
+    styles,
+    // Fora do fluxo, para o menu não ficar cortado em diálogos e tabelas.
+    menuPortalTarget: typeof document === "undefined" ? undefined : document.body,
+    menuPlacement: "auto" as const,
+  };
+
+  const procurar = (digitado: string): Promise<SearchableSelectOption<T>[]> =>
+    new Promise((resolver) => {
+      if (espera.current) clearTimeout(espera.current);
+      const termo = digitado.trim();
+      if (!onSearch || termo.length < CARACTERES_MINIMOS) return resolver([]);
+      espera.current = setTimeout(() => {
+        onSearch(termo).then(resolver, () => resolver([]));
+      }, ESPERA_DA_BUSCA_MS);
+    });
+
   return (
     <div className="space-y-1">
-      <Select
-        inputId={inputId}
-        name={name}
-        instanceId={inputId ?? name}
-        value={selectedOption}
-        options={normalizedOptions}
-        onChange={(option) => onChange((option?.value ?? "") as T | "")}
-        placeholder={placeholder}
-        isDisabled={isDisabled ?? disabled}
-        isClearable={isClearable}
-        isSearchable={searchable ?? isSearchable}
-        styles={styles}
-        aria-invalid={!!error}
-        noOptionsMessage={noOptionsMessage ?? (() => "Nenhuma opção encontrada")}
-      />
+      {onSearch ? (
+        <AsyncSelect<SearchableSelectOption<T>, false>
+          {...comuns}
+          value={escolhida}
+          loadOptions={procurar}
+          cacheOptions
+          defaultOptions={false}
+          onChange={(option) => {
+            setEscolhida(option ?? null);
+            onChange((option?.value ?? "") as T | "");
+          }}
+          loadingMessage={() => "Buscando..."}
+          noOptionsMessage={({ inputValue }) => (inputValue.trim().length < CARACTERES_MINIMOS ? `Digite ao menos ${CARACTERES_MINIMOS} caracteres para buscar` : "Nenhum resultado")}
+        />
+      ) : (
+        <Select
+          {...comuns}
+          value={selectedOption}
+          options={normalizedOptions}
+          onChange={(option) => onChange((option?.value ?? "") as T | "")}
+          isSearchable={searchable ?? isSearchable}
+          noOptionsMessage={noOptionsMessage ?? (() => "Nenhuma opção encontrada")}
+        />
+      )}
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );

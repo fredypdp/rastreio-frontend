@@ -17,9 +17,9 @@ export default function AvisoContaDesvinculada() {
     >
       <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Conta desvinculada</p>
       <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
-        Neste momento não está vinculado a nenhuma academia. Pode consultar o seu histórico, pagar o que
+        Neste momento não está vinculado a nenhuma instituição. Pode consultar o seu histórico, pagar o que
         estiver em aberto e gerir a sua conta; {ACOES_DE_SITUACAO_ACADEMICA_ATIVAS
-          ? 'as restantes ações ficam indisponíveis até pedir a revinculação a uma academia.'
+          ? 'as restantes ações ficam indisponíveis até pedir a revinculação a uma instituição.'
           : 'as restantes ações ficam indisponíveis. O pedido de revinculação acadêmica está temporariamente indisponível.'}
       </p>
     </div>

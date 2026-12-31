@@ -96,7 +96,7 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
       const resposta = await consultasService.listarAcademias({ status: 'ativo', token });
       setAcademias((resposta.academias ?? []).map(mapAcadInfo));
     } catch (err) {
-      setErroAcademias(err instanceof Error ? err.message : 'Não foi possível carregar a lista de academias.');
+      setErroAcademias(err instanceof Error ? err.message : 'Não foi possível carregar a lista de instituições.');
     } finally {
       setCarregandoAcademias(false);
     }
@@ -168,7 +168,7 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
       cacheRef.current.set(codigo, dados);
       setDetalhe(dados);
     } catch (err) {
-      setErroDetalhe(err instanceof Error ? err.message : 'Não foi possível carregar os dados desta academia.');
+      setErroDetalhe(err instanceof Error ? err.message : 'Não foi possível carregar os dados desta instituição.');
     } finally {
       setCarregandoDetalhe(false);
     }
@@ -216,7 +216,7 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
       <div>
         <Breadcrumb />
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Selecione uma província para ver as academias.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Selecione uma província para ver as instituições.</p>
           <button
             onClick={carregarAcademias}
             disabled={carregandoAcademias}
@@ -228,14 +228,14 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
         </div>
         {carregandoAcademias && (
           <div className="flex items-center justify-center py-16 text-gray-400">
-            <Icon icon="mdi:loading" className="animate-spin mr-2" width={20} /> A carregar academias...
+            <Icon icon="mdi:loading" className="animate-spin mr-2" width={20} /> A carregar instituições...
           </div>
         )}
         {!carregandoAcademias && erroAcademias && (
           <div className="text-center py-10 text-red-500 text-sm">{erroAcademias}</div>
         )}
         {!carregandoAcademias && !erroAcademias && provinciasComAcademias.length === 0 && (
-          <div className="text-center py-10 text-gray-400 text-sm">Nenhuma academia ativa encontrada.</div>
+          <div className="text-center py-10 text-gray-400 text-sm">Nenhuma instituição ativa encontrada.</div>
         )}
         {!carregandoAcademias && !erroAcademias && provinciasComAcademias.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -251,7 +251,7 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
                     <Icon icon="mdi:map-marker-outline" width={20} className="text-brand-500" />
                     <span className="font-medium text-gray-800 dark:text-white">{nomeProvincia(codigo)}</span>
                   </span>
-                  <span className="text-xs text-gray-400">{total} academia{total !== 1 ? 's' : ''}</span>
+                  <span className="text-xs text-gray-400">{total} instituição{total !== 1 ? 's' : ''}</span>
                 </button>
               );
             })}
@@ -268,8 +268,8 @@ export default function EstudantesVistaEscalaAdmin({ onVerDetalhes }: {
     return (
       <div>
         <Breadcrumb />
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Selecione uma academia.</p>
-        {lista.length === 0 && <div className="text-center py-10 text-gray-400 text-sm">Nenhuma academia ativa nesta província.</div>}
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Selecione uma instituição.</p>
+        {lista.length === 0 && <div className="text-center py-10 text-gray-400 text-sm">Nenhuma instituição ativa nesta província.</div>}
         {lista.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {lista.map(acad => (

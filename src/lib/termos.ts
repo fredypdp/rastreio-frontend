@@ -45,7 +45,7 @@ export function termosDisciplina(nivel?: NivelParaTermos): TermosDisciplina {
   return { disciplina: S.toLowerCase(), disciplinas: P.toLowerCase(), Disciplina: S, Disciplinas: P };
 }
 
-/** Nível da academia a que o perfil (cookie `user`) pertence, quando há. */
+/** Nível da academia a que o perfil da sessão pertence, quando há. */
 export function nivelDoPerfil(user: unknown): string | undefined {
   const u = user as
     | {

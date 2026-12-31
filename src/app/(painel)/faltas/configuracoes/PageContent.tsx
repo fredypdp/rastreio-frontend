@@ -23,7 +23,7 @@ export default function PageContent() {
   }
 
   if (!user || !isAcademia) {
-    return <UnauthorizedAccess requiredTypes={["academia"]} message="Esta página está disponível apenas para academias." />;
+    return <UnauthorizedAccess requiredTypes={["academia"]} message="Esta página está disponível apenas para instituições." />;
   }
 
   return (

@@ -207,7 +207,7 @@ function FiltrosPanel({ filtros, setFiltros, isAdmin, onAplicar, visibilidade, c
             </div>
             {isAdmin && (
               <div>
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Código da academia</label>
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Código da instituição</label>
                 <input value={filtros.codigoAcademia} onChange={e => setFiltros({ ...filtros, codigoAcademia: e.target.value })}
                   placeholder="Ex: LDA20261. Para vários, separe por vírgula"
                   className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-brand-500" />
@@ -629,7 +629,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
             <div>
               <p className="text-sm font-medium text-amber-800 dark:text-amber-200">Perfil de vínculo anterior</p>
               <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
-                Este estudante teve vínculo com esta academia no passado, mas não possui vínculo ativo no momento.
+                Este estudante teve vínculo com esta instituição no passado, mas não possui vínculo ativo no momento.
                 Apenas informações básicas de identificação e histórico de vínculos estão disponíveis.
               </p>
             </div>
@@ -671,7 +671,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
                     ).join('; ')
                   : 'Sem dados de período'
               } />
-              {isAdmin && <DetailItem label="Academia" value={estudanteConsultado.codigo_academia || '-'} />}
+              {isAdmin && <DetailItem label="Instituição" value={estudanteConsultado.codigo_academia || '-'} />}
             </>
           ) : (
             <>
@@ -679,7 +679,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
               {curso && <DetailItem label="Curso" value={curso} />}
               {contexto === 'superior' && <DetailItem label="Semestre atual" value={estudanteConsultado.semestre_atual ?? '-'} />}
               <DetailItem label="Estado acadêmico" value={statusContexto?.replace(/_/g, ' ') || '-'} className="capitalize" />
-              {isAdmin && <DetailItem label="Academia" value={estudanteConsultado.codigo_academia || '-'} />}
+              {isAdmin && <DetailItem label="Instituição" value={estudanteConsultado.codigo_academia || '-'} />}
             </>
           )}
         </div>
@@ -724,7 +724,7 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
         {!acoesBloqueadas && !podeReenviarCredenciais && (
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {isAdmin
-              ? 'Este estudante pertence a uma academia: só a academia (ou o secretário dela) reenvia as credenciais.'
+              ? 'Este estudante pertence a uma instituição: só a instituição (ou o secretário dela) reenvia as credenciais.'
               : 'Não tem permissão para reenviar credenciais de estudantes.'}
           </p>
         )}
@@ -791,10 +791,10 @@ function TelaDetalhesEstudante({ estudante, isAdmin, academiaNivel, nivelEscolar
         <section className="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-900/60 dark:bg-red-900/10 lg:p-6">
           <h4 className="text-lg font-semibold text-red-800 dark:text-red-200">Zona de Perigo</h4>
           <p className="mt-2 text-sm text-red-700 dark:text-red-300">
-            Deletar a conta deste estudante é uma ação irreversível de desativação. O histórico acadêmico de notas e faltas permanece preservado para consultas futuras. Isto só é permitido se a sua academia foi quem cadastrou este estudante no Spuri originalmente — se ele foi transferido de outra academia, a ação será recusada.
+            Deletar a conta deste estudante é uma ação irreversível de desativação. O histórico acadêmico de notas e faltas permanece preservado para consultas futuras. Isto só é permitido se a sua instituição foi quem cadastrou este estudante no Spuri originalmente — se ele foi transferido de outra instituição, a ação será recusada.
           </p>
           {!vinculadoNestaAcademia && (
-            <p className="mt-3 text-sm text-red-700 dark:text-red-300">Este estudante não está vinculado a esta academia no momento, então a conta não pode ser deletada por aqui.</p>
+            <p className="mt-3 text-sm text-red-700 dark:text-red-300">Este estudante não está vinculado a esta instituição no momento, então a conta não pode ser deletada por aqui.</p>
           )}
           {isEstudanteInativo && (
             <p className="mt-3 text-sm text-red-700 dark:text-red-300">Este estudante está inativo, a deleção da conta não está disponível.</p>

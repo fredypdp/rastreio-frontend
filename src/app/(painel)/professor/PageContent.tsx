@@ -18,6 +18,7 @@ import type {
   NotaConsultaProfessor,
 } from '@/types/contas';
 import { useTermos } from "@/hooks/useTermos";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 type Aba = 'estudantes' | 'notas' | 'faltas';
 
@@ -136,7 +137,7 @@ export default function ProfessorPageContent() {
         {carregando ? (
           <p className="text-sm text-gray-500">Carregando…</p>
         ) : turmas.length === 0 ? (
-          <p className="text-sm text-gray-500">Ainda não está vinculado a nenhuma turma. A academia atribui os vínculos.</p>
+          <p className="text-sm text-gray-500">Ainda não está vinculado a nenhuma turma. A instituição atribui os vínculos.</p>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -179,14 +180,7 @@ export default function ProfessorPageContent() {
                     </>
                   )}
                   {aba !== 'estudantes' && materiasDaTurma.length > 1 && (
-                    <select
-                      className="h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                      value={materiaFiltro}
-                      onChange={(e) => setMateriaFiltro(e.target.value)}
-                    >
-                      <option value="">Todas as minhas {termos.disciplinas}</option>
-                      {materiasDaTurma.map((m) => <option key={m.materia_id} value={m.materia_id}>{m.materia_nome}</option>)}
-                    </select>
+                    <div className="min-w-56"><SearchableSelect ariaLabel={termos.Disciplina} value={materiaFiltro} onChange={(v) => setMateriaFiltro(v)} options={[{ value: "", label: `Todas as minhas ${termos.disciplinas}` }, ...materiasDaTurma.map((m) => ({ value: m.materia_id, label: m.materia_nome }))]} /></div>
                   )}
                 </div>
 
@@ -223,7 +217,7 @@ export default function ProfessorPageContent() {
                   />
                 )}
                 {aba !== 'estudantes' && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Só você, com vínculo nesta turma e {termos.disciplina}, lança, corrige e remove. A academia e o secretário apenas consultam.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Só você, com vínculo nesta turma e {termos.disciplina}, lança, corrige e remove. A instituição e o secretário apenas consultam.</p>
                 )}
               </div>
             )}

@@ -35,11 +35,11 @@ import type {
   TipoDocumentoFacturacao,
 } from "@/types/facturacao";
 import { useConfirmacao } from "@/hooks/useConfirmacao";
+import SearchableSelect from "@/components/form/SearchableSelect";
 
 type Servico = typeof facturacaoService;
 
 const POR_PAGINA = 20;
-const SELECT = "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
 
 const NOME_TIPO: Record<TipoDocumentoFacturacao, string> = { FR: "Factura/Recibo", FT: "Factura", RC: "Recibo", NC: "Nota de crédito" };
 
@@ -85,7 +85,7 @@ export default function FacturacaoPainel() {
   const ehFpp = user?.tipo === "admin" && user?.admin?.role === "fpp";
   const ehAcademia = user?.tipo === "academia";
   if (!ehFpp && !ehAcademia) {
-    return <UnauthorizedAccess requiredTypes={["Admin FPP", "Academia"]} message="A facturação é da academia e do administrador FPP." />;
+    return <UnauthorizedAccess requiredTypes={["Admin FPP", "Instituição"]} message="A facturação é da instituição e do administrador FPP." />;
   }
   const secretario = ehSecretario(user);
   return (
@@ -135,7 +135,7 @@ function Conteudo({ modo, servico, podeGerir, podeConfigurar }: { modo: "spuri" 
               ? "As credenciais guardadas são de outro ambiente (por exemplo, de teste) e não são usadas aqui. Guarde as credenciais deste ambiente."
               : podeConfigurar
                 ? "Sem as credenciais do Ulemo, os documentos não são emitidos. Abra «Configuração» para as guardar."
-                : "A academia ainda não configurou as credenciais do Ulemo, por isso os documentos não são emitidos."
+                : "A instituição ainda não configurou as credenciais do Ulemo, por isso os documentos não são emitidos."
           }
         />
       )}
@@ -224,32 +224,21 @@ function Documentos({ modo, servico, emissor, podeGerir, podeConfigurar }: { mod
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Label>Tipo</Label>
-          <select className={SELECT} value={filtro.tipo ?? ""} onChange={(e) => { setPagina(1); setFiltro({ ...filtro, tipo: e.target.value as TipoDocumentoFacturacao | "" }); }}>
-            <option value="">Todos</option>
-            {(Object.keys(NOME_TIPO) as TipoDocumentoFacturacao[]).map((t) => <option key={t} value={t}>{NOME_TIPO[t]}</option>)}
-          </select>
+          <SearchableSelect ariaLabel="Tipo" value={filtro.tipo ?? ""} onChange={(v) => { setPagina(1); setFiltro({ ...filtro, tipo: v as TipoDocumentoFacturacao | "" }); }} options={[{ value: "", label: "Todos" }, ...(Object.keys(NOME_TIPO) as TipoDocumentoFacturacao[]).map((t) => ({ value: t as string, label: NOME_TIPO[t] }))]} isSearchable={false} />
         </div>
         <div>
           <Label>Estado</Label>
-          <select className={SELECT} value={filtro.estado ?? ""} onChange={(e) => { setPagina(1); setFiltro({ ...filtro, estado: e.target.value as EstadoDocumentoFacturacao | "" }); }}>
-            <option value="">Todos</option>
-            {(Object.keys(ESTADO) as EstadoDocumentoFacturacao[]).filter((s) => s !== "emitindo").map((s) => <option key={s} value={s}>{ESTADO[s].texto}</option>)}
-          </select>
+          <SearchableSelect ariaLabel="Estado" value={filtro.estado ?? ""} onChange={(v) => { setPagina(1); setFiltro({ ...filtro, estado: v as EstadoDocumentoFacturacao | "" }); }} options={[{ value: "", label: "Todos" }, ...(Object.keys(ESTADO) as EstadoDocumentoFacturacao[]).filter((s) => s !== "emitindo").map((s) => ({ value: s as string, label: ESTADO[s].texto }))]} isSearchable={false} />
         </div>
         {modo === "spuri" && (
           <>
             <div>
-              <Label>Código da academia</Label>
+              <Label>Código da instituição</Label>
               <InputField value={filtro.codigo_academia ?? ""} placeholder="Todas" onChange={(e) => { setPagina(1); setFiltro({ ...filtro, codigo_academia: e.target.value.trim() }); }} />
             </div>
             <div>
               <Label>Cópia de segurança</Label>
-              <select className={SELECT} value={filtro.backup_estado ?? ""} onChange={(e) => { setPagina(1); setFiltro({ ...filtro, backup_estado: e.target.value as FiltroDocumentosFacturacao["backup_estado"] }); }}>
-                <option value="">Todas</option>
-                <option value="pendente">Pendente</option>
-                <option value="guardado">Guardada</option>
-                <option value="falhou">Falhou</option>
-              </select>
+              <SearchableSelect ariaLabel="Cópia de segurança" value={filtro.backup_estado ?? ""} onChange={(v) => { setPagina(1); setFiltro({ ...filtro, backup_estado: v as FiltroDocumentosFacturacao["backup_estado"] }); }} options={[{ value: "", label: "Todas" }, { value: "pendente", label: "Pendente" }, { value: "guardado", label: "Guardada" }, { value: "falhou", label: "Falhou" }]} isSearchable={false} />
             </div>
           </>
         )}
@@ -284,7 +273,7 @@ function Documentos({ modo, servico, emissor, podeGerir, podeConfigurar }: { mod
                       <p className="font-medium">{NOME_TIPO[d.tipo]} {d.numero ?? ""}</p>
                       <p className="text-xs text-gray-500">{d.descricao}</p>
                       {modo === "academia" && d.emissor_tipo === "spuri" && <p className="text-xs text-gray-500">Emitido pelo Spuri</p>}
-                      {modo === "spuri" && <p className="text-xs text-gray-500">Academia {d.codigo_academia}</p>}
+                      {modo === "spuri" && <p className="text-xs text-gray-500">Instituição {d.codigo_academia}</p>}
                       {ajuda && <p className="mt-1 max-w-md text-xs text-amber-700 dark:text-amber-300">{ajuda}</p>}
                       {d.estado === "emitido" && d.tipo === "NC" && d.causa_nc && <p className="text-xs text-gray-500">Causa: {d.causa_nc}</p>}
                       {d.estado === "emitido" && (d.total_creditado ?? 0) > 0 && <p className="text-xs text-gray-500">Creditado: {money(d.total_creditado ?? 0)}</p>}
@@ -367,10 +356,7 @@ function NotaCreditoModal({ documento, servico, onClose, onFeito }: { documento:
         </div>
         <div>
           <Label>Motivo</Label>
-          <select className={SELECT} value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoNotaCredito)}>
-            <option value="RTF">Rectificação (parte do valor, ou correção)</option>
-            <option value="ANL">Anulação</option>
-          </select>
+          <SearchableSelect ariaLabel="Motivo" value={motivo} onChange={(v) => setMotivo(v as MotivoNotaCredito)} options={[{ value: "RTF", label: "Rectificação (parte do valor, ou correção)" }, { value: "ANL", label: "Anulação" }]} isSearchable={false} />
         </div>
         <div>
           <Label>Causa (até 60 caracteres)</Label>
@@ -470,12 +456,12 @@ function Configuracao({ modo, servico, emissor, podeConfigurar, onMudou }: { mod
       {dialogo}
       {aviso && <Alert variant="success" title="Feito" message={aviso} />}
       {erro && <Alert variant="error" title="Erro" message={erro} />}
-      {desativado && <Alert variant="info" title="Só consulta" message="As credenciais, as regras fiscais e as notas de crédito são da conta da academia." />}
+      {desativado && <Alert variant="info" title="Só consulta" message="As credenciais, as regras fiscais e as notas de crédito são da conta da instituição." />}
 
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
         <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">Credenciais do Ulemo</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          O Ulemo emite as facturas e os recibos {modo === "spuri" ? "que o Spuri envia às academias" : "que a sua instituição envia a estudantes e encarregados"}. As chaves são verificadas no Ulemo antes de guardadas, ficam cifradas e nunca voltam a aparecer aqui.
+          O Ulemo emite as facturas e os recibos {modo === "spuri" ? "que o Spuri envia às instituições" : "que a sua instituição envia a estudantes e encarregados"}. As chaves são verificadas no Ulemo antes de guardadas, ficam cifradas e nunca voltam a aparecer aqui.
         </p>
         {emissor.credenciais_configuradas ? (
           <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-white/[0.03] dark:text-gray-300">
@@ -541,9 +527,7 @@ function Configuracao({ modo, servico, emissor, podeConfigurar, onMudou }: { mod
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <Label>Imposto</Label>
-            <select className={SELECT} value={imposto} disabled={desativado} onChange={(e) => setImposto(e.target.value as ImpostoFacturacao)}>
-              {(Object.keys(NOME_IMPOSTO) as ImpostoFacturacao[]).map((i) => <option key={i} value={i}>{NOME_IMPOSTO[i]}</option>)}
-            </select>
+            <SearchableSelect ariaLabel="Imposto" value={imposto} onChange={(v) => setImposto(v as ImpostoFacturacao)} options={(Object.keys(NOME_IMPOSTO) as ImpostoFacturacao[]).map((i) => ({ value: i as string, label: NOME_IMPOSTO[i] }))} isSearchable={false} disabled={desativado} />
           </div>
           <div>
             <Label>Motivo de isenção</Label>

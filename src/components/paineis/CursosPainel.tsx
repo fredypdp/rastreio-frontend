@@ -9,7 +9,7 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import Alert from "@/components/ui/alert/Alert";
 import Checkbox from "@/components/form/input/Checkbox";
 import { Modal } from "@/components/ui/modal";
-import { getCookie } from "@/lib/utils/cookies";
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import { useTermos } from "@/hooks/useTermos";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -29,11 +29,6 @@ interface CursoFormData {
   modelo: 'liceu' | 'tecnico';
   numSemestres: number;
 }
-
-const getUserFromCookie = (): MeuPerfilResponse | null => {
-  if (typeof window === "undefined") return null;
-  try { return JSON.parse(getCookie("user") ?? ""); } catch { return null; }
-};
 
 // ── Batch types ───────────────────────────────────────────────────────────────
 
@@ -132,7 +127,7 @@ function ModalConfirmarDeleteCurso({ curso, onConfirm, onClose }: { curso: Curso
 
 export default function CursosPainel() {
   const termos = useTermos();
-  const [user] = useState<MeuPerfilResponse | null>(() => getUserFromCookie());
+  const [user] = useState<MeuPerfilResponse | null>(() => lerPerfil());
   const [showForm, setShowForm] = useState(false);
   const [editingCurso, setEditingCurso] = useState<Curso | null>(null);
   const [cursoParaDelete, setCursoParaDelete] = useState<Curso | null>(null);

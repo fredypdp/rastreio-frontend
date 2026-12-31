@@ -26,7 +26,7 @@ export default function UnauthorizedAccess({
 
   const getUserTypeName = () => {
     if (isAdmin) return 'Administrador';
-    if (isAcademia) return 'Academia';
+    if (isAcademia) return 'Instituição';
     if (isEstudante) return 'Estudante';
     return 'Visitante';
   };

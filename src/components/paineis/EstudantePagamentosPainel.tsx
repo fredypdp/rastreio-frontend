@@ -506,7 +506,7 @@ export default function EstudantePagamentosPainel() {
           academias.map((academia) => (
             <SecaoPendentesAcademia
               key={academia}
-              titulo={nomesAcademias[academia] ?? `Academia ${academia}`}
+              titulo={nomesAcademias[academia] ?? `Instituição ${academia}`}
               itens={[...pendentesPorAcademia[academia]].sort(compararPendencias)}
               selecionados={selected[academia] ?? []}
               onToggle={(id, checked) => toggle(academia, id, checked)}
@@ -517,7 +517,7 @@ export default function EstudantePagamentosPainel() {
 
         {pendentesTruncadas && (
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Existem mais pendências além das {pendentesItens.length} mostradas aqui — contacte a sua academia caso alguma mensalidade antiga não apareça.
+            Existem mais pendências além das {pendentesItens.length} mostradas aqui — contacte a sua instituição caso alguma mensalidade antiga não apareça.
           </p>
         )}
       </section>

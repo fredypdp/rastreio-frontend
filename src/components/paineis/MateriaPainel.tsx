@@ -9,7 +9,7 @@ import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import Checkbox from "@/components/form/input/Checkbox";
 import { Modal } from "@/components/ui/modal";
-import { getCookie } from '@/lib/utils/cookies';
+import { lerPerfil } from '@/lib/sessao/perfil-store';
 import type { MeuPerfilResponse } from '@/types/api';
 import { useTermos } from "@/hooks/useTermos";
 
@@ -39,13 +39,6 @@ const formatarPeriodoLabel = (p: string): string => {
   const m = p.match(/^(\d+)_semestre$/);
   if (m) return `${m[1]}º Semestre`;
   return p.replace(/_/g, " ");
-};
-
-const getUserFromCookie = (): MeuPerfilResponse | null => {
-  if (typeof window === "undefined") return null;
-  const c = getCookie("user");
-  if (!c) return null;
-  try { return JSON.parse(c); } catch { return null; }
 };
 
 // ── Batch result types ────────────────────────────────────────────────────────
@@ -364,7 +357,7 @@ export default function MateriaPainel() {
   const [showForm, setShowForm] = useState(false);
   const [editingMateria, setEditingMateria] = useState<Materia | null>(null);
   const [alert, setAlert] = useState<{ variant: "success" | "error" | "warning" | "info"; message: string } | null>(null);
-  const [user] = useState<MeuPerfilResponse | null>(() => getUserFromCookie());
+  const [user] = useState<MeuPerfilResponse | null>(() => lerPerfil());
   const [materiaParaDelete, setMateriaParaDelete] = useState<Materia | null>(null);
   const [viewNivel, setViewNivel] = useState<"fundamental" | "medio">("fundamental");
 

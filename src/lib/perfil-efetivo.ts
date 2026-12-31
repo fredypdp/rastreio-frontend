@@ -4,8 +4,8 @@
 //
 // O servidor já faz o secretário agir "como a academia" e o encarregado "como o
 // educando" (seção 3.6 da Documentação da API). A interface segue a mesma ideia
-// para não reescrever as dezenas de telas que comparam `user.tipo`: o cookie
-// "user" guarda o tipo EFETIVO em `tipo` e o tipo REAL em `tipo_real`.
+// para não reescrever as dezenas de telas que comparam `user.tipo`: o perfil guardado
+// na sessão tem o tipo EFETIVO em `tipo` e o tipo REAL em `tipo_real`.
 //
 //   secretário  → tipo 'academia'  (+ tipo_real 'secretario', permissoes, academia)
 //   encarregado → tipo 'estudante' (+ tipo_real 'encarregado', educando_ativo)
@@ -44,7 +44,7 @@ import { permissaoDaPagina, secretarioPodeAbrir, rotaInicial } from '@/lib/perfi
 export { permissaoDaPagina, secretarioPodeAbrir, rotaInicial };
 
 /**
- * Transforma o /meu-perfil no perfil efetivo guardado no cookie "user".
+ * Transforma o /meu-perfil no perfil efetivo da sessão.
  * `educando` só vale para o encarregado que escolheu um educando.
  */
 export function aplicarPerfilEfetivo(

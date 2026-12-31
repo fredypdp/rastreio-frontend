@@ -59,19 +59,9 @@ export default function ListaEncarregados() {
           </div>
         )}
         {admin ? (
-          <select aria-label="Documento" className={CAMPO} value={filtros.documento ?? ""}
-            onChange={(e) => setFiltros((f) => ({ ...f, documento: e.target.value as FiltrosDeEncarregados["documento"], page: 1 }))}>
-            <option value="">Todos os documentos</option>
-            <option value="completo">Documento completo</option>
-            <option value="incompleto">Documento incompleto</option>
-          </select>
+          <SearchableSelect ariaLabel="Documento" value={filtros.documento ?? ""} onChange={(v) => setFiltros((f) => ({ ...f, documento: v as FiltrosDeEncarregados["documento"], page: 1 }))} options={[{ value: "", label: "Todos os documentos" }, { value: "completo", label: "Documento completo" }, { value: "incompleto", label: "Documento incompleto" }]} isSearchable={false} />
         ) : (
-          <select aria-label="Vínculo" className={CAMPO} value={filtros.vinculo}
-            onChange={(e) => setFiltros((f) => ({ ...f, vinculo: e.target.value as FiltrosDeEncarregados["vinculo"], page: 1 }))}>
-            <option value="atuais">Atuais</option>
-            <option value="anteriores">Anteriores</option>
-            <option value="todos">Todos</option>
-          </select>
+          <SearchableSelect ariaLabel="Vínculo" value={filtros.vinculo ?? ""} onChange={(v) => setFiltros((f) => ({ ...f, vinculo: v as FiltrosDeEncarregados["vinculo"], page: 1 }))} options={[{ value: "atuais", label: "Atuais" }, { value: "anteriores", label: "Anteriores" }, { value: "todos", label: "Todos" }]} isSearchable={false} />
         )}
         <Button size="sm" type="submit">Procurar</Button>
       </form>
