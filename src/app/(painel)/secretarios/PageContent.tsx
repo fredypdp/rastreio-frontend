@@ -156,7 +156,7 @@ export default function SecretariosPageContent() {
     }
   };
 
-  // Parte 28 (Tarefa 55 / back-end Tarefa 152): nova senha temporária, por e-mail se a conta tem e-mail, senão SMS.
+  // Parte 28 (Tarefa 55 / back-end Tarefa 152): link por e-mail se a conta tem e-mail, senão senha temporária por SMS.
   // A falha do envio nunca apaga nem desativa a conta: o reenvio continua disponível.
   const reenviar = async (s: ContaPessoaResumo) => {
     if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: textoConfirmacaoReenvio(s.nome, canalPrevisto('secretario', s, emDemonstracao)), confirmar: "Reenviar" }))) return;
@@ -243,7 +243,7 @@ export default function SecretariosPageContent() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge color={s.status === 'ativo' ? 'success' : 'warning'}>{s.status}</Badge>
                         {s.deve_alterar_senha && (
-                          <span title="Ainda não trocou a senha temporária. Se não recebeu as credenciais, use Reenviar credenciais.">
+                          <span title="Ainda não definiu a própria senha. Se não recebeu as credenciais, use Reenviar credenciais.">
                             <Badge color="warning" size="sm">Credenciais pendentes</Badge>
                           </span>
                         )}
@@ -293,7 +293,7 @@ export default function SecretariosPageContent() {
             </div>
             <div>
               <Label>E-mail *</Label>
-              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={editando ? undefined : "Recebe as credenciais por e-mail e poupa SMS."} />
+              <InputField type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} hint={editando ? undefined : "Recebe por e-mail o link para definir a senha."} />
             </div>
           </div>
 

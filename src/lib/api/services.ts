@@ -629,6 +629,11 @@ export const perfilService = {
     api.post<{ message: string }>('/me/telefone/verificacao/confirmar', { desafio_id, codigo }, { token: tokenStorage.get() || undefined }),
 };
 
+// Link de ativação (rota pública, Parte 48): só define a senha; não devolve token.
+export const ativacaoService = {
+  ativar: (chave: string, nova_senha: string) => api.post<{ message: string }>('/ativar-conta', { chave, nova_senha }),
+};
+
 // Recuperação de senha por SMS (rotas públicas; só telefone verificado).
 export const recuperacaoSmsService = {
   solicitar: (identificador: string) =>

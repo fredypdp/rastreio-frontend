@@ -268,7 +268,7 @@ export default function ProfessoresPageContent() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge color={p.professor.status === "ativo" ? "success" : "warning"}>{p.professor.status}</Badge>
                         {p.professor.deve_alterar_senha && (
-                          <span title="Ainda não trocou a senha temporária. Se não recebeu as credenciais, use Reenviar credenciais.">
+                          <span title="Ainda não definiu a própria senha. Se não recebeu as credenciais, use Reenviar credenciais.">
                             <Badge color="warning" size="sm">Credenciais pendentes</Badge>
                           </span>
                         )}

@@ -52,21 +52,21 @@ export default function AdministradoresPageContent() {
     const telefone = formCriar.telefone.replace(/\s+/g, "");
     if (!/^9\d{8}$/.test(telefone)) { setErroAcao("Telefone inválido: informe 9 dígitos, começando por 9 (ex.: 923456789)."); return; }
     try {
-      // A senha NÃO é escolhida aqui: o sistema gera uma senha temporária e envia-a por e-mail.
+      // A senha NÃO é escolhida aqui: o sistema envia por e-mail um link para o administrador a definir.
       const res = await criar.execute({ nome: formCriar.nome.trim(), email: formCriar.email.trim(), telefone, role: formCriar.role });
       const enviada = res?.credenciais?.enviada === true;
       setFeedback(enviada
-        ? "Administrador criado. A senha temporária foi enviada por e-mail e deverá ser trocada no primeiro acesso."
+        ? "Administrador criado. Foi enviado por e-mail um link para ele definir a senha."
         : "Administrador criado, mas o e-mail com as credenciais NÃO foi enviado. Use \"Reenviar credenciais\" na lista.");
       criarModal.closeModal(); setFormCriar({ nome: "", email: "", telefone: "", role: "gerente" }); await reload();
     } catch (err) { setErroAcao(formatApiError(err, "Não foi possível criar o administrador.")); }
   }
   async function handleReenviar(admin: AdminDetalhado) {
-    if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: `Gerar uma nova senha temporária para ${admin.nome} e enviá-la por e-mail? A senha atual e as sessões abertas deixam de valer.`, confirmar: "Reenviar" }))) return;
+    if (!(await confirmar({ titulo: "Reenviar credenciais", mensagem: `Enviar por e-mail a ${admin.nome} um novo link para definir a senha? A senha atual e as sessões abertas deixam de valer.`, confirmar: "Reenviar" }))) return;
     setErroAcao(""); setFeedback("");
     try {
       const res = await reenviar.execute(admin.id);
-      setFeedback(res?.credenciais?.enviada ? "Credenciais reenviadas por e-mail." : "A senha foi redefinida, mas o e-mail NÃO foi enviado. Tente reenviar mais tarde.");
+      setFeedback(res?.credenciais?.enviada ? "Credenciais reenviadas por e-mail." : "O acesso foi redefinido, mas o e-mail NÃO foi enviado. Tente reenviar mais tarde.");
       await reload();
     } catch (err) { setErroAcao(formatApiError(err, "Não foi possível reenviar as credenciais.")); }
   }

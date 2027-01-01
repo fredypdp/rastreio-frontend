@@ -14,7 +14,9 @@ export default function AvisoCredenciaisConta({ credenciais, quem }: { credencia
   if (credenciais.enviada || credenciais.motivo === 'em_fila') {
     return (
       <p className="text-sm text-green-700 dark:text-green-400">
-        As credenciais temporárias de {quem} foram enviadas por {porEmail ? 'e-mail' : 'SMS'}. A senha deve ser trocada no primeiro acesso.
+        {porEmail
+          ? <>Foi enviado a {quem} por e-mail um link para definir a senha. Vale por 72 horas.</>
+          : <>As credenciais temporárias de {quem} foram enviadas por SMS. A senha deve ser trocada no primeiro acesso.</>}
       </p>
     );
   }

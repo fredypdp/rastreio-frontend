@@ -126,6 +126,7 @@ export const PAGINAS: Pagina[] = [
   { path: '/verificar-email/[token]', rotulo: 'Verificar e-mail', tipos: 'public' },
   { path: '/cadastro-academia', rotulo: 'Cadastro de instituição', tipos: 'public' },
   { path: '/recuperar-senha/[token]', rotulo: 'Recuperar senha', tipos: 'public' },
+  { path: '/ativar-conta', rotulo: 'Ativar a conta', tipos: 'public' },
   { path: '/error-404', rotulo: 'Página não encontrada', tipos: 'public' },
 
   // ───────────────────────── geral ─────────────────────────

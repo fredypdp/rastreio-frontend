@@ -6,7 +6,7 @@
 //
 // Regras do servidor que as telas refletem (Documentação da API, "POST /secretarios|professores|
 // encarregados/:id/credenciais/reenviar"):
-//  - secretário: por E-MAIL se a conta tem e-mail; senão, SMS ao telefone dele;
+//  - secretário: por E-MAIL (link para definir a senha) se a conta tem e-mail; senão, SMS (senha temporária);
 //  - professor: SMS ao telefone dele; na demonstração gratuita, e-mail;
 //  - encarregado: SMS ao telefone dele (o servidor barra na demonstração);
 //  - a falha do envio NUNCA apaga nem desativa a conta: a senha já foi trocada e o reenvio continua
@@ -32,7 +32,11 @@ export function canalPrevisto(tipo: TipoContaReenvio, conta: { email?: string | 
 const NOME_DO_CANAL: Record<CanalCredenciais, string> = { sms: 'SMS', email: 'e-mail' };
 
 export function textoConfirmacaoReenvio(nome: string, canal: CanalCredenciais): string {
-  return `Gerar uma nova senha temporária para ${nome} e enviá-la por ${NOME_DO_CANAL[canal]}? A senha atual e as sessões abertas dessa conta deixam de valer.`;
+  // Por e-mail nunca vai senha (Parte 48): vai um link para a pessoa definir a sua.
+  if (canal === 'email') {
+    return `Enviar por e-mail a ${nome} um novo link para definir a senha? A senha atual e as sessões abertas dessa conta deixam de valer.`;
+  }
+  return `Gerar uma nova senha temporária para ${nome} e enviá-la por SMS? A senha atual e as sessões abertas dessa conta deixam de valer.`;
 }
 
 // Só motivos que a pessoa pode resolver. Causas internas do sistema nunca vão para a tela.

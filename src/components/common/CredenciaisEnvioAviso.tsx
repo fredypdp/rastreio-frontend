@@ -2,16 +2,19 @@
 import type { CredenciaisEnvio } from '@/types/api';
 
 /**
- * Texto do resultado do envio das credenciais temporárias (SEC-04).
+ * Texto do resultado do envio das credenciais (SEC-04 e Parte 48).
  *
- * As credenciais NUNCA aparecem no ecrã: a senha temporária segue por SMS (ou
- * e-mail, para administradores) e tem de ser trocada no primeiro acesso. Falha
- * de envio não desfaz o cadastro; a conta fica elegível a "Reenviar credenciais".
+ * As credenciais NUNCA aparecem no ecrã. Por SMS segue uma senha temporária, de
+ * troca obrigatória; por e-mail segue só um link para definir a senha. Falha de
+ * envio não desfaz o cadastro; a conta fica elegível a "Reenviar credenciais".
  */
 export function descreverEnvioCredenciais(credenciais: CredenciaisEnvio | undefined, destino: string): { tipo: 'ok' | 'aviso'; texto: string } | null {
   if (!credenciais) return null;
   const canal = credenciais.canal === 'email' ? 'e-mail' : 'SMS';
   if (credenciais.enviada) {
+    if (credenciais.canal === 'email') {
+      return { tipo: 'ok', texto: `Foi enviado por e-mail ${destino} um link para definir a senha. Vale por 72 horas.` };
+    }
     return { tipo: 'ok', texto: `As credenciais temporárias foram enviadas por ${canal} ${destino}. Deverão ser trocadas no primeiro acesso.` };
   }
   // Ao utilizador só se diz o que ele pode fazer: nunca a causa interna da falha.

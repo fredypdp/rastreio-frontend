@@ -13,7 +13,9 @@ describe('AvisoCredenciaisConta', () => {
     const { rerender } = render(<AvisoCredenciaisConta quem="Ana" credenciais={{ canal: 'sms', enviada: true }} />);
     expect(screen.getByText(/enviadas por SMS/)).toBeTruthy();
     rerender(<AvisoCredenciaisConta quem="Ana" credenciais={{ canal: 'email', enviada: true }} />);
-    expect(screen.getByText(/enviadas por e-mail/)).toBeTruthy();
+    // Por e-mail nunca vai senha (Parte 48): só o link para a definir.
+    expect(screen.getByText(/por e-mail um link para definir a senha/)).toBeTruthy();
+    expect(screen.queryByText(/temporária/)).toBeNull();
   });
 
   it('falha de envio: a conta fica, e o caminho é reenviar (nunca excluir e recriar)', () => {

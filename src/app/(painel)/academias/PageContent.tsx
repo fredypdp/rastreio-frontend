@@ -141,14 +141,16 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
   const [feedbackCredenciais, setFeedbackCredenciais] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const handleReenviarCredenciais = async () => {
-    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: 'Gerar uma nova senha temporária e enviá-la por SMS ao telefone da instituição? A senha atual e as sessões abertas deixam de valer.', confirmar: 'Reenviar' }))) return;
+    if (!(await confirmar({ titulo: 'Reenviar credenciais', mensagem: academia.email
+      ? 'Enviar à instituição, por e-mail, um novo link para definir a senha? A senha atual e as sessões abertas deixam de valer.'
+      : 'Gerar uma nova senha temporária e enviá-la por SMS ao telefone da instituição? A senha atual e as sessões abertas deixam de valer.', confirmar: 'Reenviar' }))) return;
     setFeedbackCredenciais(null);
     try {
       const res = await executarReenvioCredenciais(academia.codigo_academia);
       setCredenciaisPendentes(true);
       setFeedbackCredenciais(res?.credenciais?.enviada
-        ? { tipo: 'ok', texto: 'Credenciais reenviadas por SMS.' }
-        : { tipo: 'erro', texto: 'A senha foi redefinida, mas o SMS não foi enviado. Tente reenviar mais tarde.' });
+        ? { tipo: 'ok', texto: `Credenciais reenviadas por ${res.credenciais.canal === 'email' ? 'e-mail' : 'SMS'}.` }
+        : { tipo: 'erro', texto: 'O acesso foi redefinido, mas o envio não foi feito. Tente reenviar mais tarde.' });
     } catch (err) {
       setFeedbackCredenciais({ tipo: 'erro', texto: formatApiError(err, 'Não foi possível reenviar as credenciais.') });
     }
@@ -161,8 +163,8 @@ function SubtelaDetalhesAcademia({ academia, onVoltar }: { academia: AcademiaDet
       <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Credenciais de acesso</h3>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
         {credenciaisPendentes
-          ? 'A instituição ainda não trocou a senha temporária recebida por SMS. Se o SMS não chegou, reenvie as credenciais.'
-          : 'A instituição já definiu a sua própria senha. Reenviar gera uma nova senha temporária e encerra as sessões abertas.'}
+          ? 'A instituição ainda não definiu a sua senha. Se não recebeu as credenciais, reenvie-as.'
+          : 'A instituição já definiu a sua própria senha. Reenviar pede que defina uma nova e encerra as sessões abertas.'}
       </p>
       {feedbackCredenciais && <p className={`mb-3 rounded-lg border px-3 py-2 text-sm ${feedbackCredenciais.tipo === 'ok' ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300' : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200'}`}>{feedbackCredenciais.texto}</p>}
       <Button size="sm" variant="outline" disabled={reenviandoCredenciais} onClick={handleReenviarCredenciais}>{reenviandoCredenciais ? 'A reenviar...' : 'Reenviar credenciais'}</Button>
