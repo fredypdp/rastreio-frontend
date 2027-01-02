@@ -4,34 +4,17 @@ import React, { useEffect, useState } from "react";
 import Alert from "@/components/ui/alert/Alert";
 import Button from "@/components/ui/button/Button";
 import { formatApiError } from "@/lib/api/client";
-import { envioSmsService } from "@/lib/api/modulos-service";
-import { academiaService } from "@/lib/api/services";
-import type { FiltrosDeEnvio, PedidoDeEnvioSms, PreviaDeEnvioSms, TipoDeDestinatario, UsuarioDoEnvio } from "@/types/modulos";
-import SearchableSelect from "@/components/form/SearchableSelect";
+import { agendamentoSmsService, envioSmsService } from "@/lib/api/modulos-service";
+import type { AgendamentoSms, FiltrosDeEnvio, PedidoDeEnvioSms, PreviaDeEnvioSms, TipoDeDestinatario, UsuarioDoEnvio } from "@/types/modulos";
+import DatePicker from "@/components/form/DatePicker";
+import FiltrosDeDestinatarios, { campo, TIPOS } from "@/components/comunicacao/FiltrosDeDestinatarios";
+import { hojeEmLuanda, partesDeLuanda } from "@/lib/comunicacao/envios-marcados";
 
 const CITACAO = "[usuario.nome]";
 const LIMITE = 160;
-const TIPOS: { id: TipoDeDestinatario; nome: string }[] = [
-  { id: "encarregado", nome: "Encarregados" },
-  { id: "estudante", nome: "Estudantes" },
-  { id: "professor", nome: "Professores" },
-  { id: "secretario", nome: "Secretários" },
-];
 const NOME_DO_TIPO: Record<TipoDeDestinatario, string> = { encarregado: "Encarregado", estudante: "Estudante", professor: "Professor", secretario: "Secretário" };
 
-type Opcao = { id: string; nome: string };
 type Pessoa = UsuarioDoEnvio & { nome: string };
-
-const campo = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
-
-function Seletor({ rotulo, valor, opcoes, aoMudar }: { rotulo: string; valor: string; opcoes: Opcao[]; aoMudar: (v: string) => void }) {
-  return (
-    <div className="block text-sm text-gray-700 dark:text-gray-300">
-      {rotulo}
-      <div className="mt-1"><SearchableSelect ariaLabel={rotulo} value={valor} onChange={(v) => aoMudar(v)} options={[{ value: "", label: "Todos" }, ...opcoes.map((o) => ({ value: o.id, label: o.nome }))]} /></div>
-    </div>
-  );
-}
 
 /** Procura uma pessoa pelo nome entre os usuários vinculados à academia. */
 function Procura({ rotulo, aoEscolher }: { rotulo: string; aoEscolher: (p: Pessoa) => void }) {
@@ -85,37 +68,29 @@ function Procura({ rotulo, aoEscolher }: { rotulo: string; aoEscolher: (p: Pesso
   );
 }
 
-/** SMS escrito pela academia: a quem, o quê, prévia e confirmação (Parte 26). */
-export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
-  const [modo, setModo] = useState<"filtros" | "pessoas">("filtros");
-  const [filtros, setFiltros] = useState<FiltrosDeEnvio>({ tipos: ["encarregado"] });
-  const [escolhidos, setEscolhidos] = useState<Pessoa[]>([]);
-  const [citado, setCitado] = useState<Pessoa | null>(null);
-  const [texto, setTexto] = useState("");
+// De um agendamento guardado só se conhecem as referências, não os nomes.
+const semNome = (u: UsuarioDoEnvio): Pessoa => ({ ...u, nome: `${NOME_DO_TIPO[u.tipo]} escolhido` });
+
+/**
+ * SMS escrito pela academia: a quem, o quê, quando, prévia e confirmação
+ * (Partes 26 e 27). Com `agendamento`, altera um SMS ainda por enviar.
+ */
+export default function EnvioDeSms({ aoEnviar, agendamento }: { aoEnviar?: () => void; agendamento?: AgendamentoSms }) {
+  const guardado = agendamento?.publico;
+  const [modo, setModo] = useState<"filtros" | "pessoas">(guardado?.usuarios?.length ? "pessoas" : "filtros");
+  const [filtros, setFiltros] = useState<FiltrosDeEnvio>(
+    guardado ? { ...guardado.filtros, tipos: guardado.filtros.tipos ?? [] } : { tipos: ["encarregado"] },
+  );
+  const [escolhidos, setEscolhidos] = useState<Pessoa[]>(() => (guardado?.usuarios ?? []).map(semNome));
+  const [citado, setCitado] = useState<Pessoa | null>(guardado?.citado ? semNome(guardado.citado) : null);
+  const [texto, setTexto] = useState(agendamento?.texto ?? "");
+  const [quando, setQuando] = useState<"agora" | "depois">(agendamento ? "depois" : "agora");
+  const [data, setData] = useState(() => (agendamento ? partesDeLuanda(agendamento.executar_em).data : ""));
+  const [hora, setHora] = useState(() => (agendamento ? partesDeLuanda(agendamento.executar_em).hora : ""));
   const [previa, setPrevia] = useState<{ pedido: PedidoDeEnvioSms; dados: PreviaDeEnvioSms } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [feito, setFeito] = useState("");
-  const [cursos, setCursos] = useState<Opcao[]>([]);
-  const [turmas, setTurmas] = useState<Opcao[]>([]);
-  const [disciplinas, setDisciplinas] = useState<Opcao[]>([]);
-  const [servicos, setServicos] = useState<Opcao[]>([]);
-
-  useEffect(() => {
-    // Cada lista é um filtro opcional: a falta de uma não impede o envio.
-    academiaService.listarCursos().then((r) => setCursos(r.cursos ?? [])).catch(() => setCursos([]));
-    academiaService.listarTurmas().then((r) => setTurmas((r.turmas ?? []).map((t) => ({ id: t.id, nome: t.codigo_turma })))).catch(() => setTurmas([]));
-    academiaService.listarMaterias().then((r) => setDisciplinas(r.materias ?? [])).catch(() => setDisciplinas([]));
-    academiaService
-      .listarServicosAcademia()
-      .then((r) =>
-        setServicos([
-          ...(r.transporte?.persistido ? [{ id: r.transporte.id, nome: "Transporte" }] : []),
-          ...(r.atividades ?? []).map((a) => ({ id: a.id, nome: a.nome })),
-        ]),
-      )
-      .catch(() => setServicos([]));
-  }, []);
 
   // Qualquer mudança invalida a prévia: o que se confirma é o que se viu.
   const limpar = () => {
@@ -171,11 +146,36 @@ export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
     }
   };
 
+  const agendar = async () => {
+    if (!previa) return;
+    setOcupado(true);
+    setErro("");
+    const corpo = {
+      texto: previa.pedido.texto,
+      filtros: previa.pedido.filtros,
+      usuarios: previa.pedido.usuarios,
+      citado: previa.pedido.citado,
+      executar_em: `${data}T${hora}`,
+    };
+    try {
+      if (agendamento) await agendamentoSmsService.atualizar(agendamento.id, corpo);
+      else await agendamentoSmsService.criar(corpo);
+      setPrevia(null);
+      if (!agendamento) setTexto("");
+      setFeito(agendamento ? "Agendamento alterado." : "SMS agendado.");
+      aoEnviar?.();
+    } catch (e) {
+      setErro(formatApiError(e, "Não foi possível agendar."));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   const semAlvo = modo === "pessoas" ? escolhidos.length === 0 : filtros.tipos.length === 0;
 
   return (
     <section aria-label="Enviar SMS" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Enviar SMS</h2>
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{agendamento ? "Alterar SMS agendado" : "Enviar SMS"}</h2>
 
       <fieldset className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
         <legend className="mb-1 font-medium">A quem</legend>
@@ -196,67 +196,7 @@ export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
       </fieldset>
 
       {modo === "filtros" ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
-            {TIPOS.map((t) => (
-              <label key={t.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={filtros.tipos.includes(t.id)}
-                  onChange={(e) => filtrar({ tipos: e.target.checked ? [...filtros.tipos, t.id] : filtros.tipos.filter((x) => x !== t.id) })}
-                />
-                {t.nome}
-              </label>
-            ))}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Seletor
-              rotulo="Nível"
-              valor={filtros.nivel ?? ""}
-              opcoes={[
-                { id: "fundamental", nome: "Fundamental" },
-                { id: "medio", nome: "Médio" },
-                { id: "superior", nome: "Superior" },
-              ]}
-              aoMudar={(v) => filtrar({ nivel: v as FiltrosDeEnvio["nivel"] })}
-            />
-            <Seletor rotulo="Curso" valor={filtros.curso_id ?? ""} opcoes={cursos} aoMudar={(v) => filtrar({ curso_id: v })} />
-            <Seletor rotulo="Turma ou grupo" valor={filtros.turma_id ?? ""} opcoes={turmas} aoMudar={(v) => filtrar({ turma_id: v })} />
-            <Seletor rotulo="Disciplina" valor={filtros.disciplina_id ?? ""} opcoes={disciplinas} aoMudar={(v) => filtrar({ disciplina_id: v })} />
-            <Seletor rotulo="Serviço" valor={filtros.servico_id ?? ""} opcoes={servicos} aoMudar={(v) => filtrar({ servico_id: v })} />
-            <Seletor
-              rotulo="Mensalidades"
-              valor={filtros.financeiro ?? ""}
-              opcoes={[
-                { id: "em_dia", nome: "Em dia" },
-                { id: "em_atraso", nome: "Em atraso" },
-              ]}
-              aoMudar={(v) => filtrar({ financeiro: v as FiltrosDeEnvio["financeiro"] })}
-            />
-            <Seletor
-              rotulo="Gênero"
-              valor={filtros.genero ?? ""}
-              opcoes={[
-                { id: "masculino", nome: "Masculino" },
-                { id: "feminino", nome: "Feminino" },
-              ]}
-              aoMudar={(v) => filtrar({ genero: v })}
-            />
-            <Seletor
-              rotulo="Situação"
-              valor={filtros.situacao ?? ""}
-              opcoes={[
-                { id: "ativo", nome: "Ativos" },
-                { id: "inativo", nome: "Inativos" },
-              ]}
-              aoMudar={(v) => filtrar({ situacao: v as FiltrosDeEnvio["situacao"] })}
-            />
-            <label className="block text-sm text-gray-700 dark:text-gray-300">
-              Ano (como está no cadastro)
-              <input className={`${campo} mt-1`} value={filtros.ano ?? ""} onChange={(e) => filtrar({ ano: e.target.value })} />
-            </label>
-          </div>
-        </div>
+        <FiltrosDeDestinatarios filtros={filtros} aoMudar={filtrar} />
       ) : (
         <div className="space-y-2">
           <Procura
@@ -345,11 +285,42 @@ export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
         )}
       </div>
 
+      {!agendamento && (
+        <fieldset className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
+          <legend className="mb-1 font-medium">Quando</legend>
+          {(["agora", "depois"] as const).map((q) => (
+            <label key={q} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="quando-enviar"
+                checked={quando === q}
+                onChange={() => {
+                  limpar();
+                  setQuando(q);
+                }}
+              />
+              {q === "agora" ? "Agora" : "Agendar"}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {quando === "depois" && (
+        <div className="flex flex-wrap items-end gap-3 text-sm text-gray-700 dark:text-gray-300">
+          <div className="min-w-44">
+            <DatePicker label="Data do envio" value={data} min={hojeEmLuanda()} onChange={(v) => { limpar(); setData(v); }} />
+          </div>
+          <label className="block">
+            Hora (de Luanda)
+            <input type="time" className={`${campo} mt-1`} value={hora} onChange={(e) => { limpar(); setHora(e.target.value); }} />
+          </label>
+        </div>
+      )}
+
       {erro && <Alert variant="error" title="Erro" message={erro} />}
       {feito && <Alert variant="success" title="Envio" message={feito} />}
 
       {!previa ? (
-        <Button size="sm" type="button" disabled={ocupado || !texto.trim() || semAlvo} onClick={() => void verPrevia()}>
+        <Button size="sm" type="button" disabled={ocupado || !texto.trim() || semAlvo || (quando === "depois" && (!data || !hora))} onClick={() => void verPrevia()}>
           {ocupado ? "A preparar..." : "Ver prévia"}
         </Button>
       ) : (
@@ -357,7 +328,12 @@ export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
           <p className="text-sm text-gray-800 dark:text-white/90">
             <strong>{previa.dados.total_sms}</strong> SMS · cota: {previa.dados.cota_disponivel} · hoje ainda pode enviar {previa.dados.limite_diario.restante}
           </p>
-          {previa.dados.motivo && <Alert variant="warning" title="Não é possível enviar" message={previa.dados.motivo} />}
+          {quando === "agora" && previa.dados.motivo && <Alert variant="warning" title="Não é possível enviar" message={previa.dados.motivo} />}
+          {quando === "depois" && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Quem recebe é visto outra vez na hora do envio. Estes números são os de agora.
+            </p>
+          )}
           <ul className="max-h-56 space-y-1 overflow-y-auto text-sm text-gray-700 dark:text-gray-300">
             {previa.dados.destinatarios.map((d) => (
               <li key={`${d.tipo}-${d.id}`} className="break-words">
@@ -381,9 +357,15 @@ export default function EnvioDeSms({ aoEnviar }: { aoEnviar?: () => void }) {
             <Button size="sm" variant="outline" type="button" disabled={ocupado} onClick={limpar}>
               ← Passo anterior
             </Button>
-            <Button size="sm" type="button" disabled={ocupado || !previa.dados.pode_enviar} onClick={() => void confirmar()}>
-              {ocupado ? "A enviar..." : `Confirmar e enviar ${previa.dados.total_sms} SMS`}
-            </Button>
+            {quando === "depois" ? (
+              <Button size="sm" type="button" disabled={ocupado} onClick={() => void agendar()}>
+                {ocupado ? "A agendar..." : agendamento ? "Guardar alteração" : "Confirmar agendamento"}
+              </Button>
+            ) : (
+              <Button size="sm" type="button" disabled={ocupado || !previa.dados.pode_enviar} onClick={() => void confirmar()}>
+                {ocupado ? "A enviar..." : `Confirmar e enviar ${previa.dados.total_sms} SMS`}
+              </Button>
+            )}
           </div>
         </div>
       )}

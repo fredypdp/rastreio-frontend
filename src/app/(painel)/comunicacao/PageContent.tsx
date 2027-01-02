@@ -5,6 +5,8 @@ import Link from "next/link";
 import CotaDoSpuri from "@/components/comunicacao/CotaDoSpuri";
 import EnvioDeSms from "@/components/comunicacao/EnvioDeSms";
 import CotaSms from "@/components/comunicacao/CotaSms";
+import RegrasAutomaticas from "@/components/comunicacao/RegrasAutomaticas";
+import SmsAgendados from "@/components/comunicacao/SmsAgendados";
 import { cotaSmsService } from "@/lib/api/modulos-service";
 import { ROTA_ASSINATURA } from "@/lib/modulos/rotas";
 import { comunicacaoService } from "@/lib/api";
@@ -25,7 +27,7 @@ const MAX_CONTEUDO_LENGTH = 1000;
 const DESTINATARIO_REGEX = /^9\d{8}$/;
 const MENSAGENS_LIMIT = 20;
 
-type AbaComunicacao = "enviar" | "mensagens" | "cota" | "remetentes" | "configuracoes";
+type AbaComunicacao = "enviar" | "automaticas" | "mensagens" | "cota" | "remetentes" | "configuracoes";
 
 // ── Badges auxiliares ──────────────────────────────────────────────────
 
@@ -81,6 +83,7 @@ function SeletorAbas({
 }) {
   const opcoes: { id: AbaComunicacao; label: string }[] = [
     { id: "enviar", label: "Enviar mensagem" },
+    ...(mostrarConfiguracoes ? [{ id: "automaticas" as const, label: "Automáticas" }] : []),
     { id: "mensagens", label: "Mensagens" },
     ...(mostrarConfiguracoes ? [{ id: "cota" as const, label: "Cota de SMS" }] : []),
     { id: "remetentes", label: "Remetentes" },
@@ -588,7 +591,7 @@ function ConfiguracoesTab() {
 
 // ── Área da academia: cota, SMS por evento e histórico ─────────────────
 
-function AreaDaAcademia({ contaPropria, ativo }: { contaPropria: boolean; ativo: boolean }) {
+function AreaDaAcademia({ contaPropria, ativo, visivel }: { contaPropria: boolean; ativo: boolean; visivel: boolean }) {
   // Remonta o histórico depois de um envio.
   const [envios, setEnvios] = useState(0);
   return (
@@ -604,6 +607,9 @@ function AreaDaAcademia({ contaPropria, ativo }: { contaPropria: boolean; ativo:
         />
       )}
       {ativo && <EnvioDeSms aoEnviar={() => setEnvios((n) => n + 1)} />}
+      {/* Parte 27. Módulo inativo: só consulta. A key recarrega a lista depois de agendar. */}
+      {visivel && <SmsAgendados key={`agendados-${envios}`} podeAgir={ativo} />}
+      {visivel && <RegrasAutomaticas dono="academia" podeGerir={contaPropria && ativo} />}
       {contaPropria && ativo && <ConfiguracaoNotificacoes />}
       <section aria-label="Histórico de mensagens" className="space-y-3">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Histórico de mensagens</h2>
@@ -628,7 +634,8 @@ export default function ComunicacaoPageContent() {
     // Partes 21 e 23: a cota e o SMS por evento são só da conta da academia (o
     // secretário entra como tipo efetivo "academia"); a configuração exige o
     // módulo ativo, isto é, com cota.
-    return <AreaDaAcademia contaPropria={!user.tipo_real} ativo={situacaoDoModulo("comunicacao") === "ativo"} />;
+    const situacao = situacaoDoModulo("comunicacao");
+    return <AreaDaAcademia contaPropria={!user.tipo_real} ativo={situacao === "ativo"} visivel={situacao !== "oculto"} />;
   }
 
   const isAdmin = user?.tipo === "admin";
@@ -650,6 +657,7 @@ export default function ComunicacaoPageContent() {
       <SeletorAbas aba={aba} setAba={setAba} mostrarConfiguracoes={isFpp} />
 
       {aba === "enviar" && <EnviarMensagemTab />}
+      {aba === "automaticas" && isFpp && <RegrasAutomaticas dono="spuri" podeGerir />}
       {aba === "mensagens" && <MensagensTab isAdmin={isAdmin} />}
       {aba === "cota" && isFpp && <CotaDoSpuri />}
       {aba === "remetentes" && <RemetentesTab isFpp={isFpp} />}

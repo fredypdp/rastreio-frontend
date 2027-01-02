@@ -12,6 +12,11 @@ import {
   normalizarPedidos,
 } from './modulos-normalizar';
 import type {
+  AgendamentoSms,
+  ExecucaoDeRegra,
+  PedidoDeAgendamentoSms,
+  PedidoDeRegraSms,
+  RegraSms,
   CotaSmsResponse,
   SaldoSmsSpuriResponse,
   PedidoDeEnvioSms,
@@ -153,6 +158,45 @@ export const cotaSmsService = {
 };
 
 /** Parte 26 — SMS manual da academia: prévia e envio confirmado. */
+const AGENDAMENTOS = '/academia/comunicacao/sms/agendamentos';
+
+/** SMS agendado (Parte 27). */
+export const agendamentoSmsService = {
+  listar: async (): Promise<AgendamentoSms[]> =>
+    ((await api.get<{ data: AgendamentoSms[] | null }>(AGENDAMENTOS, opcoes())).data ?? []),
+  criar: async (pedido: PedidoDeAgendamentoSms): Promise<void> => {
+    await api.post<unknown, PedidoDeAgendamentoSms>(AGENDAMENTOS, pedido, opcoes());
+  },
+  atualizar: async (agendamento: string, pedido: PedidoDeAgendamentoSms): Promise<void> => {
+    await api.put<unknown, PedidoDeAgendamentoSms>(`${AGENDAMENTOS}/${id(agendamento)}`, pedido, opcoes());
+  },
+  cancelar: async (agendamento: string): Promise<void> => {
+    await api.delete(`${AGENDAMENTOS}/${id(agendamento)}`, opcoes());
+  },
+};
+
+/** Regras automáticas (Parte 27): as da instituição e as do Spuri. */
+export function regrasSmsService(dono: 'academia' | 'spuri') {
+  const base = `/${dono === 'spuri' ? 'admin' : 'academia'}/comunicacao/sms/regras`;
+  return {
+    listar: async (): Promise<RegraSms[]> => ((await api.get<{ data: RegraSms[] | null }>(base, opcoes())).data ?? []),
+    criar: async (pedido: PedidoDeRegraSms): Promise<void> => {
+      await api.post<unknown, PedidoDeRegraSms>(base, pedido, opcoes());
+    },
+    atualizar: async (regra: string, pedido: PedidoDeRegraSms): Promise<void> => {
+      await api.put<unknown, PedidoDeRegraSms>(`${base}/${id(regra)}`, pedido, opcoes());
+    },
+    mudarEstado: async (regra: string, ativa: boolean): Promise<void> => {
+      await api.put<unknown, { ativa: boolean }>(`${base}/${id(regra)}/estado`, { ativa }, opcoes());
+    },
+    apagar: async (regra: string): Promise<void> => {
+      await api.delete(`${base}/${id(regra)}`, opcoes());
+    },
+    execucoes: async (regra: string): Promise<ExecucaoDeRegra[]> =>
+      ((await api.get<{ data: ExecucaoDeRegra[] | null }>(`${base}/${id(regra)}/execucoes`, opcoes())).data ?? []),
+  };
+}
+
 export const envioSmsService = {
   previa: async (pedido: PedidoDeEnvioSms): Promise<PreviaDeEnvioSms> =>
     (await api.post<{ data: PreviaDeEnvioSms }, PedidoDeEnvioSms>('/academia/comunicacao/sms/previa', pedido, opcoes())).data,

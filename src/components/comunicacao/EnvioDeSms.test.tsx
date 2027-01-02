@@ -5,8 +5,9 @@ import EnvioDeSms from "./EnvioDeSms";
 
 const previa = vi.fn();
 const enviar = vi.fn();
+const atualizar = vi.fn();
 
-vi.mock("@/lib/api/modulos-service", () => ({ envioSmsService: { previa: (p: unknown) => previa(p), enviar: (p: unknown) => enviar(p) } }));
+vi.mock("@/lib/api/modulos-service", () => ({ envioSmsService: { previa: (p: unknown) => previa(p), enviar: (p: unknown) => enviar(p) }, agendamentoSmsService: { atualizar: (id: string, p: unknown) => atualizar(id, p) } }));
 vi.mock("@/lib/api/services", () => ({
   academiaService: {
     listarCursos: () => Promise.resolve({ cursos: [] }),
@@ -66,6 +67,21 @@ describe("EnvioDeSms", () => {
     await screen.findByText("Confirmar e enviar 1 SMS");
     escrever("Outro texto");
     await waitFor(() => expect(screen.queryByText("Confirmar e enviar 1 SMS")).toBeNull());
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("alterar um agendamento guarda a data de Luanda e não envia já, mesmo sem cota agora", async () => {
+    previa.mockResolvedValue({ ...dados, pode_enviar: false, motivo: "sem cota" });
+    atualizar.mockResolvedValue(undefined);
+    render(
+      <EnvioDeSms
+        agendamento={{ id: "a1", executar_em: "2027-02-01T08:00:00Z", texto: "Ola", publico: { filtros: { tipos: ["encarregado"] } }, estado: "agendado", motivo: null, total_sms: 0 }}
+      />,
+    );
+    fireEvent.click(screen.getByText("Ver prévia"));
+    fireEvent.click(await screen.findByText("Guardar alteração"));
+    await screen.findByText("Agendamento alterado.");
+    expect(atualizar).toHaveBeenCalledWith("a1", expect.objectContaining({ texto: "Ola", executar_em: "2027-02-01T09:00" }));
     expect(enviar).not.toHaveBeenCalled();
   });
 });

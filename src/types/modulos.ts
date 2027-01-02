@@ -516,6 +516,72 @@ export interface PedidoDeEnvioSms {
   confirmacao?: string;
 }
 
+// ── SMS agendado e mensagens automáticas (Parte 27) ───────────────────
+
+export interface PublicoDeSms {
+  filtros: FiltrosDeEnvio;
+  usuarios?: UsuarioDoEnvio[];
+  citado?: UsuarioDoEnvio;
+}
+
+export interface PedidoDeAgendamentoSms extends PublicoDeSms {
+  texto: string;
+  /** AAAA-MM-DDTHH:MM, hora de Luanda. */
+  executar_em: string;
+}
+
+export type EstadoDeEnvioMarcado =
+  | "agendado" | "enviando" | "enviado" | "cancelado" | "falhou" | "expirado" | "sem_destinatarios" | "nao_enviado";
+
+export interface AgendamentoSms {
+  id: string;
+  executar_em: string;
+  texto: string;
+  publico: PublicoDeSms;
+  estado: EstadoDeEnvioMarcado;
+  motivo: string | null;
+  total_sms: number;
+}
+
+export type GatilhoDeRegra = "diaria" | "semanal" | "mensal" | "data_fixa" | "aniversario" | "uma_vez";
+
+export interface QuandoDaRegra {
+  hora: string;
+  dia_semana?: number;
+  dia_mes?: number;
+  mes?: number;
+  data?: string;
+}
+
+export interface PublicoDoSpuri {
+  academias?: { status: "" | "ativo" | "inativo"; nivel: "" | "escola" | "superior" };
+  estudantes?: string[];
+}
+
+export interface PedidoDeRegraSms {
+  nome: string;
+  gatilho: GatilhoDeRegra;
+  quando: QuandoDaRegra;
+  texto: string;
+  publico: PublicoDeSms | PublicoDoSpuri;
+  ativa?: boolean;
+}
+
+export interface RegraSms extends PedidoDeRegraSms {
+  id: string;
+  ativa: boolean;
+  proxima_execucao: string | null;
+  ultima_execucao: { ocorrencia: string; estado: EstadoDeEnvioMarcado; motivo: string | null; total_sms: number } | null;
+}
+
+export interface ExecucaoDeRegra {
+  ocorrencia: string;
+  estado: EstadoDeEnvioMarcado;
+  motivo: string | null;
+  total_sms: number;
+  ignorados: number;
+}
+
 export interface PreviaDeEnvioSms {
   total_usuarios: number;
   total_sms: number;
